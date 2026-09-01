@@ -1,0 +1,15 @@
+node_modules/
+proj-tmp/
+artifacts/
+.freepi/
+docs/
+*.crx
+*.png
+*.sig
+*.json
+*.md
+*.yml
+*.yaml
+*.py
+*.sh
+*.html

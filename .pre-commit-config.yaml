@@ -1,0 +1,17 @@
+repos:
+  - repo: local
+    hooks:
+      - id: roketatar-verify-sig-only
+        name: Roketatar verify (sig-only)
+        entry: python3 verify.py --sig-only
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+      - id: roketatar-verify-strict
+        name: Roketatar verify (strict)
+        entry: python3 verify.py --strict
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
