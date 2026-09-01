@@ -1,0 +1,13 @@
+# --- eklenti paketleme çıktıları ---
+proj-tmp/
+artifacts/
+
+# --- CRX imzalama anahtarları — ASLA commit edilmez ---
+keys/*.pem
+keys/*.key
+
+# --- yerel ---
+__pycache__/
+*.pyc
+node_modules/
+.freepi/

@@ -1,0 +1,16 @@
+# Roketatar — satır sonu disiplini. Metin dosyaları daima LF; imzalar imzalanmış
+# baytları korur (binary), CRX ve görseller binary.
+* text=auto eol=lf
+*.crx binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.sig binary
+*.json text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.xml text eol=lf
+*.sha256 text eol=lf
