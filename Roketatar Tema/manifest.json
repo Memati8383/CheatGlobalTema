@@ -1,0 +1,87 @@
+{
+  "manifest_version": 3,
+  "name": "Roketatar Tema",
+  "version": "2.0.10",
+  "update_url": "https://raw.githubusercontent.com/Memati8383/CheatGlobalTema/main/update_tema.xml",
+  "description": "(Soft Classic & Aura Luxury • 5 Özel Renk • Kaymalı Panel • Detaylı Kenar Çubuğu • Rozetli Sağ Panel • Kalıcı Yükleme • Windows Bildirimleri • Yeni Konu/Mesaj & Yetkili Etkinliği).",
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://cheatglobal.com/*",
+        "*://*.cheatglobal.com/*"
+      ],
+      "css": [
+        "css/theme-01-palettes.css",
+        "css/theme-02-shell.css",
+        "css/theme-03-nav.css",
+        "css/theme-04-search.css",
+        "css/theme-05-flyout.css",
+        "css/theme-06-sidebar.css",
+        "css/theme-07-panel.css",
+        "css/theme-08-avatar.css",
+        "css/theme-09-alerts.css",
+        "extras.css",
+        "css/host-override.css"
+      ],
+      "js": [
+        "lib/theme-pure.js",
+        "soft-theme-avatar.js",
+        "lib/theme-notify.js",
+        "soft-theme.js",
+        "extras.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "permissions": [
+    "notifications",
+    "storage",
+    "alarms",
+    "downloads",
+    "declarativeNetRequest"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "host_permissions": [
+    "https://raw.githubusercontent.com/*",
+    "*://cheatglobal.com/*",
+    "*://*.cheatglobal.com/*",
+    "https://www.youtube.com/*",
+    "https://*.youtube.com/*",
+    "https://vimeo.com/*",
+    "https://player.vimeo.com/*",
+    "https://streamable.com/*",
+    "https://www.dailymotion.com/*",
+    "https://x.com/*",
+    "https://twitter.com/*",
+    "https://clips.twitch.tv/*",
+    "https://www.twitch.tv/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "css/theme-05-flyout.css",
+        "css/theme-10-spotlight.css"
+      ],
+      "matches": [
+        "*://cheatglobal.com/*",
+        "*://*.cheatglobal.com/*"
+      ]
+    }
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "yt_origin",
+        "enabled": true,
+        "path": "rules/yt-origin.json"
+      }
+    ]
+  }
+}
