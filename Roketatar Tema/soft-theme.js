@@ -208,6 +208,36 @@
     }
 
     // Ayar yaz: localStorage'a string olarak yazar; depolama engelliyse sessizce düşer.
+    function savePref(key, val) {
+        try {
+            localStorage.setItem(key, String(val));
+        } catch (_) {
+            console.warn('[Roketatar] storage hatası:', _);
+        }
+    }
+
+    let currentEngine = loadPref(KEY_ENGINE, 'aura');
+    if (currentEngine !== 'soft' && currentEngine !== 'aura') currentEngine = 'aura';
+
+    let activePaletteSoft = loadPref(KEY_PALETTE_SOFT, 'lilac');
+    if (!PALETTES_SOFT[activePaletteSoft]) activePaletteSoft = 'lilac';
+
+    let activePaletteAura = loadPref(KEY_PALETTE_AURA, 'obsidian');
+    if (!PALETTES_AURA[activePaletteAura]) activePaletteAura = 'obsidian';
+
+    let currentBgMode = loadPref(KEY_BG_MODE, 'aurora');
+    if (!BG_MODES[currentBgMode]) currentBgMode = 'aurora';
+
+    let isEnabled = loadPref(KEY_ENABLED, 'true') !== 'false';
+    const prefersReducedMotion = (() => {
+        try {
+            return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        } catch (_) {
+            return false;
+        }
+    })();
+    let fxEnabled = loadPref(KEY_FX, prefersReducedMotion ? 'false' : 'true') !== 'false';
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
