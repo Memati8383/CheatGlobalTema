@@ -1,0 +1,204 @@
+/**
+ * Roketatar Tema — ana tema motoru (CheatGlobal / XenForo).
+ *
+ * Sorumluluklar:
+ *   - İki görsel motor: Soft Classic (soft) ve Aura Luxury (aura) — palet, arka plan, FX.
+ *   - Arayüz: tema stüdyosu flyout'u, sürüklenebilir dock, Zen modu, Spotlight (Ctrl+K).
+ *   - Veri: kenar çubuğu katlama/sıralama, sağ veri paneli, rank görünümü.
+ *   - Bildirim: tema uyarıları (lib/theme-notify.js) ile tek yönlü köprü.
+ *
+ * Tüm dosyalar document_start'ta yüklenir; ilk boyamadan önce tema hazır olsun diye
+ * kurulum senkron başlar, ağ işleri (fetch/shader) tembel ve boşta tetiklenir.
+ */
+
+(function () {
+    'use strict';
+
+    // notify alt sistemi (lib/theme-notify.js) — tek yön: IIFE modüle bağlanır.
+    const __rkNotifyLib = window.__rkNotify || { bind() {} };
+    const {
+        VX_ADMIN_SCOPE_KEY,
+        VX_ADMIN_OFFLINE_KEY,
+        VX_ADMIN_SOUND_KEY,
+        VX_NEWTHREAD_ENABLED_KEY,
+        VX_NEWTHREAD_LAST_KEY,
+        VX_NEWMESSAGE_ENABLED_KEY,
+        VX_NEWMESSAGE_LAST_KEY,
+        vxNotifyPopBound,
+        vxAdminSettings,
+        vxIsAdminNotifyEnabled,
+        vxHasExtNotify,
+        vxNotifyPermState,
+        vxUpdateNotifyToolbar,
+        vxUpdateNotifyPopoverUI,
+        vxCloseNotifyPopover,
+        vxRequestBrowserNotifyPermission,
+        vxEnsureNotifyPopover,
+        vxOpenNotifyPopover,
+        vxArmAudioUnlock,
+        vxEnsureAudio,
+        vxPlayAdminPing,
+        vxPlayOfflinePing,
+        vxPushToast,
+        vxPageNotify,
+        vxSendSystemNotify,
+        vxPlayThreadPing,
+        vxPlayMessagePing,
+        vxNotifyNewMessage,
+        vxNotifyNewThread,
+        vxNotifyAdminChange,
+        vxNameFromAdminKey,
+        vxCheckAdminOnline,
+        vxAdminLastCheckAt,
+        vxAdminStableCount,
+        vxRunAdminCheck,
+        vxScheduleAdminCheck,
+        VX_NOTIFIED_RECENT_KEY,
+        vxCurrentUsername,
+        vxWasRecentlyNotified,
+        vxMarkNotified,
+        vxThreadTimer,
+        vxThreadChecking,
+        vxThreadLastCheckAt,
+        vxThreadStableCount,
+        vxCheckNewThreads,
+        vxRunNewThreadCheck,
+        vxScheduleNewThreadCheck,
+        vxMsgTimer,
+        vxMsgChecking,
+        vxMsgLastCheckAt,
+        vxMsgStableCount,
+        vxCheckNewMessages,
+        vxRunNewMessageCheck,
+        vxScheduleNewMessageCheck,
+        initNewMessageWatcher,
+        initNewThreadWatcher,
+        initAdminOnlineWatcher
+    } = __rkNotifyLib;
+    __rkNotifyLib.bind({ load: loadPref, save: savePref, fetchHtml: vxFetchHtml, parseStructItems: vxParseStructItems, parseOnlineStaff: vxParseOnlineStaff, updateStaffOnline: vxUpdateStaffOnline });
+
+    // Saf yardımcılar: lib/ dosyasından (tek global window.__rkPure).
+    const { sanitizeMenuHtml } = window.__rkPure || {};
+
+    // -------------------------------------------------------------
+    // 1. Depolama anahtarları ve veri modelleri (motor, palet, arka plan, FX)
+    // -------------------------------------------------------------
+    const KEY_ENGINE = 'rk_theme_engine'; // 'soft' | 'aura'
+    const KEY_PALETTE_SOFT = 'rk_softv2_palette'; // 'pink' | 'pistachio' | 'lilac' | 'peach' | 'sky' | 'crimson' | 'amber' | 'gold' | 'emerald' | 'cobalt'
+    const KEY_PALETTE_AURA = 'rk_aura_palette'; // 'velvet' | 'champagne' | 'moonlite' | 'astra' | 'obsidian' | 'amethyst' | 'sapphire' | 'verdant' | 'rosegold' | 'ember'
+    const KEY_BG_MODE = 'rk_theme_bg_mode'; // 'aurora' | 'rays' | 'bokeh' | 'eclipse' | 'nebula' | 'waves' | 'grid' | 'stars' | 'classic' | 'mist' | 'silks' | 'sparks'
+    const KEY_ENABLED = 'rk_softv2_enabled'; // 'true' | 'false'
+    const KEY_FX = 'rk_softv2_fx'; // 'true' | 'false'
+
+    const PALETTES_SOFT = {
+        lilac: { label: 'lilac', tr: 'Lila', sw: '#BFA8F0' },
+        pink: { label: 'pink', tr: 'Gül Pembe', sw: '#FF91A4' },
+        peach: { label: 'peach', tr: 'Şeftali', sw: '#FFB38A' },
+        pistachio: { label: 'pistachio', tr: 'Fıstık Yeşili', sw: '#BCD9A0' },
+        sky: { label: 'sky', tr: 'Gökyüzü', sw: '#8EC9F2' },
+        crimson: { label: 'crimson', tr: 'Kızıl Ateş', sw: '#FF5C77' },
+        amber: { label: 'amber', tr: 'Kehribar', sw: '#FF964F' },
+        gold: { label: 'gold', tr: 'Altın Tozu', sw: '#F7D774' },
+        emerald: { label: 'emerald', tr: 'Zümrüt', sw: '#52E5A0' },
+        cobalt: { label: 'cobalt', tr: 'Kobalt', sw: '#7C93FF' }
+    };
+
+    const SOFT_PALETTE_VALUES = {
+        lilac: { accent: '#BFA8F0', tint: 0.6, bg0: '#0a0711', bg1: '#1d172a', bg2: '#5c5076' },
+        pink: { accent: '#FF91A4', tint: 0.35, bg0: '#0f0708', bg1: '#261518', bg2: '#6f4d52' },
+        peach: { accent: '#FFB38A', tint: 0.45, bg0: '#0f0704', bg1: '#25170f', bg2: '#6e5041' },
+        pistachio: { accent: '#BCD9A0', tint: 0.7, bg0: '#070b04', bg1: '#151e0c', bg2: '#4d5f3c' },
+        sky: { accent: '#8EC9F2', tint: 0.8, bg0: '#020a12', bg1: '#061d2b', bg2: '#325d7a' },
+        crimson: { accent: '#FF5C77', tint: 0.42, bg0: '#14090c', bg1: '#231016', bg2: '#401925' },
+        amber: { accent: '#FF964F', tint: 0.48, bg0: '#140d08', bg1: '#24170e', bg2: '#422815' },
+        gold: { accent: '#F7D774', tint: 0.52, bg0: '#120f09', bg1: '#1e190f', bg2: '#362c17' },
+        emerald: { accent: '#52E5A0', tint: 0.62, bg0: '#09130e', bg1: '#102119', bg2: '#1b3b2c' },
+        cobalt: { accent: '#7C93FF', tint: 0.65, bg0: '#0b0d18', bg1: '#13172b', bg2: '#232a4f' }
+    };
+
+    const AURA_PALETTE_VALUES = {
+        velvet: { accent: '#ff3358', secondary: '#ebc8b8', bg0: '#0d0205', bg1: '#1b050b', bg2: '#330915' },
+        champagne: { accent: '#e6b394', secondary: '#f7dfce', bg0: '#0d0806', bg1: '#1d120d', bg2: '#362118' },
+        moonlite: { accent: '#ff3e68', secondary: '#f7d7e2', bg0: '#0d0408', bg1: '#1c0812', bg2: '#330e20' },
+        astra: { accent: '#ff1e4d', secondary: '#fcd3de', bg0: '#0e0105', bg1: '#1e030c', bg2: '#380616' },
+        obsidian: { accent: '#dce4f2', secondary: '#8a9ab5', bg0: '#07090e', bg1: '#0e121c', bg2: '#1a2233' },
+        amethyst: { accent: '#a78bfa', secondary: '#e9d5ff', bg0: '#0a0614', bg1: '#150e26', bg2: '#2a1a45' },
+        sapphire: { accent: '#5b8cff', secondary: '#bcd0ff', bg0: '#050a17', bg1: '#0b1428', bg2: '#182a4d' },
+        verdant: { accent: '#3ddc97', secondary: '#c2f5e0', bg0: '#03110b', bg1: '#062016', bg2: '#0d3a2a' },
+        rosegold: { accent: '#f4a3a0', secondary: '#ffd9c9', bg0: '#120907', bg1: '#23120f', bg2: '#452720' },
+        ember: { accent: '#ffb04d', secondary: '#ffe0b2', bg0: '#140c04', bg1: '#26160a', bg2: '#4a2a12' }
+    };
+
+    const PALETTES_AURA = {
+        velvet: { label: 'velvet', tr: 'Kadife Bordo', sw: '#ff3358' },
+        champagne: { label: 'champagne', tr: 'Sıcak Bronz', sw: '#e6b394' },
+        moonlite: { label: 'moonlite', tr: 'Dumanlı Gül', sw: '#ff3e68' },
+        astra: { label: 'astra', tr: 'Yakut İpek', sw: '#ff1e4d' },
+        obsidian: { label: 'obsidian', tr: 'Saf Oniks & Titanyum', sw: '#dce4f2' },
+        amethyst: { label: 'amethyst', tr: 'Ametist Işıltı', sw: '#a78bfa' },
+        sapphire: { label: 'sapphire', tr: 'Safir Gece', sw: '#5b8cff' },
+        verdant: { label: 'verdant', tr: 'Zümrüt Bahçe', sw: '#3ddc97' },
+        rosegold: { label: 'rosegold', tr: 'Gül Altını', sw: '#f4a3a0' },
+        ember: { label: 'ember', tr: 'Kor Kehribar', sw: '#ffb04d' }
+    };
+
+    const BG_MODES = {
+        aurora: { label: 'İpek Aurora', icon: '✦', desc: 'GLSL İpek Dalgaları' },
+        rays: { label: 'Işık Hüzmesi', icon: '☼', desc: 'God-Rays & Izgara' },
+        bokeh: { label: 'Bokeh Küreleri', icon: '◉', desc: 'Yumuşak Işık Küreleri' },
+        eclipse: { label: 'Tutulma Matris', icon: '☽', desc: 'Kemer & Nokta Matrisi' },
+        nebula: { label: 'Nebula Bulutu', icon: '☁', desc: 'Derin Uzay Bulutları' },
+        waves: { label: 'Kristal Dalga', icon: '≋', desc: 'Girişim Çizgileri' },
+        grid: { label: 'Neon Izgara', icon: '▦', desc: 'Ufuk Perspektif Izgarası' },
+        stars: { label: 'Yıldız Tozu', icon: '✧', desc: 'Kayan Yıldız Alanı' },
+        classic: { label: 'Klasik Sis', icon: '☁', desc: 'Soft v2 Sis & Parçacık' },
+        mist: { label: 'Aurora Sis', icon: '◌', desc: 'Geniş Yavaş Sis Blobları' },
+        silks: { label: 'İpek Şeritler', icon: '∿', desc: 'Klasik Akışkan Eğriler' },
+        sparks: { label: 'Yıldız Kıvılcım', icon: '✧', desc: 'Kıvılcım & Kozmik Toz' }
+    };
+
+    const SHADER_VECTORS = {
+        pink: { c1: [0.05, 0.02, 0.03], c2: [0.18, 0.05, 0.09], c3: [0.92, 0.45, 0.6], c4: [1.0, 0.82, 0.88] },
+        peach: { c1: [0.05, 0.03, 0.02], c2: [0.18, 0.09, 0.05], c3: [0.95, 0.65, 0.48], c4: [1.0, 0.88, 0.8] },
+        pistachio: { c1: [0.02, 0.04, 0.03], c2: [0.07, 0.14, 0.08], c3: [0.65, 0.85, 0.55], c4: [0.9, 0.98, 0.85] },
+        sky: { c1: [0.01, 0.04, 0.07], c2: [0.04, 0.12, 0.18], c3: [0.55, 0.78, 0.95], c4: [0.88, 0.95, 1.0] },
+        lilac: { c1: [0.03, 0.02, 0.05], c2: [0.12, 0.08, 0.2], c3: [0.7, 0.58, 0.92], c4: [0.93, 0.88, 1.0] },
+        white: { c1: [0.03, 0.03, 0.04], c2: [0.09, 0.09, 0.11], c3: [0.75, 0.77, 0.82], c4: [0.98, 0.98, 1.0] },
+        grey: { c1: [0.03, 0.03, 0.03], c2: [0.09, 0.1, 0.12], c3: [0.6, 0.64, 0.7], c4: [0.88, 0.9, 0.94] },
+        velvet: { c1: [0.08, 0.01, 0.03], c2: [0.48, 0.05, 0.16], c3: [1.0, 0.2, 0.36], c4: [0.92, 0.78, 0.72] },
+        champagne: { c1: [0.08, 0.06, 0.05], c2: [0.36, 0.23, 0.17], c3: [0.85, 0.56, 0.4], c4: [0.98, 0.9, 0.84] },
+        moonlite: { c1: [0.07, 0.06, 0.09], c2: [0.28, 0.21, 0.29], c3: [1.0, 0.24, 0.42], c4: [0.9, 0.94, 0.98] },
+        astra: { c1: [0.07, 0.0, 0.03], c2: [0.55, 0.02, 0.18], c3: [1.0, 0.12, 0.32], c4: [1.0, 0.78, 0.86] },
+        obsidian: { c1: [0.03, 0.04, 0.06], c2: [0.14, 0.18, 0.26], c3: [0.52, 0.6, 0.74], c4: [0.92, 0.95, 1.0] },
+        amethyst: { c1: [0.04, 0.02, 0.08], c2: [0.22, 0.14, 0.38], c3: [0.62, 0.52, 0.98], c4: [0.93, 0.88, 1.0] },
+        sapphire: { c1: [0.02, 0.04, 0.09], c2: [0.08, 0.16, 0.36], c3: [0.36, 0.55, 1.0], c4: [0.8, 0.88, 1.0] },
+        verdant: { c1: [0.01, 0.05, 0.03], c2: [0.05, 0.24, 0.16], c3: [0.24, 0.86, 0.59], c4: [0.8, 1.0, 0.92] },
+        rosegold: { c1: [0.07, 0.03, 0.03], c2: [0.34, 0.16, 0.14], c3: [0.96, 0.64, 0.63], c4: [1.0, 0.88, 0.82] },
+        ember: { c1: [0.07, 0.04, 0.02], c2: [0.32, 0.18, 0.08], c3: [1.0, 0.69, 0.3], c4: [1.0, 0.92, 0.8] }
+    };
+
+    function legacyKeyFor(key) {
+        // Rebrand öncesi anahtarları geriye dönük oku
+        if (key.startsWith('rk_')) return 'cg_' + key.slice(3);
+        if (key.startsWith('roketatar')) return 've' + 'nox' + key.slice('roketatar'.length);
+        return null;
+    }
+
+    // Ayar oku: önce güncel anahtar, yoksa eski (rebrand/legacy) anahtara düş ve taşı.
+})();
+
+// ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
+window.addEventListener('error', (e) => {
+    try {
+        console.warn('[Roketatar] hata:', e.message, e.filename, e.lineno);
+    } catch (_) {
+        /* yut */
+    }
+});
+window.addEventListener('unhandledrejection', (e) => {
+    try {
+        console.warn('[Roketatar] yakalanmayan promise:', e.reason);
+    } catch (_) {
+        /* yut */
+    }
+});
