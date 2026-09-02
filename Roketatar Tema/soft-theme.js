@@ -185,6 +185,29 @@
     }
 
     // Ayar oku: önce güncel anahtar, yoksa eski (rebrand/legacy) anahtara düş ve taşı.
+    function loadPref(key, fallback) {
+        try {
+            const ls = localStorage.getItem(key);
+            if (ls !== null && ls !== undefined) return ls;
+            const legacy = legacyKeyFor(key);
+            if (legacy) {
+                const old = localStorage.getItem(legacy);
+                if (old !== null && old !== undefined) {
+                    try {
+                        localStorage.setItem(key, old);
+                    } catch (_) {
+                        console.warn('[Roketatar] storage hatası:', _);
+                    }
+                    return old;
+                }
+            }
+        } catch (_) {
+            console.warn('[Roketatar] storage hatası:', _);
+        }
+        return fallback;
+    }
+
+    // Ayar yaz: localStorage'a string olarak yazar; depolama engelliyse sessizce düşer.
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
