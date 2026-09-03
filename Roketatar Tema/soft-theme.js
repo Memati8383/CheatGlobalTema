@@ -356,6 +356,36 @@
     // -------------------------------------------------------------
     // 3. SVG filtre/gradyan tanımları (bir kez eklenir)
     // -------------------------------------------------------------
+    function ensureSvgDefs() {
+        const root = document.documentElement;
+        if (!root) return;
+        let defsSvg = document.getElementById('soft-svg-defs');
+        if (!defsSvg) {
+            defsSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            defsSvg.id = 'soft-svg-defs';
+            defsSvg.setAttribute('aria-hidden', 'true');
+            defsSvg.setAttribute('width', '0');
+            defsSvg.setAttribute('height', '0');
+            defsSvg.style.cssText = 'position:fixed;width:0;height:0;overflow:hidden;pointer-events:none;opacity:0;';
+            defsSvg.innerHTML = `
+                <defs>
+                    <symbol id="soft-star-sym" viewBox="0 0 24 24">
+                        <path d="M12 0C13 8 16 11 24 12 16 13 13 16 12 24 11 16 8 13 0 12 8 11 11 8 12 0Z"/>
+                    </symbol>
+                </defs>
+            `;
+            (document.body || root).appendChild(defsSvg);
+        } else if (document.body && defsSvg.parentNode === root) {
+            document.body.prepend(defsSvg);
+        }
+        if (root.getAttribute('data-soft-svg') !== '1') {
+            root.setAttribute('data-soft-svg', '1');
+        }
+    }
+
+    // -------------------------------------------------------------
+    // 4. Google Fonts — asenkron, yalnız gerekli aileler (ağ engellenirse sessiz düşer)
+    // -------------------------------------------------------------
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
