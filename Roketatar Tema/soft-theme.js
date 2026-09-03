@@ -238,6 +238,10 @@
     })();
     let fxEnabled = loadPref(KEY_FX, prefersReducedMotion ? 'false' : 'true') !== 'false';
 
+    function getActivePalette() {
+        return currentEngine === 'aura' ? activePaletteAura : activePaletteSoft;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
