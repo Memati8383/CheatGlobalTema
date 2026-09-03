@@ -250,6 +250,70 @@
     // 2. Kök öğe öznitelikleri (data-engine / data-palette) ve canlı CSS değişkenleri
     // -------------------------------------------------------------
     // Motor/palet/arka plan durumunu html köküne yazar; değişen paleti CustomEvent ile yayar.
+    function syncRootAttrs() {
+        const root = document.documentElement;
+        if (!root) return;
+
+        if (root.getAttribute('data-soft-ext') !== '1') {
+            root.setAttribute('data-soft-ext', '1');
+        }
+
+        if (root.getAttribute('data-theme-engine') !== currentEngine) {
+            root.setAttribute('data-theme-engine', currentEngine);
+        }
+
+        const pal = getActivePalette();
+        if (root.getAttribute('data-soft-theme') !== pal) {
+            root.setAttribute('data-soft-theme', pal);
+            try {
+                document.dispatchEvent(new CustomEvent('roketatar:theme-change', { detail: { palette: pal, engine: currentEngine, bg: currentBgMode } }));
+            } catch (_) {
+                /* yut */
+            }
+        }
+        if (root.getAttribute('data-theme') !== pal) {
+            root.setAttribute('data-theme', pal);
+        }
+
+        if (root.getAttribute('data-bg') !== currentBgMode) {
+            root.setAttribute('data-bg', currentBgMode);
+        }
+
+        if (isEnabled) {
+            root.removeAttribute('data-soft-off');
+        } else if (root.getAttribute('data-soft-off') !== '1') {
+            root.setAttribute('data-soft-off', '1');
+        }
+        const deadPill = document.getElementById('soft-off-restore-pill');
+        if (deadPill) deadPill.remove();
+
+        const fxVal = fxEnabled ? '1' : '0';
+        if (root.getAttribute('data-soft-fx') !== fxVal) {
+            root.setAttribute('data-soft-fx', fxVal);
+        }
+        const cv = document.getElementById('bg-canvas');
+        if (cv) {
+            if (currentEngine === 'soft' || !fxEnabled || !isEnabled) {
+                cv.style.setProperty('display', 'none', 'important');
+            } else {
+                cv.style.removeProperty('display');
+            }
+        }
+        const dustCv = document.getElementById('soft-dust');
+        if (dustCv) {
+            if (currentEngine === 'aura' || !fxEnabled || !isEnabled) {
+                dustCv.style.setProperty('display', 'none', 'important');
+            } else {
+                dustCv.style.removeProperty('display');
+            }
+        }
+        applyLiveThemeVariables();
+        if (isEnabled && fxEnabled && currentEngine === 'aura') {
+            drawSingleShaderFrame();
+        }
+    }
+
+    // Paleti canlı CSS değişkenlerine çevir — sayfa yenilenmeden renk değişimi.
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
