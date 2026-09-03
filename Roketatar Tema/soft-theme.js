@@ -314,6 +314,48 @@
     }
 
     // Paleti canlı CSS değişkenlerine çevir — sayfa yenilenmeden renk değişimi.
+    function applyLiveThemeVariables() {
+        const root = document.documentElement;
+        if (!root) return;
+        const pal = getActivePalette();
+
+        if (currentEngine === 'soft') {
+            const val = SOFT_PALETTE_VALUES[pal] || SOFT_PALETTE_VALUES.lilac;
+            root.style.setProperty('--accent', val.accent);
+            root.style.setProperty('--tint', String(val.tint));
+            root.style.setProperty('--bg-0', val.bg0);
+            root.style.setProperty('--bg-1', val.bg1);
+            root.style.setProperty('--bg-2', val.bg2);
+            root.style.setProperty('--glow', val.accent);
+            root.style.setProperty('--glow-2', `color-mix(in srgb, ${val.accent} 30%, #ffffff)`);
+            root.style.setProperty('--deep', `color-mix(in srgb, ${val.accent} 15%, ${val.bg1})`);
+        } else {
+            const val = AURA_PALETTE_VALUES[pal] || AURA_PALETTE_VALUES.obsidian;
+            root.style.setProperty('--accent', val.accent);
+            root.style.setProperty('--secondary', val.secondary);
+            root.style.setProperty('--bg-0', val.bg0);
+            root.style.setProperty('--bg-1', val.bg1);
+            root.style.setProperty('--bg-2', val.bg2);
+            root.style.setProperty('--glow', val.accent);
+            root.style.setProperty('--glow-2', val.secondary);
+            root.style.setProperty('--deep', `color-mix(in srgb, ${val.accent} 15%, ${val.bg1})`);
+        }
+
+        // soft-theme.css dosyasındaki cam ve kart transparanlığının devreye girmesi için inline stilleri temizle
+        root.style.removeProperty('--glass');
+        root.style.removeProperty('--glass-strong');
+        root.style.removeProperty('--surface-card');
+        root.style.removeProperty('--surface-head');
+        root.style.removeProperty('--surface-pop');
+        root.style.removeProperty('--surface-sub');
+        root.style.removeProperty('--line');
+        root.style.removeProperty('--line-soft');
+        root.style.removeProperty('--line-strong');
+    }
+
+    // -------------------------------------------------------------
+    // 3. SVG filtre/gradyan tanımları (bir kez eklenir)
+    // -------------------------------------------------------------
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
