@@ -242,6 +242,14 @@
         return currentEngine === 'aura' ? activePaletteAura : activePaletteSoft;
     }
 
+    function getPaletteMap() {
+        return currentEngine === 'aura' ? PALETTES_AURA : PALETTES_SOFT;
+    }
+
+    // -------------------------------------------------------------
+    // 2. Kök öğe öznitelikleri (data-engine / data-palette) ve canlı CSS değişkenleri
+    // -------------------------------------------------------------
+    // Motor/palet/arka plan durumunu html köküne yazar; değişen paleti CustomEvent ile yayar.
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
