@@ -386,6 +386,197 @@
     // -------------------------------------------------------------
     // 4. Google Fonts — asenkron, yalnız gerekli aileler (ağ engellenirse sessiz düşer)
     // -------------------------------------------------------------
+    function ensureFonts() {
+        if (!document.head || document.getElementById('rk-soft-v4-fonts')) return;
+        const pre = document.createElement('link');
+        pre.rel = 'preconnect';
+        pre.href = 'https://fonts.gstatic.com';
+        pre.crossOrigin = 'anonymous';
+        document.head.appendChild(pre);
+
+        const link = document.createElement('link');
+        link.id = 'rk-soft-v4-fonts';
+        link.rel = 'stylesheet';
+        link.media = 'print';
+        link.href = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap';
+        link.onload = function () {
+            this.media = 'all';
+        };
+        document.head.appendChild(link);
+    }
+
+    // -------------------------------------------------------------
+    // 5. WebGL aurora shader (Aura atmosferi) — tek kare + 20 fps döngü
+    // -------------------------------------------------------------
+    let gl = null;
+    let glProgram = null;
+    let glUniforms = null;
+    let glRunning = false;
+    let fxPaused = false;
+    let shaderTime = 1.8;
+    let lastShaderStamp = 0;
+    let mouseX = 0.5,
+        mouseY = 0.5;
+    let targetMouseX = 0.5,
+        targetMouseY = 0.5;
+
+    const vsSource = `
+        attribute vec2 a_pos;
+        void main() {
+            gl_Position = vec4(a_pos, 0.0, 1.0);
+        }
+    `;
+
+    const fsSource = `
+        precision highp float;
+        uniform vec2 u_res;
+        uniform float u_time;
+        uniform vec2 u_mouse;
+        uniform int u_mode;
+        uniform vec3 u_c1;
+        uniform vec3 u_c2;
+        uniform vec3 u_c3;
+        uniform vec3 u_c4;
+
+        float hash(vec2 p) {
+            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        }
+
+        float noise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            vec2 u = f * f * (3.0 - 2.0 * f);
+            return mix(
+                mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+                mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+                u.y
+            );
+        }
+
+        float fbm(vec2 p) {
+            float v = 0.0;
+            float a = 0.5;
+            mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+            for (int i = 0; i < 3; i++) {
+                v += a * noise(p);
+                p = rot * p * 2.02 + vec2(0.12 * u_time, -0.08 * u_time);
+                a *= 0.5;
+            }
+            return v;
+        }
+
+        void main() {
+            vec2 uv = gl_FragCoord.xy / u_res.xy;
+            vec2 p = (gl_FragCoord.xy - 0.5 * u_res.xy) / min(u_res.x, u_res.y);
+            vec2 m = (u_mouse - 0.5) * vec2(u_res.x / min(u_res.x, u_res.y), 1.0);
+
+            float mDist = length(p - m);
+            vec2 warp = p + (p - m) * exp(-mDist * 3.2) * 0.22;
+
+            if (u_mode == 0 || u_mode == 1) {
+                vec2 q = vec2(
+                    fbm(warp * 1.4 + vec2(0.0, u_time * 0.12)),
+                    fbm(warp * 1.4 + vec2(5.2, 1.3 - u_time * 0.1))
+                );
+                vec2 r = vec2(
+                    fbm(warp * 1.8 + 2.8 * q + vec2(1.7, 9.2) + 0.15 * u_time),
+                    fbm(warp * 1.8 + 2.8 * q + vec2(8.3, 2.8) - 0.12 * u_time)
+                );
+                float f = fbm(warp * 1.5 + 2.2 * r);
+
+                float silk = pow(smoothstep(0.15, 0.88, f), 1.35);
+                float ribbon = pow(max(0.0, sin((warp.y + q.x * 0.65) * 4.5 + u_time * 0.45)), 6.0);
+
+                vec3 col = mix(u_c1, u_c2, clamp(f * 1.35, 0.0, 1.0));
+                col = mix(col, u_c3, clamp(length(q) * 0.85 * silk, 0.0, 1.0));
+                col = mix(col, u_c4, clamp(ribbon * 0.48 + pow(r.y, 3.0) * 0.45, 0.0, 1.0));
+
+                col += u_c3 * exp(-mDist * 4.2) * 0.22;
+
+                float vig = 1.0 - smoothstep(0.45, 1.35, length(p));
+                col *= mix(0.55, 1.05, vig);
+
+                gl_FragColor = vec4(col, 1.0);
+            } else if (u_mode == 2) {
+                vec3 col = mix(u_c1, u_c2 * 0.65, 1.0 - uv.y * 0.7);
+                for (int i = 0; i < 8; i++) {
+                    float fi = float(i);
+                    vec2 center = vec2(
+                        sin(fi * 1.7 + u_time * (0.18 + fi * 0.03)) * 0.65,
+                        cos(fi * 2.3 - u_time * (0.14 + fi * 0.02)) * 0.42
+                    );
+                    center += (m * 0.18) * ((mod(fi, 2.0) == 0.0) ? 1.0 : -1.0);
+                    float rad = 0.18 + 0.06 * sin(fi + u_time * 0.4);
+                    float d = length(p - center);
+                    float orb = smoothstep(rad, rad * 0.15, d);
+                    float ring = smoothstep(rad * 1.05, rad * 0.85, d) * smoothstep(rad * 0.5, rad * 0.9, d);
+                    vec3 orbCol = (mod(fi, 2.0) < 1.0) ? u_c3 : u_c4;
+                    col += orbCol * (orb * 0.24 + ring * 0.18);
+                }
+                gl_FragColor = vec4(col, 1.0);
+            } else if (u_mode == 4) {
+                vec2 q = vec2(
+                    fbm(p * 1.1 + vec2(0.0, u_time * 0.05)),
+                    fbm(p * 1.1 + vec2(4.1, 2.7) - vec2(0.0, u_time * 0.04))
+                );
+                vec2 r = vec2(
+                    fbm(p * 1.4 + 2.0 * q + vec2(1.7, 9.2)),
+                    fbm(p * 1.4 + 2.0 * q + vec2(8.3, 2.8))
+                );
+                float f = fbm(p * 1.2 + 2.4 * r);
+                vec3 col = mix(u_c1, u_c2, clamp(f * 1.6, 0.0, 1.0));
+                col = mix(col, u_c3, clamp(pow(f, 2.0) * 1.35, 0.0, 1.0));
+                col += u_c4 * pow(max(0.0, 1.0 - length(p) * 0.9), 3.0) * 0.35;
+                float vig = 1.0 - smoothstep(0.5, 1.35, length(p));
+                col *= mix(0.55, 1.05, vig);
+                gl_FragColor = vec4(col, 1.0);
+            } else if (u_mode == 5) {
+                vec3 col = mix(u_c1, u_c2 * 0.6, 1.0 - uv.y * 0.75);
+                float a = sin(p.y * 7.0 + sin(p.x * 4.0 + u_time * 0.5) * 1.6 + u_time * 0.7);
+                float b = sin(length(p - m) * 10.0 - u_time * 1.2);
+                float lines = pow(max(a, 0.0), 8.0) + pow(max(b, 0.0), 8.0);
+                col += mix(u_c3, u_c4, clamp(length(p) * 0.5, 0.0, 1.0)) * lines * 0.6;
+                col += u_c3 * exp(-mDist * 4.0) * 0.16;
+                gl_FragColor = vec4(col, 1.0);
+            } else if (u_mode == 6) {
+                vec3 col = mix(u_c1, u_c2 * 0.45, clamp(uv.y, 0.0, 1.0));
+                float horizon = 0.42;
+                if (p.y < horizon) {
+                    float depth = horizon - p.y + 0.02;
+                    vec2 gp = vec2(p.x / depth * 0.9, 1.0 / depth * 0.9 - u_time * 0.5);
+                    vec2 g = abs(fract(gp) - 0.5);
+                    float line = smoothstep(0.06, 0.0, min(g.x, g.y));
+                    float fade = smoothstep(horizon, horizon - 0.35, p.y);
+                    col += u_c3 * line * fade * 0.55;
+                }
+                col += u_c4 * exp(-abs(p.y - horizon) * 22.0) * 0.35;
+                gl_FragColor = vec4(col, 1.0);
+            } else if (u_mode == 7) {
+                vec3 col = mix(u_c1, u_c2 * 0.4, 1.0 - length(p) * 0.6);
+                vec2 sp = p * 10.0 + vec2(0.0, -u_time * 0.15);
+                vec2 id = floor(sp);
+                vec2 f = fract(sp) - 0.5;
+                float h = hash(id);
+                float star = smoothstep(0.06, 0.0, length(f - (vec2(hash(id + 1.3), hash(id + 7.7)) - 0.5) * 0.6));
+                float twinkle = 0.5 + 0.5 * sin(u_time * 2.0 + h * 40.0);
+                col += mix(u_c3, u_c4, h) * star * twinkle * smoothstep(0.55, 1.0, h) * 1.2;
+                col += u_c3 * exp(-mDist * 4.0) * 0.14;
+                gl_FragColor = vec4(col, 1.0);
+            } else {
+                vec3 col = mix(u_c1, u_c2 * 0.55, 1.0 - length(p) * 0.75);
+                vec2 grid = fract(p * 26.0) - 0.5;
+                vec2 cellId = floor(p * 26.0) / 26.0;
+                float distToMouse = length(cellId - m);
+                float dotSize = mix(0.06, 0.22, exp(-distToMouse * 5.0));
+                float dotMask = smoothstep(dotSize, dotSize * 0.4, length(grid));
+                vec3 dotCol = mix(u_c2, u_c4, exp(-distToMouse * 4.5));
+                col += dotCol * dotMask * 0.55;
+                col += u_c3 * exp(-mDist * 3.6) * 0.20;
+                gl_FragColor = vec4(col, 1.0);
+            }
+        }
+    `;
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
