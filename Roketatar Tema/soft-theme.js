@@ -596,6 +596,11 @@
         gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
 
+    function vxIdle(fn, timeout) {
+        if (typeof requestIdleCallback === 'function') return requestIdleCallback(fn, { timeout: timeout || 1200 });
+        return setTimeout(fn, Math.min(timeout || 400, 400));
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
