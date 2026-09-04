@@ -601,6 +601,15 @@
         return setTimeout(fn, Math.min(timeout || 400, 400));
     }
 
+    function wakeShaderLoop() {
+        if (prefersReducedMotion) return;
+        if (!glRunning && !fxPaused && gl && isEnabled && fxEnabled && currentEngine === 'aura' && !document.hidden) {
+            glRunning = true;
+            lastShaderStamp = performance.now();
+            requestAnimationFrame(renderShaderLoop);
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
