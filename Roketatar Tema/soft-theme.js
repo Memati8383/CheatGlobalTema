@@ -577,6 +577,25 @@
         }
     `;
 
+    function drawSingleShaderFrame() {
+        if (!gl || !glProgram || !isEnabled || !fxEnabled || currentEngine !== 'aura') return;
+        const canvas = gl.canvas;
+        const modeMap = { aurora: 0, rays: 1, bokeh: 2, eclipse: 3, nebula: 4, waves: 5, grid: 6, stars: 7, classic: 0 };
+        const modeVal = modeMap[currentBgMode] !== undefined ? modeMap[currentBgMode] : 0;
+        const pal = getActivePalette();
+        const vec = SHADER_VECTORS[pal] || SHADER_VECTORS.obsidian;
+
+        gl.uniform2f(glUniforms.res, canvas.width, canvas.height);
+        gl.uniform1f(glUniforms.time, shaderTime);
+        gl.uniform2f(glUniforms.mouse, mouseX, 1.0 - mouseY);
+        gl.uniform1i(glUniforms.mode, modeVal);
+        gl.uniform3fv(glUniforms.c1, vec.c1);
+        gl.uniform3fv(glUniforms.c2, vec.c2);
+        gl.uniform3fv(glUniforms.c3, vec.c3);
+        gl.uniform3fv(glUniforms.c4, vec.c4);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
