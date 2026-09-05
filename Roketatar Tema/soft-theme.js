@@ -708,6 +708,15 @@
         }
     }
 
+    function vxFxResume() {
+        const themeOpen = document.getElementById('soft-dock-theme-flyout')?.classList.contains('is-visible');
+        const dataOpen = document.getElementById('roketatar-data-flyout')?.classList.contains('is-visible');
+        if (themeOpen || dataOpen) return;
+        fxPaused = false;
+        if (currentEngine === 'aura' && fxEnabled && isEnabled) wakeShaderLoop();
+        else if (currentEngine === 'soft' && fxEnabled && isEnabled) startDustAnimation();
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
