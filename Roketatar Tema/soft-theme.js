@@ -610,6 +610,95 @@
         }
     }
 
+    function initAuroraShader(canvas) {
+        if (!canvas) return;
+        if (currentEngine !== 'aura' || !fxEnabled || !isEnabled) {
+            canvas.style.setProperty('display', 'none', 'important');
+            return;
+        } else {
+            canvas.style.removeProperty('display');
+        }
+        if (gl) {
+            drawSingleShaderFrame();
+            wakeShaderLoop();
+            return;
+        }
+        try {
+            gl = canvas.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: false, powerPreference: 'low-power' });
+            if (!gl) return;
+
+            function compile(type, src) {
+                const s = gl.createShader(type);
+                gl.shaderSource(s, src);
+                gl.compileShader(s);
+                if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+                    const log = gl.getShaderInfoLog(s);
+                    console.warn('[Roketatar] Shader compile error:', log);
+                    gl.deleteShader(s);
+                    return null;
+                }
+                return s;
+            }
+
+            const vs = compile(gl.VERTEX_SHADER, vsSource);
+            const fs = compile(gl.FRAGMENT_SHADER, fsSource);
+            if (!vs || !fs) {
+                gl = null;
+                glProgram = null;
+                canvas.style.setProperty('display', 'none', 'important');
+                return;
+            }
+            glProgram = gl.createProgram();
+            gl.attachShader(glProgram, vs);
+            gl.attachShader(glProgram, fs);
+            gl.linkProgram(glProgram);
+            if (!gl.getProgramParameter(glProgram, gl.LINK_STATUS)) {
+                console.warn('[Roketatar] Program link error:', gl.getProgramInfoLog(glProgram));
+                gl = null;
+                glProgram = null;
+                canvas.style.setProperty('display', 'none', 'important');
+                return;
+            }
+            gl.useProgram(glProgram);
+
+            const buf = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+
+            const posLoc = gl.getAttribLocation(glProgram, 'a_pos');
+            gl.enableVertexAttribArray(posLoc);
+            gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+            glUniforms = {
+                res: gl.getUniformLocation(glProgram, 'u_res'),
+                time: gl.getUniformLocation(glProgram, 'u_time'),
+                mouse: gl.getUniformLocation(glProgram, 'u_mouse'),
+                mode: gl.getUniformLocation(glProgram, 'u_mode'),
+                c1: gl.getUniformLocation(glProgram, 'u_c1'),
+                c2: gl.getUniformLocation(glProgram, 'u_c2'),
+                c3: gl.getUniformLocation(glProgram, 'u_c3'),
+                c4: gl.getUniformLocation(glProgram, 'u_c4')
+            };
+
+            const resize = () => {
+                const targetW = Math.min(768, Math.max(384, Math.floor(window.innerWidth * 0.4)));
+                const targetH = Math.min(432, Math.max(216, Math.floor(window.innerHeight * 0.4)));
+                canvas.width = targetW;
+                canvas.height = targetH;
+                if (gl) {
+                    gl.viewport(0, 0, targetW, targetH);
+                    drawSingleShaderFrame();
+                }
+            };
+
+            window.addEventListener('resize', resize, { passive: true });
+            resize();
+            wakeShaderLoop();
+        } catch (e) {
+            console.warn('[Roketatar] WebGL shader fallback:', e);
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
