@@ -751,6 +751,15 @@
     let lastDustStamp = 0;
     let dustResizeBound = false;
 
+    function updateDustColor() {
+        const root = document.documentElement;
+        if (!root) return;
+        currentDustColor = getComputedStyle(root).getPropertyValue('--glow-2').trim() || '#ffffff';
+        if (currentEngine === 'soft' && isEnabled && fxEnabled) {
+            startDustAnimation();
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
