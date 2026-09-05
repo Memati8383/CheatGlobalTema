@@ -699,6 +699,15 @@
         }
     }
 
+    function vxFxPause() {
+        fxPaused = true;
+        if (glRunning) glRunning = false;
+        if (dustRaf) {
+            cancelAnimationFrame(dustRaf);
+            dustRaf = null;
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
