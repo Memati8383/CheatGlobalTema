@@ -717,6 +717,40 @@
         else if (currentEngine === 'soft' && fxEnabled && isEnabled) startDustAnimation();
     }
 
+    function renderShaderLoop(now) {
+        if (!isEnabled || !fxEnabled || fxPaused || currentEngine !== 'aura' || document.hidden) {
+            glRunning = false;
+            return;
+        }
+
+        // 20 FPS sınır (50ms): arka plan akışı için yeterli, GPU yükünü düşük tutar
+        if (lastShaderStamp && now - lastShaderStamp < 50) {
+            requestAnimationFrame(renderShaderLoop);
+            return;
+        }
+
+        const dt = lastShaderStamp ? Math.min(0.05, (now - lastShaderStamp) * 0.001) : 0.033;
+        lastShaderStamp = now;
+        shaderTime += dt * 1.0;
+
+        mouseX += (targetMouseX - mouseX) * 0.06;
+        mouseY += (targetMouseY - mouseY) * 0.06;
+
+        drawSingleShaderFrame();
+        requestAnimationFrame(renderShaderLoop);
+    }
+
+    // -------------------------------------------------------------
+    // 6. Soft Classic toz parçacıkları (2D canvas, fare itmeli)
+    // -------------------------------------------------------------
+    let currentDustColor = '#ffffff';
+    let dustRaf = null;
+    let dustParts = [];
+    let dustW = 0,
+        dustH = 0;
+    let lastDustStamp = 0;
+    let dustResizeBound = false;
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
