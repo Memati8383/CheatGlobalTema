@@ -857,6 +857,31 @@
     let lastClientX = 0,
         lastClientY = 0;
 
+    function onPointerMove(e) {
+        if (!fxEnabled || !isEnabled) return;
+        lastClientX = e.clientX;
+        lastClientY = e.clientY;
+        targetMouseX = e.clientX / window.innerWidth;
+        targetMouseY = e.clientY / window.innerHeight;
+
+        if (!pointerTicking) {
+            pointerTicking = true;
+            requestAnimationFrame(() => {
+                pointerTicking = false;
+                if (fxEnabled && isEnabled) {
+                    const glow = document.getElementById('soft-cursor-glow');
+                    if (glow) {
+                        glow.style.opacity = '1';
+                        glow.style.transform = `translate3d(${lastClientX}px, ${lastClientY}px, 0)`;
+                    }
+                    if (currentEngine === 'aura' && !glRunning && !document.hidden) {
+                        wakeShaderLoop();
+                    }
+                }
+            });
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
