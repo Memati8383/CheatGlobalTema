@@ -806,6 +806,57 @@
         }
     }
 
+    function startDustAnimation() {
+        if (dustRaf) cancelAnimationFrame(dustRaf);
+        dustRaf = null;
+        if (prefersReducedMotion || !isEnabled || !fxEnabled || fxPaused || currentEngine !== 'soft' || document.hidden) return;
+
+        const cv = document.getElementById('soft-dust');
+        if (!cv) return;
+        const ctx = cv.getContext('2d', { alpha: true });
+        if (!ctx) return;
+
+        function loop(t) {
+            if (!isEnabled || !fxEnabled || fxPaused || currentEngine !== 'soft' || document.hidden) {
+                dustRaf = null;
+                return;
+            }
+
+            if (t - lastDustStamp < 40) {
+                dustRaf = requestAnimationFrame(loop);
+                return;
+            }
+            lastDustStamp = t;
+
+            ctx.clearRect(0, 0, dustW, dustH);
+            ctx.fillStyle = currentDustColor || '#ffffff';
+
+            ctx.beginPath();
+            for (let i = 0; i < dustParts.length; i++) {
+                const p = dustParts[i];
+                p.x += p.v;
+                if (p.x > dustW) p.x = 0;
+
+                const py = p.y + Math.sin(p.x / 70 + p.p) * 7;
+                ctx.moveTo(p.x + p.r, py);
+                ctx.arc(p.x, py, p.r, 0, 6.28);
+            }
+            ctx.globalAlpha = 0.65;
+            ctx.fill();
+
+            dustRaf = requestAnimationFrame(loop);
+        }
+
+        dustRaf = requestAnimationFrame(loop);
+    }
+
+    // -------------------------------------------------------------
+    // Fare imleci takibi — requestAnimationFrame ile, yalnız ekran yenilenirken
+    // -------------------------------------------------------------
+    let pointerTicking = false;
+    let lastClientX = 0,
+        lastClientY = 0;
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
