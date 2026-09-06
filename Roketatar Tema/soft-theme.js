@@ -760,6 +760,52 @@
         }
     }
 
+    function initDustCanvas() {
+        const cv = document.getElementById('soft-dust');
+        if (!cv) return;
+        if (currentEngine !== 'soft' || !fxEnabled || !isEnabled) {
+            cv.style.setProperty('display', 'none', 'important');
+            return;
+        } else {
+            cv.style.removeProperty('display');
+        }
+
+        dustW = cv.width = Math.max(1, Math.ceil(window.innerWidth * 0.5));
+        dustH = cv.height = Math.max(1, Math.ceil(window.innerHeight * 0.5));
+
+        const count = Math.min(24, Math.max(14, Math.round(window.innerWidth / 65)));
+        dustParts = Array.from({ length: count }, () => ({
+            x: Math.random() * dustW,
+            y: dustH * (0.45 + (Math.random() + Math.random() - 1) * 0.22),
+            r: Math.random() * 0.7 + 0.2,
+            v: Math.random() * 0.18 + 0.04,
+            p: Math.random() * 6.28
+        }));
+
+        if (!dustResizeBound) {
+            dustResizeBound = true;
+            window.addEventListener(
+                'resize',
+                () => {
+                    const cv2 = document.getElementById('soft-dust');
+                    if (!cv2) return;
+                    dustW = cv2.width = Math.max(1, Math.ceil(window.innerWidth * 0.5));
+                    dustH = cv2.height = Math.max(1, Math.ceil(window.innerHeight * 0.5));
+                    // Parçacıkları yeniden üretme; yalnız sınır dışına taşanları geri sar
+                    for (const p of dustParts) {
+                        if (p.x > dustW) p.x = Math.random() * dustW;
+                        if (p.y > dustH) p.y = Math.random() * dustH;
+                    }
+                },
+                { passive: true }
+            );
+        }
+
+        if (currentEngine === 'soft' && isEnabled && fxEnabled) {
+            startDustAnimation();
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
