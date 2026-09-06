@@ -882,6 +882,15 @@
         }
     }
 
+    function onPointerLeave() {
+        const glow = document.getElementById('soft-cursor-glow');
+        if (glow) glow.style.opacity = '0';
+    }
+
+    // -------------------------------------------------------------
+    // 7. ATMOSFER GÖVDE KATMANLARI (#soft-atmo)
+    // -------------------------------------------------------------
+    // Gövde katmanlarını kurar: arka plan canvas'ları, atmosfer katmanları ve fare glow'u.
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
