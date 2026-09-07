@@ -1055,6 +1055,17 @@
         return false;
     }
 
+    function hideCategoryFlyout() {
+        const flyout = document.getElementById('soft-dock-forums-flyout');
+        if (flyout) flyout.classList.remove('is-visible');
+    }
+
+    // -------------------------------------------------------------
+    // SPOTLIGHT COMMAND SEARCH MODAL (Ctrl+K)
+    // -------------------------------------------------------------
+    const RK_SPOTLIGHT_SHADOW_CSS = ':host{font-family:inherit;font-size:inherit;line-height:inherit;color:inherit;}';
+    let rkSpotlightSheetLoaded = false;
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
