@@ -993,6 +993,59 @@
     let liveForumCategories = null;
     let categoryFlyoutRenderFn = null;
 
+    function getCategoryIcon(title) {
+        const t = (title || '').toLowerCase();
+        if (t.includes('genel') || t.includes('duyuru') || t.includes('haber')) return '✦';
+        if (t.includes('satış') || t.includes('pazar') || t.includes('ticaret') || t.includes('ücretsiz')) return '🛒';
+        if (t.includes('reverse') || t.includes('unpack') || t.includes('crack')) return '💻';
+        if (t.includes('oyun') || t.includes('hile') || t.includes('hack') || t.includes('valorant') || t.includes('cs') || t.includes('rust')) return '⚡';
+        if (t.includes('yazılım') || t.includes('programlama') || t.includes('bypass') || t.includes('anti-cheat')) return '🛡️';
+        if (t.includes('hesap') || t.includes('config') || t.includes('proxy')) return '🎁';
+        if (t.includes('grafik') || t.includes('web') || t.includes('html')) return '🎨';
+        if (t.includes('şikayet') || t.includes('inceleme')) return '⚖️';
+        if (t.includes('destek') || t.includes('yardım') || t.includes('sorun') || t.includes('soru')) return '🔧';
+        if (t.includes('sohbet') || t.includes('muhabbet') || t.includes('off topic')) return '💬';
+        return '📁';
+    }
+
+    const FORUM_CATEGORIES = [
+        {
+            title: 'CheatGlobal Genel',
+            url: '/kategoriler/cheatglobal-genel.22/',
+            icon: '✦',
+            forums: [
+                { title: 'Duyurular ve Haberler', url: '/kategori/duyuru-ve-haberler/', keywords: ['duyurular', 'haberler'] },
+                { title: 'Görüşleriniz ve Önerileriniz', url: '/kategori/gorus-ve-oneriler/', keywords: ['görüşleriniz', 'önerileriniz'] },
+                { title: 'Yönetici Başvuruları', url: '/kategori/yonetici-basvurulari/', keywords: ['yönetici', 'başvuruları'] },
+                { title: 'CheatGlobal Çöplüğü', url: '/kategori/cheatglobal-mezarligi/', keywords: ['cheatglobal', 'çöplüğü'] }
+            ]
+        },
+        {
+            title: 'Satış & Pazar Alanı',
+            url: '/kategoriler/satis-pazar-alani.90/',
+            icon: '🛒',
+            forums: [
+                { title: 'Oyun Hileleri Satış Alanı', url: '/kategori/oyun-hile-satis/', keywords: ['oyun', 'hileleri', 'satış'] },
+                { title: 'Genel Satış Alanı', url: '/kategori/genel-oyun-satis-pazarlama/', keywords: ['genel', 'satış'] }
+            ]
+        },
+        {
+            title: 'Oyun Hile & Hack',
+            url: '/kategoriler/oyun-hile-hack.6/',
+            icon: '⚡',
+            forums: [
+                { title: 'Valorant Hile & Hack', url: '/kategori/valorant-hile-hack/', keywords: ['valorant', 'hile', 'hack'] },
+                { title: 'League Of Legends Hile & Hack', url: '/kategori/league-of-legends-hilesi-hack/', keywords: ['league', 'legends', 'lol'] },
+                { title: 'Counter Strike 2 Hile & Hack', url: '/kategori/counter-strike-2-hile-hack/', keywords: ['cs2', 'counter', 'strike'] },
+                { title: 'Metin2 Hile & Hack', url: '/kategori/metin2-hile-hack/', keywords: ['metin2', 'hile'] },
+                { title: 'PUBG Mobile Hile & Hack', url: '/kategori/pubg-mobile-hile-hack/', keywords: ['pubg', 'mobile'] },
+                { title: 'Minecraft Hile & Hack', url: '/kategori/minecraft-hile-hack/', keywords: ['minecraft', 'hile'] },
+                { title: 'Rust Hile & Hack', url: '/kategori/rust-hile-hack/', keywords: ['rust', 'hile'] },
+                { title: 'Apex Legends Hile & Hack', url: '/kategori/apex-legends-hile-hack/', keywords: ['apex', 'legends'] }
+            ]
+        }
+    ];
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
