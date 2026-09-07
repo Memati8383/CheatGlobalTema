@@ -891,6 +891,108 @@
     // 7. ATMOSFER GÖVDE KATMANLARI (#soft-atmo)
     // -------------------------------------------------------------
     // Gövde katmanlarını kurar: arka plan canvas'ları, atmosfer katmanları ve fare glow'u.
+    function mountBodyLayers() {
+        if (!document.body) return;
+        ensureSvgDefs();
+
+        if (!document.getElementById('soft-atmo')) {
+            const atmo = document.createElement('div');
+            atmo.id = 'soft-atmo';
+            atmo.setAttribute('aria-hidden', 'true');
+            atmo.innerHTML = `
+                <div class="soft-bg-gradient" aria-hidden="true"></div>
+                <canvas id="bg-canvas" aria-hidden="true"></canvas>
+                <div class="bg-rays-layer" aria-hidden="true">
+                    <div class="god-rays"></div>
+                    <div class="perspective-grid"></div>
+                </div>
+                <div class="bg-eclipse-arch" aria-hidden="true"></div>
+                <div class="soft-smoke" aria-hidden="true">
+                    <div class="soft-blob b1"></div>
+                    <div class="soft-blob b2"></div>
+                    <div class="soft-blob b3"></div>
+                </div>
+                <svg class="soft-streaks silk-streaks" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="soft-sg" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0%" class="s-stop-b" stop-opacity="0"/>
+                            <stop offset="50%" class="s-stop-a" stop-opacity="0.9"/>
+                            <stop offset="100%" class="s-stop-b" stop-opacity="0"/>
+                        </linearGradient>
+                    </defs>
+                    <g class="soft-classic-curves">
+                        <path class="glow" d="M-60 520C300 380 600 700 900 480S1300 300 1500 420"/>
+                        <path class="base" d="M-60 520C300 380 600 700 900 480S1300 300 1500 420"/>
+                        <path class="run" d="M-60 520C300 380 600 700 900 480S1300 300 1500 420"/>
+                        <path class="base" d="M-60 610C260 470 640 770 960 550S1320 390 1500 510"/>
+                        <path class="run" d="M-60 610C260 470 640 770 960 550S1320 390 1500 510"/>
+                        <path class="glow" d="M-60 290C400 420 700 150 1000 320S1350 520 1500 370"/>
+                        <path class="base" d="M-60 290C400 420 700 150 1000 320S1350 520 1500 370"/>
+                        <path class="run" d="M-60 290C400 420 700 150 1000 320S1350 520 1500 370"/>
+                        <path class="base" d="M-60 720C350 650 700 830 1050 650S1380 570 1500 630"/>
+                    </g>
+                    <g class="aura-silk-curves">
+                        <path class="silk-glow" d="M-80 560 C 320 360, 660 740, 1020 460 S 1360 280, 1540 420" />
+                        <path class="silk-base" d="M-80 560 C 320 360, 660 740, 1020 460 S 1360 280, 1540 420" />
+                        <path class="silk-pulse" d="M-80 560 C 320 360, 660 740, 1020 460 S 1360 280, 1540 420" />
+
+                        <path class="silk-glow" d="M-80 260 C 380 440, 740 120, 1080 340 S 1380 540, 1540 360" />
+                        <path class="silk-base" d="M-80 260 C 380 440, 740 120, 1080 340 S 1380 540, 1540 360" />
+                        <path class="silk-pulse alt" d="M-80 260 C 380 440, 740 120, 1080 340 S 1380 540, 1540 360" />
+                    </g>
+                </svg>
+                <canvas id="soft-dust" aria-hidden="true"></canvas>
+                <div class="cursor-glow" id="soft-cursor-glow" aria-hidden="true"></div>
+                <svg class="soft-spark" style="top:14%;left:6%;width:18px;height:18px" viewBox="0 0 24 24"><use href="#soft-star-sym"/></svg>
+                <svg class="soft-spark" style="top:46%;left:3.5%;width:12px;height:12px" viewBox="0 0 24 24"><use href="#soft-star-sym"/></svg>
+                <svg class="soft-spark" style="top:18%;right:7%;width:20px;height:20px" viewBox="0 0 24 24"><use href="#soft-star-sym"/></svg>
+                <svg class="soft-spark" style="bottom:24%;right:4.5%;width:15px;height:15px" viewBox="0 0 24 24"><use href="#soft-star-sym"/></svg>
+            `;
+            document.body.prepend(atmo);
+
+            const canvas = document.getElementById('bg-canvas');
+            if (canvas) {
+                if (currentEngine !== 'aura') {
+                    canvas.style.setProperty('display', 'none', 'important');
+                } else {
+                    canvas.style.removeProperty('display');
+                    // Shader derlemesi ~400 ms'lik bir görev: ilk etkileşime (veya 5 sn boşa)
+                    // kadar ertele, açılış anını bekletmesin.
+                    let auroraStarted = false;
+                    const startAurora = () => {
+                        if (auroraStarted) return;
+                        auroraStarted = true;
+                        ['pointerdown', 'keydown', 'scroll', 'wheel', 'touchstart'].forEach((ev) => window.removeEventListener(ev, startAurora, { passive: true }));
+                        initAuroraShader(canvas);
+                    };
+                    ['pointerdown', 'keydown', 'scroll', 'wheel', 'touchstart'].forEach((ev) => window.addEventListener(ev, startAurora, { passive: true }));
+                }
+            }
+            initDustCanvas();
+        }
+
+        if (!document.getElementById('soft-hud')) {
+            const hud = document.createElement('div');
+            hud.id = 'soft-hud';
+            hud.setAttribute('aria-hidden', 'true');
+            hud.innerHTML = '<i></i><i></i><i></i><i></i><span class="side l"></span><span class="side r"></span>';
+            document.body.appendChild(hud);
+        }
+
+        if (!document.getElementById('soft-progress')) {
+            const prog = document.createElement('div');
+            prog.id = 'soft-progress';
+            prog.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(prog);
+        }
+    }
+
+    // -------------------------------------------------------------
+    // Forum kategorileri (Spotlight için sabit veri + bulanık eşleme)
+    // -------------------------------------------------------------
+    let liveForumCategories = null;
+    let categoryFlyoutRenderFn = null;
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
