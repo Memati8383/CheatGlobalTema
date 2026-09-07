@@ -1046,6 +1046,15 @@
         }
     ];
 
+    function fuzzyMatchCategory(query, item) {
+        if (!query) return true;
+        const q = query.toLowerCase().trim();
+        const title = item.title.toLowerCase();
+        if (title.includes(q)) return true;
+        if (item.keywords && item.keywords.some((k) => k.toLowerCase().includes(q))) return true;
+        return false;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
