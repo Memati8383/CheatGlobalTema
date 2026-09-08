@@ -1233,6 +1233,18 @@
         renderResults('');
     }
 
+    function openSpotlightModal() {
+        mountSpotlightModal();
+        const modal = document.getElementById('soft-spotlight-modal');
+        if (!modal) return;
+        modal.classList.add('is-open');
+        const inp = modal.shadowRoot && modal.shadowRoot.querySelector('#spotlight-input');
+        if (inp) {
+            inp.value = '';
+            setTimeout(() => inp.focus(), 60);
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
