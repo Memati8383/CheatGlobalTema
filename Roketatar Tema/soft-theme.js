@@ -1268,6 +1268,186 @@
     // -------------------------------------------------------------
     // Sürüklenebilir dock (ana sayfa, veri paneli, tema paneli, rank görünümü, Zen)
     // -------------------------------------------------------------
+    function mountSpatialDock() {
+        if (!document.body || document.getElementById('soft-spatial-dock')) return;
+
+        const dock = document.createElement('aside');
+        dock.id = 'soft-spatial-dock';
+        dock.className = 'right-spatial-dock left-spatial-dock glass-pill';
+        dock.setAttribute('aria-label', 'Hızlı Araçlar');
+        dock.setAttribute('role', 'navigation');
+        dock.innerHTML = `
+            <div class="dock-grip" title="Sürükle" aria-hidden="true">⠿</div>
+            <a href="/" class="dock-item active" data-tip="01. Ana Sahne" aria-label="Ana Sayfa">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            </a>
+            <div class="dock-sep"></div>
+            <button type="button" class="dock-item" id="dock-data-btn" data-tip="Roketatar Veri Paneli — Sekmeli" aria-label="Roketatar Veri Paneli">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h9"/><circle cx="19" cy="18" r="2"/></svg>
+            </button>
+            <button type="button" class="dock-item" id="dock-drawer-btn" data-tip="Aura & Soft Tema Paneli" aria-label="Tema Paneli">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>
+            </button>
+            <button type="button" class="dock-item" id="dock-rank-btn" data-tip="Rank Görünümü" aria-label="Rank Görünümü">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.4-3 8.3-7 9.5C8 19.3 5 15.4 5 11V6z"/><path d="M9.5 11.5l2 2 3.5-4"/></svg>
+            </button>
+            <button type="button" class="dock-item" id="dock-zen-btn" data-tip="Sadece Arka Plan (Zen Modu)" aria-label="Zen Modu">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+        `;
+        document.body.appendChild(dock);
+
+        // ---- Sürüklenebilir dock: konumu hatırla, ekran içinde tut ----
+        (function vxMakeDockDraggable() {
+            const POS_KEY = 'rk_dock_pos_v1';
+            const applyPos = (x, y) => {
+                const w = dock.offsetWidth || 56;
+                const h = dock.offsetHeight || 200;
+                x = Math.max(4, Math.min(Math.max(4, window.innerWidth - w - 4), x));
+                y = Math.max(4, Math.min(Math.max(4, window.innerHeight - h - 4), y));
+                dock.style.setProperty('left', x + 'px', 'important');
+                dock.style.setProperty('top', y + 'px', 'important');
+                dock.style.setProperty('right', 'auto', 'important');
+                dock.style.setProperty('bottom', 'auto', 'important');
+                dock.style.setProperty('transform', 'none', 'important');
+                return { x, y };
+            };
+            const saved = (() => {
+                try {
+                    const p = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
+                    return p && typeof p.x === 'number' && typeof p.y === 'number' ? p : null;
+                } catch (_) {
+                    return null;
+                }
+            })();
+            if (saved) applyPos(saved.x, saved.y);
+
+            let startX = 0,
+                startY = 0,
+                origX = 0,
+                origY = 0;
+            let dragging = false,
+                moved = false,
+                pid = null;
+            const onMove = (e) => {
+                if (!dragging || e.pointerId !== pid) return;
+                const dx = e.clientX - startX,
+                    dy = e.clientY - startY;
+                if (!moved && Math.abs(dx) + Math.abs(dy) <= 8) return;
+                moved = true;
+                dock.classList.add('is-dragging');
+                applyPos(origX + dx, origY + dy);
+                e.preventDefault();
+            };
+            const endDrag = (e) => {
+                if (!dragging) return;
+                if (e && e.pointerId !== undefined && e.pointerId !== pid) return;
+                dragging = false;
+                dock.classList.remove('is-dragging');
+                if (moved) {
+                    const r = dock.getBoundingClientRect();
+                    try {
+                        localStorage.setItem(POS_KEY, JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) }));
+                    } catch (_) {
+                        console.warn('[Roketatar] storage hatası:', _);
+                    }
+                }
+                window.removeEventListener('pointermove', onMove, true);
+                window.removeEventListener('pointerup', endDrag, true);
+                window.removeEventListener('pointercancel', endDrag, true);
+                window.removeEventListener('blur', endDrag, true);
+                pid = null;
+            };
+            dock.addEventListener('pointerdown', (e) => {
+                if (e.button !== 0) return;
+                moved = false;
+                // İkonlar her zaman tıklanabilir kalsın: sadece tutamak/boşluktan sürükle
+                if (e.target && e.target.closest && e.target.closest('a, button, .dock-item')) return;
+                const r = dock.getBoundingClientRect();
+                origX = r.left;
+                origY = r.top;
+                startX = e.clientX;
+                startY = e.clientY;
+                dragging = true;
+                pid = e.pointerId;
+                window.addEventListener('pointermove', onMove, true);
+                window.addEventListener('pointerup', endDrag, true);
+                window.addEventListener('pointercancel', endDrag, true);
+                window.addEventListener('blur', endDrag, true);
+            });
+            // Sürükleme yapıldıysa tıklamayı iptal et (ikonun aksiyonu tetiklenmesin)
+            dock.addEventListener(
+                'click',
+                (e) => {
+                    if (moved) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        moved = false;
+                    }
+                },
+                true
+            );
+            window.addEventListener(
+                'resize',
+                () => {
+                    const r = dock.getBoundingClientRect();
+                    if (localStorage.getItem(POS_KEY)) applyPos(r.left, r.top);
+                },
+                { passive: true }
+            );
+        })();
+
+        const restoreBtn = document.createElement('button');
+        restoreBtn.type = 'button';
+        restoreBtn.id = 'zen-restore-btn';
+        restoreBtn.className = 'zen-restore-btn';
+        restoreBtn.textContent = '✦ Foruma Geri Dön';
+        document.body.appendChild(restoreBtn);
+
+        document.getElementById('dock-drawer-btn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleThemeFlyout();
+        });
+
+        document.getElementById('dock-data-btn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleRoketatarDataPanel();
+        });
+
+        document.getElementById('dock-rank-btn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleRankViewPanel();
+        });
+
+        const zenBtn = document.getElementById('dock-zen-btn');
+        if (zenBtn) {
+            zenBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const on = document.body.classList.toggle('zen-mode');
+                zenBtn.classList.toggle('is-active', on);
+                zenBtn.setAttribute('aria-pressed', String(on));
+            });
+        }
+
+        restoreBtn.addEventListener('click', () => {
+            document.body.classList.remove('zen-mode');
+            document.getElementById('dock-zen-btn')?.classList.remove('is-active');
+        });
+
+        const deadPill = document.getElementById('soft-off-restore-pill');
+        if (deadPill) deadPill.remove();
+    }
+
+    // -------------------------------------------------------------
+    // XenForo AJAX menü köprüsü — profil/mesaj/bildirim menülerini tema stiline uyarlar
+    // -------------------------------------------------------------
+    // Birim testleri için dışa açık (davranış değişmez).
+    try {
+        window.__rkTestExports = Object.assign(window.__rkTestExports || {}, { sanitizeMenuHtml, vxAdminSettings, vxNotifyPermState, vxCloseNotifyPopover, vxIsAdminNotifyEnabled });
+    } catch (_) {
+        /* yut */
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
