@@ -1245,6 +1245,29 @@
         }
     }
 
+    function closeSpotlightModal() {
+        const modal = document.getElementById('soft-spotlight-modal');
+        if (modal) modal.classList.remove('is-open');
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            const modal = document.getElementById('soft-spotlight-modal');
+            if (modal && modal.classList.contains('is-open')) {
+                closeSpotlightModal();
+            } else {
+                openSpotlightModal();
+            }
+        } else if (e.key === 'Escape') {
+            closeSpotlightModal();
+            hideCategoryFlyout();
+        }
+    });
+
+    // -------------------------------------------------------------
+    // Sürüklenebilir dock (ana sayfa, veri paneli, tema paneli, rank görünümü, Zen)
+    // -------------------------------------------------------------
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
