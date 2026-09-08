@@ -1448,6 +1448,14 @@
         /* yut */
     }
 
+    function getXenForoCsrfToken() {
+        const htmlCsrf = document.documentElement.getAttribute('data-csrf');
+        if (htmlCsrf) return htmlCsrf;
+        const inputCsrf = document.querySelector('input[name="_xfToken"]');
+        if (inputCsrf && inputCsrf.value) return inputCsrf.value;
+        return '';
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
