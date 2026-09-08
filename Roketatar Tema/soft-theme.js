@@ -1066,6 +1066,173 @@
     const RK_SPOTLIGHT_SHADOW_CSS = ':host{font-family:inherit;font-size:inherit;line-height:inherit;color:inherit;}';
     let rkSpotlightSheetLoaded = false;
 
+    function mountSpotlightModal() {
+        if (document.getElementById('soft-spotlight-modal')) return;
+
+        const modal = document.createElement('div');
+        modal.id = 'soft-spotlight-modal';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        document.body.appendChild(modal);
+        const shadow = modal.attachShadow({ mode: 'open' });
+
+        const tpl = document.createElement('template');
+        tpl.innerHTML = `
+            <div class="spotlight-backdrop" id="spotlight-backdrop"></div>
+            <div class="spotlight-card glass-card">
+                <div class="spotlight-input-row">
+                    <svg viewBox="0 0 24 24" class="spotlight-icon"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                    <input type="text" id="spotlight-input" class="spotlight-input" placeholder="Kullanıcı, konu veya kategori ara... (örn: roketatar)" autocomplete="off" />
+                    <button type="button" class="spotlight-close" id="spotlight-close">ESC</button>
+                </div>
+                <div class="spotlight-filter-tabs">
+                    <button type="button" class="spotlight-tab is-active" data-scope="all">✦ Tümü</button>
+                    <button type="button" class="spotlight-tab" data-scope="users">👤 Kullanıcılar</button>
+                    <button type="button" class="spotlight-tab" data-scope="threads">💬 Konular</button>
+                    <button type="button" class="spotlight-tab" data-scope="categories">📁 Kategoriler</button>
+                </div>
+                <div class="spotlight-results" id="spotlight-results"></div>
+                <div class="spotlight-footer">
+                    <span><kbd>↑</kbd><kbd>↓</kbd> Gezin</span>
+                    <span><kbd>↵</kbd> Seç / Git</span>
+                    <span><kbd>ESC</kbd> Kapat</span>
+                </div>
+            </div>
+        `;
+        shadow.appendChild(tpl.content);
+
+        if (!rkSpotlightSheetLoaded) {
+            rkSpotlightSheetLoaded = true;
+            try {
+                const st = document.createElement('style');
+                st.textContent = RK_SPOTLIGHT_SHADOW_CSS;
+                shadow.insertBefore(st, shadow.firstChild);
+                fetch(chrome.runtime.getURL('css/theme-10-spotlight.css'))
+                    .then((r) => r.text())
+                    .then((css) => {
+                        const s2 = document.createElement('style');
+                        s2.textContent = css;
+                        shadow.insertBefore(s2, shadow.firstChild);
+                    })
+                    .catch((e) => {
+                        console.warn('[Roketatar] spotlight CSS yüklenemedi:', e);
+                        rkSpotlightSheetLoaded = false;
+                    });
+            } catch (e) {
+                console.warn('[Roketatar] spotlight CSS enjekte edilemedi:', e);
+                rkSpotlightSheetLoaded = false;
+            }
+        }
+
+        const inp = shadow.querySelector('#spotlight-input');
+        const resultsBox = shadow.querySelector('#spotlight-results');
+        const backdrop = shadow.querySelector('#spotlight-backdrop');
+        const closeBtn = shadow.querySelector('#spotlight-close');
+        let currentScope = 'all';
+
+        function renderResults(q = '') {
+            const query = q.trim().toLowerCase();
+            let html = '';
+
+            if (!query) {
+                html = `
+                    <div class="spotlight-section-title">Önerilen Bağlantılar</div>
+                    <a href="/whats-new/" class="spotlight-item spotlight-item--nav">
+                        <span class="spotlight-item-icon">★</span>
+                        <div class="spotlight-item-text">
+                            <span class="spotlight-item-title">Neler Yeni & Son Mesajlar</span>
+                            <span class="spotlight-item-sub">En güncel forum konuları ve mesaj akışı</span>
+                        </div>
+                    </a>
+                    <a href="/forums/" class="spotlight-item spotlight-item--nav">
+                        <span class="spotlight-item-icon">📁</span>
+                        <div class="spotlight-item-text">
+                            <span class="spotlight-item-title">Tüm Forum Kategorileri</span>
+                            <span class="spotlight-item-sub">CheatGlobal forum dizini</span>
+                        </div>
+                    </a>
+                `;
+                resultsBox.innerHTML = html;
+                return;
+            }
+
+            // Kullanıcı girdisi: metin bağlamında vxEsc, öznitelikte encodeURIComponent + vxEsc.
+            if (currentScope === 'all' || currentScope === 'users') {
+                html += `
+                    <div class="spotlight-section-title">👤 Kullanıcı Profili</div>
+                    <a href="/members/?username=${vxEsc(encodeURIComponent(query))}" class="spotlight-item spotlight-item--user is-selected" data-action="user">
+                        <div class="spotlight-user-avatar">👤</div>
+                        <div class="spotlight-item-text">
+                            <span class="spotlight-item-title"><span data-spotlight-q></span> <span class="spotlight-badge">Profili Aç</span></span>
+                            <span class="spotlight-item-sub">CheatGlobal üye profiline doğrudan git ↵</span>
+                        </div>
+                        <span class="spotlight-arrow">→</span>
+                    </a>
+                `;
+            }
+
+            if (currentScope === 'all' || currentScope === 'categories') {
+                const matchedCats = [];
+                FORUM_CATEGORIES.forEach((cat) => {
+                    cat.forums.forEach((f) => {
+                        if (fuzzyMatchCategory(query, f)) {
+                            matchedCats.push({ ...f, catTitle: cat.title });
+                        }
+                    });
+                });
+
+                if (matchedCats.length > 0) {
+                    html += `<div class="spotlight-section-title">📁 Kategoriler & Bölümler</div>`;
+                    matchedCats.slice(0, 5).forEach((f) => {
+                        html += `
+                            <a href="${vxEsc(f.url)}" class="spotlight-item spotlight-item--cat">
+                                <span class="spotlight-item-icon">✦</span>
+                                <div class="spotlight-item-text">
+                                    <span class="spotlight-item-title">${vxEsc(f.title)}</span>
+                                    <span class="spotlight-item-sub">${vxEsc(f.catTitle)}</span>
+                                </div>
+                            </a>
+                        `;
+                    });
+                }
+            }
+
+            if (currentScope === 'all' || currentScope === 'threads') {
+                html += `
+                    <div class="spotlight-section-title">💬 Konularda Ara</div>
+                    <a href="/search/search?keywords=${vxEsc(encodeURIComponent(query))}" class="spotlight-item spotlight-item--search">
+                        <span class="spotlight-item-icon">🔍</span>
+                        <div class="spotlight-item-text">
+                            <span class="spotlight-item-title">"<span data-spotlight-q></span>" için forumda arama yap</span>
+                            <span class="spotlight-item-sub">Başlık ve mesaj içeriklerinde tam arama sonuçları</span>
+                        </div>
+                        <span class="spotlight-arrow">↵</span>
+                    </a>
+                `;
+            }
+
+            resultsBox.innerHTML = html;
+            // Metin düğümü yeterli: sorgu textContent ile yazılır (HTML yorumu yok).
+            resultsBox.querySelectorAll('[data-spotlight-q]').forEach((el) => {
+                el.textContent = query;
+            });
+        }
+
+        inp.addEventListener('input', (e) => renderResults(e.target.value));
+        shadow.querySelectorAll('.spotlight-tab').forEach((tab) => {
+            tab.addEventListener('click', () => {
+                shadow.querySelectorAll('.spotlight-tab').forEach((t) => t.classList.remove('is-active'));
+                tab.classList.add('is-active');
+                currentScope = tab.getAttribute('data-scope');
+                renderResults(inp.value);
+            });
+        });
+
+        backdrop.addEventListener('click', closeSpotlightModal);
+        closeBtn.addEventListener('click', closeSpotlightModal);
+        renderResults('');
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
