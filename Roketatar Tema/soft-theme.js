@@ -1669,6 +1669,103 @@
     // -------------------------------------------------------------
     // Arama formunu kompakt hap + açılır listeye çevirme (menü köprüsüyle)
     // -------------------------------------------------------------
+    function upgradeSingleSearchForm(searchForm) {
+        if (!searchForm) return;
+        const kwInput = searchForm.querySelector('input[name="keywords"], input[type="search"], input[type="text"]');
+        if (!kwInput) return;
+
+        let pillBox = searchForm.querySelector('.soft-search-pill-box');
+        let dropdown = searchForm.querySelector('.soft-search-dropdown');
+
+        if (!pillBox) {
+            pillBox = document.createElement('div');
+            pillBox.className = 'soft-search-pill-box';
+            pillBox.innerHTML = `
+                <span class="soft-search-pill-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="7"></circle>
+                        <line x1="20" y1="20" x2="16.5" y2="16.5"></line>
+                    </svg>
+                </span>
+            `;
+            searchForm.insertBefore(pillBox, searchForm.firstChild);
+        }
+
+        if (!dropdown) {
+            dropdown = document.createElement('div');
+            dropdown.className = 'soft-search-dropdown';
+            searchForm.appendChild(dropdown);
+        }
+
+        if (!pillBox.contains(kwInput)) {
+            kwInput.placeholder = 'Ara...';
+            kwInput.autocomplete = 'off';
+            pillBox.appendChild(kwInput);
+        }
+
+        Array.from(searchForm.children).forEach((child) => {
+            if (child === pillBox || child === dropdown) return;
+            if (child.tagName === 'INPUT' && child.type === 'hidden') return;
+            dropdown.appendChild(child);
+        });
+
+        dropdown.querySelectorAll('.menu-header, .xgtSv13-arama-motoru--baslik, .focus-search-prefix, .focus-search-flex').forEach((el) => {
+            el.style.setProperty('display', 'none', 'important');
+        });
+
+        dropdown.querySelectorAll('.menu-row').forEach((row) => {
+            const hasControl = row.querySelector('select, input, button, a, label');
+            if (!hasControl) {
+                row.style.setProperty('display', 'none', 'important');
+            }
+        });
+
+        if (!searchForm._softDropdownBound) {
+            searchForm._softDropdownBound = true;
+
+            const openDropdown = () => {
+                dropdown.classList.add('is-open');
+                searchForm.classList.add('is-focused');
+            };
+
+            const closeDropdown = () => {
+                dropdown.classList.remove('is-open');
+                searchForm.classList.remove('is-focused');
+            };
+
+            kwInput.addEventListener('focus', openDropdown);
+            pillBox.addEventListener('click', (e) => {
+                e.stopPropagation();
+                kwInput.focus();
+                openDropdown();
+            });
+
+            dropdown.addEventListener('click', (e) => {
+                e.stopPropagation();
+            });
+
+            document.addEventListener(
+                'click',
+                (e) => {
+                    if (!searchForm.contains(e.target) && !e.target.closest('.autoCompleteList, .autoComplete-menu')) {
+                        closeDropdown();
+                    }
+                },
+                { passive: true }
+            );
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeDropdown();
+                    kwInput.blur();
+                }
+            });
+        }
+    }
+
+    // -------------------------------------------------------------
+    // Üst menü normalizasyonu — tek arama formu, kullanıcı kapsülü, tema düğmesi
+    // -------------------------------------------------------------
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
