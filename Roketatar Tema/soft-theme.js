@@ -1766,6 +1766,168 @@
     // -------------------------------------------------------------
     // Üst menü normalizasyonu — tek arama formu, kullanıcı kapsülü, tema düğmesi
     // -------------------------------------------------------------
+    function reparentUserAccount() {
+        const pNav = document.querySelector('.p-nav');
+        if (!pNav) return;
+
+        let navInner = pNav.querySelector('.p-nav-inner');
+        if (!navInner) navInner = pNav;
+
+        const navScroller = pNav.querySelector('.p-nav-scroller');
+        if (navScroller) {
+            navScroller.style.setProperty('display', 'flex', 'important');
+            navScroller.style.setProperty('flex', '1 1 auto', 'important');
+            navScroller.style.setProperty('min-width', '0', 'important');
+            // Yatay kaydırma: visible bırakınca dar ekranda nav içeriği sayfayı yatay taşırıyordu.
+            navScroller.style.setProperty('overflow-x', 'auto', 'important');
+            navScroller.style.setProperty('overflow-y', 'hidden', 'important');
+        }
+
+        const navList = pNav.querySelector('.p-nav-list');
+        if (navList) {
+            navList.style.setProperty('display', 'flex', 'important');
+            navList.style.setProperty('visibility', 'visible', 'important');
+            navList.style.setProperty('opacity', '1', 'important');
+        }
+
+        let rightGroup = document.getElementById('soft-nav-right');
+        if (!rightGroup) {
+            rightGroup = document.createElement('div');
+            rightGroup.id = 'soft-nav-right';
+            rightGroup.className = 'soft-nav-right';
+            navInner.appendChild(rightGroup);
+        } else if (!navInner.contains(rightGroup)) {
+            navInner.appendChild(rightGroup);
+        }
+
+        // 1. YALNIZCA TEK BİR ARAMA FORMU SEÇ (#soft-single-search-form)
+        let searchForm = document.getElementById('soft-single-search-form');
+        if (!searchForm) {
+            const candidates = Array.from(document.querySelectorAll('form[action*="/search"]')).filter((f) => {
+                if (f.closest('.p-body-pageContent') || f.classList.contains('block')) return false;
+                return Boolean(f.querySelector('input[name="keywords"], input[type="search"], input[type="text"]'));
+            });
+            if (candidates.length > 0) {
+                searchForm = candidates[0];
+                searchForm.id = 'soft-single-search-form';
+            }
+        }
+
+        document.querySelectorAll('form[action*="/search"]').forEach((f) => {
+            if (f !== searchForm && !f.closest('.p-body-pageContent') && !f.classList.contains('block')) {
+                f.style.setProperty('display', 'none', 'important');
+                f.style.setProperty('visibility', 'hidden', 'important');
+                f.style.setProperty('pointer-events', 'none', 'important');
+                try {
+                    f.remove();
+                } catch (_) {
+                    /* yut */
+                }
+            }
+        });
+
+        document
+            .querySelectorAll(
+                '.xgtSv13-arama-motoru, .xgtSv13-arama-motoru--ana, .xgtSv13-arama-motoru--secenekler, ' +
+                    '.xgtSv13-arama-motoru--baslik, .xgtSv13-header form, .p-header-search, ' +
+                    '.p-nav-search.menu, div[data-menu="search"], .menu--quickSearch, ' +
+                    '.soft-nav-search-large, .soft-nav-search-btn, #soft-nav-search-btn, ' +
+                    '.p-navgroup--quicksearch, .soft-nav-search-bar, #soft-nav-search-bar, ' +
+                    '.p-navgroup-link--search, .p-nav-search > a, a[data-xf-click="menu"][href*="/search/"]'
+            )
+            .forEach((el) => {
+                if (searchForm && (el === searchForm || searchForm.contains(el) || el.contains(searchForm))) return;
+                el.style.setProperty('display', 'none', 'important');
+                el.style.setProperty('visibility', 'hidden', 'important');
+                el.style.setProperty('pointer-events', 'none', 'important');
+            });
+
+        // 2. KULLANICI PROFİL KAPSÜLÜ
+        let capsule = document.getElementById('soft-user-capsule');
+        if (!capsule) {
+            const candidate = document.querySelector(
+                '.p-nav .p-navgroup--member, .p-nav-opposite .p-navgroup--member, .p-navgroup--member, ' +
+                    '.p-header .p-navgroup--member, .p-account, .p-navgroup--guest, ' +
+                    '.xgtSv13-header .xgt-header__hesap, .xgt-header__hesap, .xgt-header__sag'
+            );
+            if (candidate) {
+                capsule = candidate;
+                capsule.id = 'soft-user-capsule';
+                capsule.classList.add('soft-user-capsule');
+            }
+        }
+
+        // 3. TEKİL ARAMA FORMUNU YERLEŞTİR
+        if (searchForm) {
+            searchForm.classList.add('soft-nav-search-pill');
+            upgradeSingleSearchForm(searchForm);
+
+            if (!rightGroup.contains(searchForm)) {
+                if (capsule && rightGroup.contains(capsule)) {
+                    rightGroup.insertBefore(searchForm, capsule);
+                } else {
+                    rightGroup.appendChild(searchForm);
+                }
+            }
+        }
+
+        if (capsule) {
+            if (!rightGroup.contains(capsule)) {
+                rightGroup.appendChild(capsule);
+            }
+            capsule.style.setProperty('display', 'inline-flex', 'important');
+            capsule.style.setProperty('visibility', 'visible', 'important');
+            capsule.style.setProperty('opacity', '1', 'important');
+            capsule.style.setProperty('position', 'relative', 'important');
+            capsule.style.setProperty('overflow', 'visible', 'important');
+            capsule.style.setProperty('border-radius', '999px', 'important');
+
+            capsule.querySelectorAll('.p-navgroup-link--search, [href*="/search/"], form[action*="/search"]').forEach((s) => {
+                if (s === searchForm) return;
+                s.style.setProperty('display', 'none', 'important');
+                s.style.setProperty('visibility', 'hidden', 'important');
+                s.style.setProperty('pointer-events', 'none', 'important');
+                if (s.tagName === 'FORM') {
+                    try {
+                        s.remove();
+                    } catch (_) {
+                        /* yut */
+                    }
+                }
+            });
+
+            attachMenuBridge(capsule);
+        }
+
+        // 4. ÃœST MENÃœ TEMA STÃœDYOSU BUTONU (DoÄŸal XenForo Nav Butonu & Alt+T)
+        let themeNavBtn = document.getElementById('soft-topnav-theme-btn');
+        if (!themeNavBtn) {
+            themeNavBtn = document.createElement('a');
+            themeNavBtn.id = 'soft-topnav-theme-btn';
+            themeNavBtn.className = 'p-navgroup-link p-navgroup-link--iconic soft-theme-nav-btn';
+            themeNavBtn.href = 'javascript:void(0);';
+            themeNavBtn.setAttribute('title', 'Roketatar Tema Stüdyosu (Alt + T)');
+            themeNavBtn.setAttribute('aria-label', 'Tema Stüdyosu');
+            themeNavBtn.innerHTML = `
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="vertical-align:middle;display:inline-block;">
+                    <path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/>
+                </svg>
+            `;
+            themeNavBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                toggleThemeFlyout();
+            });
+        }
+        if (themeNavBtn) {
+            if (capsule && !capsule.contains(themeNavBtn)) {
+                capsule.appendChild(themeNavBtn);
+            } else if (!capsule && rightGroup && !rightGroup.contains(themeNavBtn)) {
+                rightGroup.appendChild(themeNavBtn);
+            }
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
