@@ -1456,6 +1456,13 @@
         return '';
     }
 
+    function buildXenForoAjaxUrl(rawUrl) {
+        const token = getXenForoCsrfToken();
+        const reqUri = window.location.pathname + window.location.search;
+        const sep = rawUrl.includes('?') ? '&' : '?';
+        return `${rawUrl}${sep}_xfRequestUri=${encodeURIComponent(reqUri)}&_xfWithData=1&_xfToken=${encodeURIComponent(token)}&_xfResponseType=json`;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
