@@ -1463,6 +1463,212 @@
         return `${rawUrl}${sep}_xfRequestUri=${encodeURIComponent(reqUri)}&_xfWithData=1&_xfToken=${encodeURIComponent(token)}&_xfResponseType=json`;
     }
 
+    function attachMenuBridge(capsule) {
+        if (!capsule || capsule._menuBridgeAttached) return;
+        capsule._menuBridgeAttached = true;
+
+        function bindMenuTabs(menuEl) {
+            if (!menuEl || menuEl._tabsBound) return;
+            menuEl._tabsBound = true;
+
+            menuEl.addEventListener('click', (e) => {
+                const tab = e.target.closest('.tabs-tab, .menu-tabHeader a');
+                if (!tab) return;
+                const href = tab.getAttribute('href') || '';
+                const role = tab.getAttribute('role') || '';
+                if (!role && href && !href.startsWith('#') && !tab.hasAttribute('data-target')) return;
+
+                e.preventDefault();
+                e.stopPropagation();
+
+                const tabs = Array.from(menuEl.querySelectorAll('.menu-tabHeader .tabs-tab, .tabs--standalone .tabs-tab'));
+                const idx = tabs.indexOf(tab);
+                tabs.forEach((t) => t.classList.remove('is-active'));
+                tab.classList.add('is-active');
+
+                const panes = Array.from(menuEl.querySelectorAll('.tabPanes > li, .tabs-pane'));
+                if (panes.length > 0 && idx >= 0 && panes[idx]) {
+                    panes.forEach((pane, i) => {
+                        if (i === idx) {
+                            pane.classList.add('is-active');
+                            pane.style.setProperty('display', 'block', 'important');
+                        } else {
+                            pane.classList.remove('is-active');
+                            pane.style.setProperty('display', 'none', 'important');
+                        }
+                    });
+                }
+            });
+        }
+
+        capsule.addEventListener('click', (e) => {
+            const link = e.target.closest('a, button');
+            if (!link) return;
+
+            const href = (link.getAttribute('href') || '').toLowerCase();
+            const cls = link.className || '';
+
+            // 1. ÖNCE Bildirimler (Alerts) ve Konuşmalar (Conversations) kontrol edilir (çünkü Alerts URL'si /account/alerts içerir!)
+            const isAlert = cls.includes('p-navgroup-link--alerts') || href.includes('alerts') || href.includes('bildirim');
+            const isConv = !isAlert && (cls.includes('p-navgroup-link--conversations') || href.includes('conversations') || href.includes('konusma'));
+            const isUser = !isAlert && !isConv && (cls.includes('p-navgroup-link--user') || href === '/account/' || href === '/account' || href.endsWith('/account/') || href.includes('visitor-menu'));
+
+            // Görünüm / Tema değiştirici butonlara (C / Ay ikonu) basıldıysa ve data-xf-click="menu" yoksa müdahale etme
+            if (!isAlert && !isConv && !isUser) {
+                return;
+            }
+
+            e.preventDefault();
+            e.stopPropagation();
+
+            let menu = null;
+            let defaultUrl = '';
+
+            // İlk olarak doğrudan kardeş .menu elementine bak
+            if (link.nextElementSibling && link.nextElementSibling.classList.contains('menu')) {
+                menu = link.nextElementSibling;
+            }
+
+            if (isAlert) {
+                defaultUrl = '/account/alerts-popup';
+                if (!menu) {
+                    menu = capsule.querySelector('.menu[data-href*="alerts"], .menu--alerts') || document.querySelector('.menu[data-href*="alerts"], .menu.menu--structural.menu--alerts');
+                }
+            } else if (isConv) {
+                defaultUrl = '/conversations/popup';
+                if (!menu) {
+                    menu =
+                        capsule.querySelector('.menu[data-href*="conversations"], .menu[data-href*="konusma"], .menu--conversations') ||
+                        document.querySelector('.menu[data-href*="conversations"], .menu.menu--structural.menu--conversations');
+                }
+            } else if (isUser) {
+                defaultUrl = '/account/visitor-menu';
+                if (!menu) {
+                    menu =
+                        capsule.querySelector('.menu--account, .menu[data-href*="visitor-menu"]') || document.querySelector('.menu.menu--structural.menu--account, .menu[data-href*="visitor-menu"]');
+                }
+            }
+
+            const fetchUrl = menu && menu.getAttribute('data-href') ? menu.getAttribute('data-href') : defaultUrl;
+
+            if (!menu) {
+                menu = document.createElement('div');
+                menu.className = 'menu menu--structural menu--wide ' + (isUser ? 'menu--account' : isConv ? 'menu--conversations' : 'menu--alerts');
+                menu.setAttribute('data-menu', 'menu');
+                menu.setAttribute('aria-hidden', 'true');
+                if (fetchUrl) menu.setAttribute('data-href', fetchUrl);
+                const bodyCls = isUser ? 'js-visitorMenuBody' : isConv ? 'js-convMenuBody' : 'js-alertsMenuBody';
+                menu.innerHTML = `<div class="menu-content ${bodyCls}"><div class="menu-row" style="padding:20px;text-align:center;color:#8a9ab5;font-size:13px;">Yükleniyor...</div></div>`;
+                document.body.appendChild(menu);
+            } else if (menu.parentElement !== document.body) {
+                // XenForo menüyü body'de konumlandırır, overflow kesilmesini önlemek için body'ye taşı
+                document.body.appendChild(menu);
+            }
+
+            const isOpen = menu.classList.contains('is-active');
+
+            // Diğer tüm açık menüleri kapat (sadece eklentinin yönettiği yapısal menüler)
+            document.querySelectorAll('.menu.menu--structural.is-active, .menu.menu--structural[aria-hidden="false"]').forEach((m) => {
+                if (m !== menu && m._activeTrigger) {
+                    m.classList.remove('is-active');
+                    m.setAttribute('aria-hidden', 'true');
+                    m.style.setProperty('display', 'none', 'important');
+                }
+            });
+
+            if (isOpen) {
+                menu.classList.remove('is-active');
+                menu.setAttribute('aria-hidden', 'true');
+                menu.style.setProperty('display', 'none', 'important');
+                return;
+            }
+
+            // Menüyü aç ve konumlandır
+            menu.classList.add('is-active');
+            menu.setAttribute('aria-hidden', 'false');
+            menu.style.setProperty('display', 'block', 'important');
+            menu.style.setProperty('visibility', 'visible', 'important');
+            menu.style.setProperty('opacity', '1', 'important');
+            menu.style.setProperty('position', 'fixed', 'important');
+            menu.style.setProperty('z-index', '100000', 'important');
+            menu.style.setProperty('pointer-events', 'auto', 'important');
+
+            const rect = link.getBoundingClientRect();
+            const menuTop = Math.round(rect.bottom + 8);
+            const rightOffset = Math.max(12, Math.round(window.innerWidth - rect.right));
+            menu.style.setProperty('top', menuTop + 'px', 'important');
+            menu.style.setProperty('right', rightOffset + 'px', 'important');
+            menu.style.setProperty('left', 'auto', 'important');
+            menu._activeTrigger = link;
+
+            const loadSelector = menu.getAttribute('data-load-target') || '.js-visitorMenuBody, .js-convMenuBody, .js-alertsMenuBody, .menu-content';
+            const targetContainer = menu.querySelector(loadSelector) || menu.querySelector('.menu-content') || menu;
+            const currentText = (targetContainer.textContent || '').trim();
+            const needsLoad = !menu._softLoaded || currentText === '' || currentText.includes('Yükleniyor') || currentText.includes('Loading');
+
+            if (needsLoad && fetchUrl) {
+                const ajaxUrl = buildXenForoAjaxUrl(fetchUrl);
+                fetch(ajaxUrl, {
+                    method: 'GET',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        Accept: 'application/json, text/javascript, */*; q=0.01'
+                    },
+                    credentials: 'same-origin'
+                })
+                    .then((res) => res.text())
+                    .then((rawText) => {
+                        let htmlContent = '';
+                        try {
+                            const data = JSON.parse(rawText);
+                            if (data && data.html) {
+                                htmlContent = typeof data.html.content === 'string' ? data.html.content : typeof data.html === 'string' ? data.html : '';
+                            }
+                        } catch (_) {
+                            // JSON değilse doğrudan HTML yanıtından .menu-content veya .p-body-pageContent ayıkla
+                            const doc = new DOMParser().parseFromString(rawText, 'text/html');
+                            const extracted = doc.querySelector('.menu-content, .p-body-pageContent, .block-container');
+                            if (extracted) {
+                                htmlContent = extracted.innerHTML;
+                            }
+                        }
+
+                        if (htmlContent) {
+                            const cleanHtml = sanitizeMenuHtml(htmlContent);
+                            if (cleanHtml) {
+                                menu._softLoaded = true;
+                                targetContainer.innerHTML = cleanHtml;
+                                bindMenuTabs(menu);
+                            }
+                        }
+                    })
+                    .catch(() => {});
+            } else {
+                bindMenuTabs(menu);
+            }
+        });
+
+        // Dışarı tıklayınca yapısal menüleri kapat
+        document.addEventListener(
+            'click',
+            (e) => {
+                if (!capsule.contains(e.target) && !e.target.closest('.menu')) {
+                    // Sadece eklentinin kendi açtığı yapısal menüleri kapat (önek/prefix vb. XenForo menülerine dokunma)
+                    document.querySelectorAll('.menu.menu--structural.is-active, .menu.menu--structural[aria-hidden="false"]').forEach((m) => {
+                        if (!m._activeTrigger) return;
+                        m.classList.remove('is-active');
+                        m.setAttribute('aria-hidden', 'true');
+                        m.style.setProperty('display', 'none', 'important');
+                    });
+                }
+            },
+            { passive: true }
+        );
+    }
+
+    // -------------------------------------------------------------
+    // Arama formunu kompakt hap + açılır listeye çevirme (menü köprüsüyle)
+    // -------------------------------------------------------------
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
