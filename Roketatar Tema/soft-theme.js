@@ -1989,6 +1989,13 @@
         renderThemeFlyoutContent();
     }
 
+    function hideThemeFlyout() {
+        const flyout = document.getElementById('soft-dock-theme-flyout');
+        if (flyout) flyout.classList.remove('is-visible');
+        if (themeFlyout) themeFlyout.classList.remove('is-visible');
+        vxFxResume();
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
