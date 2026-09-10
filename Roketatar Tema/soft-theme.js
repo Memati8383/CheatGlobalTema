@@ -1977,6 +1977,18 @@
     // -------------------------------------------------------------
     let themeFlyout = null;
 
+    function openThemeFlyout() {
+        mountThemeFlyout();
+        const flyout = document.getElementById('soft-dock-theme-flyout');
+        if (!flyout) return;
+        hideCategoryFlyout();
+        hideRoketatarDataPanel();
+        flyout.classList.add('is-visible');
+        if (themeFlyout) themeFlyout.classList.add('is-visible');
+        vxFxPause();
+        renderThemeFlyoutContent();
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
