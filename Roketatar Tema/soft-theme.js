@@ -1928,6 +1928,23 @@
         }
     }
 
+    function removeHackCenter() {
+        document.querySelectorAll('.p-nav .p-navEl, .p-nav li').forEach((el) => {
+            const text = (el.textContent || '').trim().toLowerCase();
+            const id = (el.getAttribute('data-nav-id') || '').toLowerCase();
+            const a = el.querySelector('a');
+            const href = (a ? a.getAttribute('href') || '' : '').toLowerCase();
+            if (text === 'hack center' || text === 'hackcenter' || id === 'hackcenter' || id === 'hack-center' || href === '/hack-center/' || href === '/hackcenter/') {
+                el.style.setProperty('display', 'none', 'important');
+                try {
+                    el.remove();
+                } catch (e) {
+                    /* yut */
+                }
+            }
+        });
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
