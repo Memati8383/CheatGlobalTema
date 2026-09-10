@@ -1945,6 +1945,38 @@
         });
     }
 
+    function mountTopNavControls() {
+        const pNav = document.querySelector('.p-nav');
+        if (!pNav) return;
+
+        // Mobilde site navigasyonunu kırmamak için yalnız masaüstünde temizlik yap
+        const isSmallScreen = window.matchMedia('(max-width: 900px)').matches;
+        document
+            .querySelectorAll(
+                '.focus-mobile-navigation, .focus-mobile-logo, .p-nav-menuTrigger, ' +
+                    '.p-nav-smallLogo, .p-header-logo--small, .hScroller-action, ' +
+                    '.hScroller-action--start, .hScroller-action--end, .dimension-header-image-wrap, ' +
+                    '.dimension-header-image'
+            )
+            .forEach((el) => {
+                if (isSmallScreen && el.matches('.p-nav-menuTrigger, .focus-mobile-navigation, .focus-mobile-logo, .p-nav-smallLogo, .hScroller-action')) return;
+                el.style.setProperty('display', 'none', 'important');
+                try {
+                    el.remove();
+                } catch (e) {
+                    /* yut */
+                }
+            });
+
+        removeHackCenter();
+        reparentUserAccount();
+    }
+
+    // -------------------------------------------------------------
+    // Tema Stüdyosu flyout'u (Shadow DOM, palet/atmosfer/FX/Tema anahtarları)
+    // -------------------------------------------------------------
+    let themeFlyout = null;
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
