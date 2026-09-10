@@ -1996,6 +1996,20 @@
         vxFxResume();
     }
 
+    function toggleThemeFlyout() {
+        const flyout = document.getElementById('soft-dock-theme-flyout');
+        if (flyout && flyout.classList.contains('is-visible')) {
+            hideThemeFlyout();
+        } else {
+            openThemeFlyout();
+        }
+    }
+
+    window.softOpenThemeModal = openThemeFlyout;
+    window.softCloseThemeModal = hideThemeFlyout;
+    window.softToggleThemeModal = toggleThemeFlyout;
+    window.softToggleDrawer = toggleThemeFlyout;
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
