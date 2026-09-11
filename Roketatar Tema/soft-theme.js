@@ -2290,6 +2290,49 @@
     const RK_FLYOUT_SHADOW_CSS = ':host{position:fixed;top:50%;right:78px;left:auto;' + 'transform:translateY(-50%);z-index:10000;pointer-events:none;}';
     let rkFlyoutSheetLoaded = false;
 
+    function mountThemeFlyout() {
+        if (!document.body) return;
+        let host = document.getElementById('soft-dock-theme-flyout');
+        if (!host) {
+            host = document.createElement('div');
+            host.id = 'soft-dock-theme-flyout';
+            document.body.appendChild(host);
+        }
+        let shadow = host.shadowRoot;
+        if (!shadow) shadow = host.attachShadow({ mode: 'open' });
+        themeFlyout = shadow.querySelector('.soft-dock-theme-flyout');
+        if (!themeFlyout) {
+            themeFlyout = document.createElement('div');
+            themeFlyout.className = 'soft-dock-theme-flyout';
+            themeFlyout.setAttribute('role', 'dialog');
+            themeFlyout.setAttribute('aria-label', 'Roketatar Tema Kumanda Merkezi');
+            shadow.appendChild(themeFlyout);
+        }
+        if (!rkFlyoutSheetLoaded) {
+            rkFlyoutSheetLoaded = true;
+            try {
+                const st = document.createElement('style');
+                st.textContent = RK_FLYOUT_SHADOW_CSS;
+                shadow.insertBefore(st, shadow.firstChild);
+                fetch(chrome.runtime.getURL('css/theme-05-flyout.css'))
+                    .then((r) => r.text())
+                    .then((css) => {
+                        const s2 = document.createElement('style');
+                        s2.textContent = css;
+                        shadow.insertBefore(s2, shadow.firstChild);
+                    })
+                    .catch((e) => {
+                        console.warn('[Roketatar] flyout CSS yüklenemedi:', e);
+                        rkFlyoutSheetLoaded = false;
+                    });
+            } catch (e) {
+                console.warn('[Roketatar] flyout CSS enjekte edilemedi:', e);
+                rkFlyoutSheetLoaded = false;
+            }
+        }
+        renderThemeFlyoutContent();
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
