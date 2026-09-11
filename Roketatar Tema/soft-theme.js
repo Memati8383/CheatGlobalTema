@@ -2010,6 +2010,109 @@
     window.softToggleThemeModal = toggleThemeFlyout;
     window.softToggleDrawer = toggleThemeFlyout;
 
+    function renderThemeFlyoutContent() {
+        if (!themeFlyout) return;
+
+        const pal = getActivePalette();
+        const map = getPaletteMap();
+        const info = map[pal] || { sw: '#ffffff', label: pal, tr: pal };
+        const bgInfo = BG_MODES[currentBgMode] || BG_MODES.aurora;
+
+        const beadsHtml = Object.entries(map)
+            .map(
+                ([key, item]) => `
+            <button type="button" class="theme-swatch-btn" data-set="${key}" style="--sw:${item.sw}" title="${item.tr}" aria-pressed="${key === pal}">
+            </button>
+        `
+            )
+            .join('');
+
+        const activeModes =
+            currentEngine === 'aura'
+                ? {
+                      aurora: { label: 'İpek Aurora', icon: '✦', desc: 'GLSL İpek Dalgaları' },
+                      rays: { label: 'Işık Hüzmesi', icon: '☼', desc: 'God-Rays & Izgara' },
+                      bokeh: { label: 'Bokeh Küreleri', icon: '◉', desc: 'Yumuşak Işık Küreleri' },
+                      eclipse: { label: 'Tutulma Matris', icon: '☽', desc: 'Kemer & Nokta Matrisi' },
+                      nebula: { label: 'Nebula Bulutu', icon: '☁', desc: 'Derin Uzay Bulutları' },
+                      waves: { label: 'Kristal Dalga', icon: '≋', desc: 'Girişim Çizgileri' },
+                      grid: { label: 'Neon Izgara', icon: '▦', desc: 'Ufuk Perspektif Izgarası' },
+                      stars: { label: 'Yıldız Tozu', icon: '✧', desc: 'Kayan Yıldız Alanı' }
+                  }
+                : {
+                      classic: { label: 'Klasik Sis & Toz', icon: '☁', desc: 'Soft v2 Sis Blobları & Kozmik Toz' },
+                      mist: { label: 'Aurora Sis', icon: '◌', desc: 'Geniş Yavaş Sis Blobları' },
+                      silks: { label: 'İpek Şeritler', icon: '∿', desc: 'Klasik Akışkan Eğriler' },
+                      sparks: { label: 'Yıldız Kıvılcım', icon: '✧', desc: 'Kıvılcım & Kozmik Toz' }
+                  };
+
+        const bgCardsHtml = Object.entries(activeModes)
+            .map(
+                ([key, item]) => `
+            <button type="button" class="theme-bg-card ${key === currentBgMode ? 'is-active' : ''}" data-bg="${key}" title="${item.desc}">
+                <span class="bg-icon">${item.icon}</span>
+                <span class="bg-label">${item.label}</span>
+            </button>
+        `
+            )
+            .join('');
+
+        themeFlyout.innerHTML = `
+            <div class="flyout-header theme-flyout-header">
+                <div class="theme-modal-title-group">
+                    <span class="theme-modal-gem"></span>
+                    <h3 class="theme-modal-title">Tema & Atmosfer Stüdyosu</h3>
+                </div>
+                <button type="button" class="theme-flyout-close" id="theme-flyout-close" aria-label="Kapat">✕</button>
+            </div>
+
+            <div class="flyout-body theme-flyout-body">
+                <div class="theme-modal-tabs">
+                    <button type="button" class="theme-engine-btn ${currentEngine === 'soft' ? 'is-active' : ''}" data-engine="soft">
+                        <span class="engine-icon">☁</span>
+                        <span class="engine-text">Soft Classic</span>
+                    </button>
+                    <button type="button" class="theme-engine-btn ${currentEngine === 'aura' ? 'is-active' : ''}" data-engine="aura">
+                        <span class="engine-icon">✦</span>
+                        <span class="engine-text">Aura Luxury</span>
+                    </button>
+                </div>
+
+                <div class="theme-modal-section">
+                    <div class="theme-section-head">
+                        <span class="section-title">Renk Paleti (5 Renk)</span>
+                        <span class="section-active-name" id="theme-flyout-pal-name">${info.tr || info.label}</span>
+                    </div>
+                    <div class="theme-swatch-grid" id="theme-flyout-swatches">
+                        ${beadsHtml}
+                    </div>
+                </div>
+
+                <div class="theme-modal-section">
+                    <div class="theme-section-head">
+                        <span class="section-title">Atmosfer Arka Planı</span>
+                        <span class="section-active-name" id="theme-flyout-bg-name">${bgInfo.label}</span>
+                    </div>
+                    <div class="theme-bg-grid" id="theme-flyout-bg-modes">
+                        ${bgCardsHtml}
+                    </div>
+                </div>
+
+                <div class="theme-modal-footer">
+                    <button type="button" class="theme-toggle-btn ${fxEnabled ? 'is-on' : ''}" id="theme-flyout-fx">
+                        ✦ FX: ${fxEnabled ? 'AÇIK' : 'KAPALI'}
+                    </button>
+                    <button type="button" class="theme-toggle-btn ${isEnabled ? 'is-on' : ''}" id="theme-flyout-enable">
+                        TEMA: ${isEnabled ? 'AÇIK' : 'KAPALI'}
+                    </button>
+                </div>
+                <div class="theme-flyout-ver" title="Roketatar Tema sürümü">v${vxEsc(vxExtVersion())}</div>
+            </div>
+        `;
+
+        attachThemeFlyoutEvents();
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
