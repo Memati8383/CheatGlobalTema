@@ -2113,6 +2113,183 @@
         attachThemeFlyoutEvents();
     }
 
+    function attachThemeFlyoutEvents() {
+        if (!themeFlyout) return;
+
+        themeFlyout.querySelectorAll('.theme-flyout-close').forEach((btn) => {
+            btn.addEventListener('click', hideThemeFlyout);
+        });
+
+        themeFlyout.querySelectorAll('.theme-engine-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const eng = btn.getAttribute('data-engine');
+                if (eng === currentEngine) return;
+                currentEngine = eng;
+                savePref(KEY_ENGINE, currentEngine);
+                if (currentEngine === 'soft') {
+                    if (!['classic', 'mist', 'silks', 'sparks'].includes(currentBgMode)) currentBgMode = 'classic';
+                } else {
+                    if (!['aurora', 'rays', 'bokeh', 'eclipse', 'nebula', 'waves', 'grid', 'stars'].includes(currentBgMode)) currentBgMode = 'aurora';
+                }
+                savePref(KEY_BG_MODE, currentBgMode);
+                syncRootAttrs();
+                updateDustColor();
+
+                const cv = document.getElementById('bg-canvas');
+                const dustCv = document.getElementById('soft-dust');
+                if (currentEngine === 'aura') {
+                    if (dustRaf) {
+                        cancelAnimationFrame(dustRaf);
+                        dustRaf = null;
+                    }
+                    if (dustCv) dustCv.style.setProperty('display', 'none', 'important');
+                    if (cv && fxEnabled && isEnabled) {
+                        cv.style.removeProperty('display');
+                        initAuroraShader(cv);
+                        wakeShaderLoop();
+                    }
+                } else {
+                    glRunning = false;
+                    if (cv) cv.style.setProperty('display', 'none', 'important');
+                    if (dustCv && fxEnabled && isEnabled) {
+                        dustCv.style.removeProperty('display');
+                        initDustCanvas();
+                    }
+                }
+                renderThemeFlyoutContent();
+            });
+        });
+
+        themeFlyout.querySelectorAll('.theme-swatch-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const sel = btn.getAttribute('data-set');
+                if (currentEngine === 'aura') {
+                    activePaletteAura = sel;
+                    savePref(KEY_PALETTE_AURA, sel);
+                } else {
+                    activePaletteSoft = sel;
+                    savePref(KEY_PALETTE_SOFT, sel);
+                }
+                if (!isEnabled) {
+                    isEnabled = true;
+                    savePref(KEY_ENABLED, 'true');
+                }
+                syncRootAttrs();
+                updateDustColor();
+                if (currentEngine === 'aura') {
+                    wakeShaderLoop();
+                } else {
+                    startDustAnimation();
+                }
+
+                themeFlyout.querySelectorAll('.theme-swatch-btn').forEach((b) => {
+                    b.setAttribute('aria-pressed', String(b.getAttribute('data-set') === sel));
+                });
+                const lbl = themeFlyout && themeFlyout.querySelector('#theme-flyout-pal-name');
+                const map = getPaletteMap();
+                if (lbl && map[sel]) lbl.textContent = map[sel].tr || map[sel].label;
+            });
+        });
+
+        themeFlyout.querySelectorAll('.theme-bg-card').forEach((card) => {
+            card.addEventListener('click', () => {
+                const bg = card.getAttribute('data-bg');
+                if (!BG_MODES[bg]) return;
+                currentBgMode = bg;
+                savePref(KEY_BG_MODE, bg);
+                syncRootAttrs();
+
+                themeFlyout.querySelectorAll('.theme-bg-card').forEach((c) => {
+                    c.classList.toggle('is-active', c.getAttribute('data-bg') === bg);
+                });
+                const bgLbl = themeFlyout && themeFlyout.querySelector('#theme-flyout-bg-name');
+                if (bgLbl) bgLbl.textContent = BG_MODES[bg].label;
+
+                if (currentEngine === 'aura' && fxEnabled) {
+                    const cv = document.getElementById('bg-canvas');
+                    if (cv) initAuroraShader(cv);
+                    wakeShaderLoop();
+                }
+            });
+        });
+
+        const fxBtn = themeFlyout.querySelector('#theme-flyout-fx');
+        if (fxBtn) {
+            fxBtn.addEventListener('click', () => {
+                fxEnabled = !fxEnabled;
+                savePref(KEY_FX, fxEnabled);
+                fxBtn.classList.toggle('is-on', fxEnabled);
+                fxBtn.textContent = `✦ FX: ${fxEnabled ? 'AÇIK' : 'KAPALI'}`;
+                syncRootAttrs();
+                if (fxEnabled) {
+                    if (currentEngine === 'aura') {
+                        const cv = document.getElementById('bg-canvas');
+                        if (cv) {
+                            cv.style.removeProperty('display');
+                            initAuroraShader(cv);
+                            wakeShaderLoop();
+                        }
+                    } else {
+                        const dustCv = document.getElementById('soft-dust');
+                        if (dustCv) dustCv.style.removeProperty('display');
+                        initDustCanvas();
+                    }
+                } else {
+                    if (dustRaf) cancelAnimationFrame(dustRaf);
+                    dustRaf = null;
+                    glRunning = false;
+                    const cv = document.getElementById('bg-canvas');
+                    if (cv) cv.style.setProperty('display', 'none', 'important');
+                    const dustCv = document.getElementById('soft-dust');
+                    if (dustCv) dustCv.style.setProperty('display', 'none', 'important');
+                    const glow = document.getElementById('soft-cursor-glow');
+                    if (glow) glow.style.opacity = '0';
+                }
+            });
+        }
+
+        const onBtn = themeFlyout.querySelector('#theme-flyout-enable');
+        if (onBtn) {
+            onBtn.addEventListener('click', () => {
+                isEnabled = !isEnabled;
+                savePref(KEY_ENABLED, isEnabled);
+                onBtn.classList.toggle('is-on', isEnabled);
+                onBtn.textContent = `TEMA: ${isEnabled ? 'AÇIK' : 'KAPALI'}`;
+                syncRootAttrs();
+                syncHeaderInlineBg();
+                if (!isEnabled) {
+                    if (dustRaf) cancelAnimationFrame(dustRaf);
+                    dustRaf = null;
+                    glRunning = false;
+                    const cv = document.getElementById('bg-canvas');
+                    if (cv) cv.style.setProperty('display', 'none', 'important');
+                    const dustCv = document.getElementById('soft-dust');
+                    if (dustCv) dustCv.style.setProperty('display', 'none', 'important');
+                    const glow = document.getElementById('soft-cursor-glow');
+                    if (glow) glow.style.opacity = '0';
+                } else if (fxEnabled) {
+                    if (currentEngine === 'aura') {
+                        const cv = document.getElementById('bg-canvas');
+                        if (cv) {
+                            cv.style.removeProperty('display');
+                            initAuroraShader(cv);
+                            wakeShaderLoop();
+                        }
+                    } else {
+                        const dustCv = document.getElementById('soft-dust');
+                        if (dustCv) dustCv.style.removeProperty('display');
+                        startDustAnimation();
+                    }
+                }
+            });
+        }
+    }
+
+    // Tema flyout'u shadow root içinde yaşar: host belgede konumlanır, bileşen ile CSS
+    // shadow'dadır ve CSS değişkenlerini :root'tan host üzerinden devralır.
+    const RK_FLYOUT_SHADOW_CSS = ':host{position:fixed;top:50%;right:78px;left:auto;' + 'transform:translateY(-50%);z-index:10000;pointer-events:none;}';
+    let rkFlyoutSheetLoaded = false;
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
