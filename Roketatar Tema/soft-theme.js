@@ -2333,6 +2333,17 @@
         renderThemeFlyoutContent();
     }
 
+    function tagLayoutHooks() {
+        reparentUserAccount();
+        document.querySelectorAll('.dimension-header-image, .dimension-header-image-wrap, .focus-mobile-navigation, .focus-mobile-logo').forEach((el) => {
+            el.style.setProperty('display', 'none', 'important');
+        });
+    }
+
+    // -------------------------------------------------------------
+    // 10. Kaydırma dinleyicisi (rAF ile kısıtlanmış, üst menü arka planı senkronu)
+    // -------------------------------------------------------------
+    let scrollTicking = false;
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
