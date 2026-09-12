@@ -2406,6 +2406,15 @@
         savePref(VX_SIDEBAR_KEY, JSON.stringify(state));
     }
 
+    function vxSidebarSlug(text) {
+        return String(text || '')
+            .toLowerCase()
+            .replace(/[çğıöşü]/g, (ch) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[ch] || ch)
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 48);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
