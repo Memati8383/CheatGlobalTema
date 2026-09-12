@@ -2360,6 +2360,39 @@
     // -------------------------------------------------------------
     // 11. Önyükleme — tüm bileşenleri bağlar, gecikmeli init'leri planlar
     // -------------------------------------------------------------
+    function syncHeaderInlineBg() {
+        const header = document.querySelector('#header, .p-header');
+        if (!header) return;
+        const targets = [header];
+        if (header.parentElement && header.parentElement !== document.body && header.parentElement !== document.documentElement) {
+            targets.push(header.parentElement);
+        }
+        header.querySelectorAll('.p-header-inner, .p-header-content, .xgtSv13-header__hizala').forEach((el) => targets.push(el));
+        targets.forEach((el) => {
+            if (isEnabled) {
+                const raw = el.getAttribute('style') || '';
+                if (raw && /background|url\(/i.test(raw) && !el.hasAttribute('data-soft-orig-style')) {
+                    el.setAttribute('data-soft-orig-style', raw);
+                }
+                if (el.hasAttribute('data-soft-orig-style')) {
+                    el.style.setProperty('background-image', 'none', 'important');
+                    el.style.setProperty('background', 'transparent', 'important');
+                }
+            } else if (el.hasAttribute('data-soft-orig-style')) {
+                el.setAttribute('style', el.getAttribute('data-soft-orig-style'));
+                el.removeAttribute('data-soft-orig-style');
+            }
+        });
+    }
+
+    // -------------------------------------------------------------
+    // Kenar çubuğu — blokların katlanması, kalıcı durum ve araç çubuğu
+    // -------------------------------------------------------------
+    const VX_SIDEBAR_KEY = 'roketatar-sidebar-collapsed-v1';
+    let vxSidebarObserver = null;
+    let vxSidebarScheduled = false;
+    let vxSidebarStorageBound = false;
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
