@@ -2402,6 +2402,10 @@
         }
     }
 
+    function vxSaveSidebarState(state) {
+        savePref(VX_SIDEBAR_KEY, JSON.stringify(state));
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
