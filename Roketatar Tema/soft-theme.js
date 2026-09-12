@@ -2344,6 +2344,22 @@
     // 10. Kaydırma dinleyicisi (rAF ile kısıtlanmış, üst menü arka planı senkronu)
     // -------------------------------------------------------------
     let scrollTicking = false;
+    function onScroll() {
+        if (scrollTicking || !isEnabled) return;
+        scrollTicking = true;
+        requestAnimationFrame(() => {
+            scrollTicking = false;
+            const prog = document.getElementById('soft-progress');
+            if (!prog) return;
+            const max = document.documentElement.scrollHeight - window.innerHeight;
+            const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+            prog.style.transform = `scaleX(${ratio})`;
+        });
+    }
+
+    // -------------------------------------------------------------
+    // 11. Önyükleme — tüm bileşenleri bağlar, gecikmeli init'leri planlar
+    // -------------------------------------------------------------
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
