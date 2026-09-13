@@ -2438,6 +2438,74 @@
         if (ico) ico.style.transform = allCollapsed ? 'rotate(180deg)' : '';
     }
 
+    function vxApplyCollapsed(block, collapsed, { animate = false, persist = false } = {}) {
+        const key = block.getAttribute('data-vx-collapse-key') || '';
+        const btn = block.querySelector('.vx-collapse-btn');
+        const bodies = vxSidebarBodyEls(block);
+        const shouldAnimate = animate && !prefersReducedMotion;
+
+        block.classList.toggle('vx-collapsed', collapsed);
+        if (btn) btn.setAttribute('aria-expanded', String(!collapsed));
+
+        for (const body of bodies) {
+            if (body._vxAnimTimer) {
+                clearTimeout(body._vxAnimTimer);
+                body._vxAnimTimer = null;
+            }
+            if (!shouldAnimate) {
+                body.style.transition = '';
+                body.style.height = '';
+                body.style.opacity = '';
+                body.style.overflow = '';
+                body.style.display = collapsed ? 'none' : '';
+                continue;
+            }
+            if (collapsed) {
+                body.style.display = '';
+                body.style.overflow = 'hidden';
+                body.style.height = body.scrollHeight + 'px';
+                body.style.opacity = '1';
+                void body.offsetHeight;
+                body.style.transition = 'height 180ms ease, opacity 150ms ease';
+                body.style.height = '0px';
+                body.style.opacity = '0';
+                body._vxAnimTimer = setTimeout(() => {
+                    body._vxAnimTimer = null;
+                    if (block.classList.contains('vx-collapsed')) {
+                        body.style.display = 'none';
+                        body.style.transition = '';
+                        body.style.height = '';
+                        body.style.opacity = '';
+                        body.style.overflow = '';
+                    }
+                }, 210);
+            } else {
+                body.style.display = '';
+                body.style.overflow = 'hidden';
+                body.style.height = '0px';
+                body.style.opacity = '0';
+                void body.offsetHeight;
+                body.style.transition = 'height 180ms ease, opacity 150ms ease';
+                body.style.height = body.scrollHeight + 'px';
+                body.style.opacity = '1';
+                body._vxAnimTimer = setTimeout(() => {
+                    body._vxAnimTimer = null;
+                    body.style.transition = '';
+                    body.style.height = '';
+                    body.style.opacity = '';
+                    body.style.overflow = '';
+                }, 210);
+            }
+        }
+
+        if (persist && key) {
+            const state = vxSidebarState();
+            state[key] = collapsed;
+            vxSaveSidebarState(state);
+        }
+        vxUpdateSidebarToolbar();
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
