@@ -2419,6 +2419,11 @@
         return [...document.querySelectorAll('.p-body-sidebar .block[data-vx-collapsible="1"]')];
     }
 
+    function vxSidebarBodyEls(block) {
+        const container = block.querySelector(':scope > .block-container') || block;
+        return [...container.children].filter((el) => el.matches('.block-body, .block-content, .block-footer'));
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
