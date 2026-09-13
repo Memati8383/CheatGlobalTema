@@ -2424,6 +2424,20 @@
         return [...container.children].filter((el) => el.matches('.block-body, .block-content, .block-footer'));
     }
 
+    function vxUpdateSidebarToolbar() {
+        const btn = document.querySelector('.p-body-sidebar .vx-sidebar-tools [data-vx-tool="toggle-all"]');
+        if (!btn) return;
+        const blocks = vxSidebarBlocks();
+        const allCollapsed = blocks.length > 0 && blocks.every((b) => b.classList.contains('vx-collapsed'));
+        const label = btn.querySelector('.vx-tool-label');
+        const nextText = allCollapsed ? 'Tümünü Genişlet' : 'Tümünü Daralt';
+        if (label && label.textContent !== nextText) label.textContent = nextText;
+        btn.title = allCollapsed ? 'Tüm kenar çubuğu bölümlerini aç' : 'Tüm kenar çubuğu bölümlerini daralt';
+        btn.setAttribute('aria-pressed', String(allCollapsed));
+        const ico = btn.querySelector('.vx-tool-ico');
+        if (ico) ico.style.transform = allCollapsed ? 'rotate(180deg)' : '';
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
