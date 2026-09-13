@@ -2415,6 +2415,10 @@
             .slice(0, 48);
     }
 
+    function vxSidebarBlocks() {
+        return [...document.querySelectorAll('.p-body-sidebar .block[data-vx-collapsible="1"]')];
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
