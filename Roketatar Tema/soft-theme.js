@@ -2506,6 +2506,60 @@
         vxUpdateSidebarToolbar();
     }
 
+    function vxEnsureSidebarTools(sidebar) {
+        if (sidebar.querySelector(':scope > .vx-sidebar-tools')) return;
+        const tools = document.createElement('div');
+        tools.className = 'vx-sidebar-tools';
+        const notifyBtn = document.createElement('button');
+        notifyBtn.type = 'button';
+        notifyBtn.className = 'vx-sidebar-icon-btn';
+        notifyBtn.dataset.vxTool = 'notify';
+        notifyBtn.setAttribute('aria-label', 'Yönetici çevrimiçi bildirimleri');
+        notifyBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
+        const refreshBtn = document.createElement('button');
+        refreshBtn.type = 'button';
+        refreshBtn.className = 'vx-sidebar-icon-btn';
+        refreshBtn.dataset.vxTool = 'refresh';
+        refreshBtn.setAttribute('aria-label', 'Kenar çubuğu verilerini yenile');
+        refreshBtn.title = 'Verileri yenile';
+        refreshBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'vx-sidebar-tool-btn';
+        btn.dataset.vxTool = 'toggle-all';
+        btn.innerHTML = '<svg class="vx-tool-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="vx-tool-label">Tümünü Daralt</span>';
+        tools.appendChild(notifyBtn);
+        tools.appendChild(refreshBtn);
+        tools.appendChild(btn);
+        notifyBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            vxOpenNotifyPopover();
+        });
+        refreshBtn.addEventListener('click', () => vxRefreshAllDetails(refreshBtn));
+
+        const firstBlock = sidebar.querySelector(':scope > .block') || sidebar.querySelector('.block');
+        if (firstBlock) sidebar.insertBefore(tools, firstBlock);
+        else sidebar.insertBefore(tools, sidebar.firstChild);
+
+        btn.addEventListener('click', () => {
+            const blocks = vxSidebarBlocks();
+            if (!blocks.length) return;
+            const anyOpen = blocks.some((b) => !b.classList.contains('vx-collapsed'));
+            const next = anyOpen;
+            const state = vxSidebarState();
+            for (const block of blocks) {
+                const key = block.getAttribute('data-vx-collapse-key');
+                if (block.classList.contains('vx-collapsed') === next) continue;
+                vxApplyCollapsed(block, next, { animate: true, persist: false });
+                if (key) state[key] = next;
+            }
+            vxSaveSidebarState(state);
+            vxUpdateSidebarToolbar();
+        });
+
+        vxUpdateSidebarToolbar();
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
