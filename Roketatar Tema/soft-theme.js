@@ -2637,6 +2637,32 @@
         });
     }
 
+    function vxBindSidebarStorageSync() {
+        if (vxSidebarStorageBound) return;
+        vxSidebarStorageBound = true;
+        window.addEventListener('storage', (e) => {
+            if (e.key === VX_SIDEBAR_ORDER_KEY) {
+                const sidebar = document.querySelector('.p-body-sidebar');
+                if (sidebar) vxApplySidebarOrder(sidebar);
+                return;
+            }
+            if (e.key !== VX_SIDEBAR_KEY) return;
+            const state = vxSidebarState();
+            for (const block of vxSidebarBlocks()) {
+                const key = block.getAttribute('data-vx-collapse-key');
+                if (!key) continue;
+                vxApplyCollapsed(block, Boolean(state[key]), { animate: false, persist: false });
+            }
+            vxUpdateSidebarToolbar();
+        });
+    }
+
+    // -------------------------------------------------------------
+    // Kenar çubuğu sırası — sürükle-bırak, kalıcı sıralama listesi
+    // -------------------------------------------------------------
+    const VX_SIDEBAR_ORDER_KEY = 'roketatar-sidebar-order-v1';
+    const VX_SIDEBAR_PRIORITY = [/online yöneticiler/i, /çevrimiçi üye|online üye|çevrimiçi ziyaretçi|online istatistik/i];
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
