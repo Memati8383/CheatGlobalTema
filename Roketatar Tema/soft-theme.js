@@ -2560,6 +2560,74 @@
         vxUpdateSidebarToolbar();
     }
 
+    function initCollapsibleSidebar() {
+        const sidebar = document.querySelector('.p-body-sidebar');
+        if (!sidebar) return;
+        const blocks = [...sidebar.querySelectorAll('.block')];
+        if (!blocks.length) return;
+
+        vxEnsureSidebarTools(sidebar);
+
+        const state = vxSidebarState();
+        const usedKeys = new Set([...sidebar.querySelectorAll('[data-vx-collapse-key]')].map((b) => b.getAttribute('data-vx-collapse-key')));
+
+        for (const block of blocks) {
+            if (block.dataset.vxCollapsible === '1') continue;
+            const container = block.querySelector(':scope > .block-container') || block;
+            const header = container.querySelector(':scope > .block-minorHeader, :scope > .block-header');
+            const bodies = vxSidebarBodyEls(block);
+            if (!header || !bodies.length) continue;
+
+            const headerText = (header.textContent || '').replace(/\s+/g, ' ').trim();
+            const widgetKey = block.getAttribute('data-widget-key') || '';
+            const baseKey = vxSidebarSlug(headerText) || vxSidebarSlug(widgetKey) || 'block';
+            let uniqueKey = baseKey;
+            let suffix = 1;
+            while (usedKeys.has(uniqueKey)) {
+                suffix++;
+                uniqueKey = baseKey + '-' + suffix;
+            }
+            usedKeys.add(uniqueKey);
+
+            block.dataset.vxCollapsible = '1';
+            block.setAttribute('data-vx-collapse-key', uniqueKey);
+            header.classList.add('vx-collapsible-header');
+
+            const bodyId = 'vx-sec-body-' + uniqueKey;
+            bodies[0].id = bodyId;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'vx-collapse-btn';
+            btn.setAttribute('aria-label', 'Bölümü daralt veya genişlet');
+            btn.setAttribute('aria-controls', bodyId);
+            btn.title = 'Daralt / Genişlet';
+            btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+            header.appendChild(btn);
+
+            const isCollapsed = Boolean(state[uniqueKey]);
+            vxApplyCollapsed(block, isCollapsed, { animate: false, persist: false });
+
+            const toggle = () => {
+                const next = !block.classList.contains('vx-collapsed');
+                vxApplyCollapsed(block, next, { animate: true, persist: true });
+            };
+
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                toggle();
+            });
+            header.addEventListener('click', (e) => {
+                if (e.target.closest('a, button, input, select, textarea, .vx-collapse-btn, .vx-sidebar-drag')) return;
+                toggle();
+            });
+        }
+
+        vxInitSidebarOrder(sidebar);
+        vxUpdateSidebarToolbar();
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
