@@ -2628,6 +2628,15 @@
         vxUpdateSidebarToolbar();
     }
 
+    function scheduleSidebarInit() {
+        if (vxSidebarScheduled) return;
+        vxSidebarScheduled = true;
+        requestAnimationFrame(() => {
+            vxSidebarScheduled = false;
+            initCollapsibleSidebar();
+        });
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
