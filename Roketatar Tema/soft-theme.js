@@ -2663,6 +2663,15 @@
     const VX_SIDEBAR_ORDER_KEY = 'roketatar-sidebar-order-v1';
     const VX_SIDEBAR_PRIORITY = [/online yöneticiler/i, /çevrimiçi üye|online üye|çevrimiçi ziyaretçi|online istatistik/i];
 
+    function vxSidebarOrder() {
+        try {
+            const raw = JSON.parse(loadPref(VX_SIDEBAR_ORDER_KEY, '[]'));
+            return Array.isArray(raw) ? raw.filter((k) => typeof k === 'string') : [];
+        } catch (_) {
+            return [];
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
