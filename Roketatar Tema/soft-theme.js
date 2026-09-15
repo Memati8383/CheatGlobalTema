@@ -2680,6 +2680,15 @@
         return [...sidebar.querySelectorAll('.block')].filter((b) => !(b.parentElement && b.parentElement.closest('.block')));
     }
 
+    function vxSidebarRank(block) {
+        const header = block.querySelector(':scope > .block-container > .block-header, :scope > .block-container > .block-minorHeader, :scope > .block-header, :scope > .block-minorHeader');
+        const text = vxClean(header ? header.textContent : '');
+        for (let i = 0; i < VX_SIDEBAR_PRIORITY.length; i++) {
+            if (VX_SIDEBAR_PRIORITY[i].test(text)) return i;
+        }
+        return VX_SIDEBAR_PRIORITY.length;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
