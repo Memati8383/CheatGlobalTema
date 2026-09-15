@@ -2689,6 +2689,19 @@
         return VX_SIDEBAR_PRIORITY.length;
     }
 
+    function vxSidebarPlaceBlocks(sidebar, ordered) {
+        if (!ordered.length) return;
+        const parent = ordered[0].parentElement;
+        if (!parent) return;
+        const marker = document.createComment('vx-sidebar-order');
+        parent.insertBefore(marker, ordered[0]);
+        for (const block of ordered) {
+            if (block.parentElement !== parent) continue;
+            parent.insertBefore(block, marker);
+        }
+        marker.remove();
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
