@@ -2676,6 +2676,10 @@
         savePref(VX_SIDEBAR_ORDER_KEY, JSON.stringify(list));
     }
 
+    function vxSidebarFlatBlocks(sidebar) {
+        return [...sidebar.querySelectorAll('.block')].filter((b) => !(b.parentElement && b.parentElement.closest('.block')));
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
