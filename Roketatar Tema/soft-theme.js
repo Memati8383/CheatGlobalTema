@@ -2731,6 +2731,13 @@
         vxSidebarPlaceBlocks(sidebar, ordered);
     }
 
+    function vxSidebarSaveCurrentOrder(sidebar) {
+        const keys = vxSidebarFlatBlocks(sidebar)
+            .map((b) => b.getAttribute('data-vx-collapse-key'))
+            .filter(Boolean);
+        if (keys.length) vxSidebarSaveOrder(keys);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
