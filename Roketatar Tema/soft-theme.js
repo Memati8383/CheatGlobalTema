@@ -2747,6 +2747,80 @@
         return null;
     }
 
+    function vxEnsureSidebarDrag(sidebar) {
+        if (sidebar.dataset.vxDragReady !== '1') {
+            sidebar.dataset.vxDragReady = '1';
+            sidebar.addEventListener('dragover', (e) => {
+                const dragging = sidebar.querySelector('.block.vx-dragging');
+                if (!dragging) return;
+                e.preventDefault();
+                if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+                const target = vxSidebarFindDropTarget(sidebar, dragging, e.target);
+                if (!target) return;
+                const rect = target.getBoundingClientRect();
+                if (e.clientY < rect.top + rect.height / 2) target.parentElement.insertBefore(dragging, target);
+                else target.parentElement.insertBefore(dragging, target.nextSibling);
+            });
+            sidebar.addEventListener('drop', (e) => {
+                if (!sidebar.querySelector('.block.vx-dragging')) return;
+                e.preventDefault();
+                vxSidebarSaveCurrentOrder(sidebar);
+            });
+        }
+
+        for (const block of vxSidebarFlatBlocks(sidebar)) {
+            if (block.dataset.vxDragBound === '1') continue;
+            const header = block.querySelector(':scope > .block-container > .block-header, :scope > .block-container > .block-minorHeader, :scope > .block-header, :scope > .block-minorHeader');
+            if (!header) continue;
+            block.dataset.vxDragBound = '1';
+
+            const handle = document.createElement('span');
+            handle.className = 'vx-sidebar-drag';
+            handle.title = 'Sürükleyerek sırala';
+            handle.setAttribute('aria-hidden', 'true');
+            handle.innerHTML =
+                '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg>';
+            header.insertBefore(handle, header.firstChild);
+
+            handle.addEventListener('pointerdown', (e) => {
+                if (e.button !== undefined && e.button !== 0) return;
+                e.preventDefault();
+                e.stopPropagation();
+                block.classList.add('vx-dragging');
+                const onMove = (ev) => {
+                    const parent = block.parentElement;
+                    if (!parent) return;
+                    const siblings = [...parent.children].filter((el) => el !== block && el.classList && el.classList.contains('block'));
+                    if (!siblings.length) return;
+                    for (const sib of siblings) {
+                        const rect = sib.getBoundingClientRect();
+                        if (ev.clientY < rect.top) {
+                            parent.insertBefore(block, sib);
+                            return;
+                        }
+                        if (ev.clientY <= rect.bottom) {
+                            if (ev.clientY < rect.top + rect.height / 2) parent.insertBefore(block, sib);
+                            else parent.insertBefore(block, sib.nextSibling);
+                            return;
+                        }
+                    }
+                    const last = siblings[siblings.length - 1];
+                    parent.insertBefore(block, last.nextSibling);
+                };
+                const onEnd = () => {
+                    window.removeEventListener('pointermove', onMove);
+                    window.removeEventListener('pointerup', onEnd);
+                    window.removeEventListener('pointercancel', onEnd);
+                    block.classList.remove('vx-dragging');
+                    vxSidebarSaveCurrentOrder(sidebar);
+                };
+                window.addEventListener('pointermove', onMove);
+                window.addEventListener('pointerup', onEnd);
+                window.addEventListener('pointercancel', onEnd);
+            });
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
