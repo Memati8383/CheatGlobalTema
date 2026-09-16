@@ -2702,6 +2702,35 @@
         marker.remove();
     }
 
+    function vxApplySidebarOrder(sidebar) {
+        if (sidebar.querySelector('.block.vx-dragging')) return;
+        const blocks = vxSidebarFlatBlocks(sidebar);
+        if (blocks.length < 2) return;
+        const saved = vxSidebarOrder();
+        let ordered;
+        if (saved.length) {
+            const byKey = new Map(blocks.map((b) => [b.getAttribute('data-vx-collapse-key'), b]));
+            ordered = [];
+            const seen = new Set();
+            for (const key of saved) {
+                const block = byKey.get(key);
+                if (!block || seen.has(key)) continue;
+                seen.add(key);
+                ordered.push(block);
+            }
+            for (const block of blocks) {
+                if (!seen.has(block.getAttribute('data-vx-collapse-key'))) ordered.push(block);
+            }
+        } else {
+            ordered = blocks
+                .map((block, index) => ({ block, index, rank: vxSidebarRank(block) }))
+                .sort((a, b) => a.rank - b.rank || a.index - b.index)
+                .map((x) => x.block);
+        }
+        if (ordered.every((block, index) => block === blocks[index])) return;
+        vxSidebarPlaceBlocks(sidebar, ordered);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
