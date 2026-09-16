@@ -2738,6 +2738,15 @@
         if (keys.length) vxSidebarSaveOrder(keys);
     }
 
+    function vxSidebarFindDropTarget(sidebar, dragging, node) {
+        let el = node && node.closest ? node.closest('.block') : null;
+        while (el) {
+            if (el !== dragging && el.parentElement === dragging.parentElement && !el.contains(dragging) && !dragging.contains(el)) return el;
+            el = el.parentElement && el.parentElement.closest ? el.parentElement.closest('.block') : null;
+        }
+        return null;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
