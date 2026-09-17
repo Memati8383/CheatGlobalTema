@@ -2873,6 +2873,15 @@
 
     const VX_CAT_ORDER_KEY = 'roketatar-cat-order-v1';
 
+    function vxCatOrder() {
+        try {
+            const raw = JSON.parse(loadPref(VX_CAT_ORDER_KEY, '[]'));
+            return Array.isArray(raw) ? raw.filter((k) => typeof k === 'string') : [];
+        } catch (_) {
+            return [];
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
