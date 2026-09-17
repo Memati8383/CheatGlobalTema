@@ -2821,6 +2821,11 @@
         }
     }
 
+    function vxInitSidebarOrder(sidebar) {
+        vxApplySidebarOrder(sidebar);
+        vxEnsureSidebarDrag(sidebar);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
