@@ -2867,6 +2867,12 @@
         }
     }
 
+    function vxCatSaveState(state) {
+        savePref(VX_CAT_KEY, JSON.stringify(state));
+    }
+
+    const VX_CAT_ORDER_KEY = 'roketatar-cat-order-v1';
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
