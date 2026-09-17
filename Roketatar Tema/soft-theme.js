@@ -2826,6 +2826,38 @@
         vxEnsureSidebarDrag(sidebar);
     }
 
+    function watchSidebarMutations() {
+        if (!document.body) return;
+        vxBindSidebarStorageSync();
+        if (vxSidebarObserver) return;
+        vxSidebarObserver = new MutationObserver((recs) => {
+            for (const r of recs) {
+                for (const n of r.addedNodes) {
+                    if (n.nodeType !== 1) continue;
+                    if (n.matches && n.matches('.p-body-sidebar, .block')) {
+                        scheduleSidebarInit();
+                        return;
+                    }
+                    if (n.querySelector && n.querySelector('.p-body-sidebar, .block')) {
+                        scheduleSidebarInit();
+                        return;
+                    }
+                }
+            }
+        });
+        vxSidebarObserver.observe(document.body, { childList: true, subtree: true });
+    }
+
+    // -------------------------------------------------------------
+    // Ana içerik kategori blokları — katlama ve sıralama
+    // -------------------------------------------------------------
+    const VX_CAT_KEY = 'roketatar-cat-collapsed-v1';
+    const VX_CAT_ANIM_MS = 180;
+    let vxCatObserver = null;
+    let vxCatScheduled = false;
+    let vxCatStorageBound = false;
+    let vxCatClickBound = false;
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
