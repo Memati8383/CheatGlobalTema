@@ -2858,6 +2858,15 @@
     let vxCatStorageBound = false;
     let vxCatClickBound = false;
 
+    function vxCatState() {
+        try {
+            const raw = JSON.parse(loadPref(VX_CAT_KEY, '{}'));
+            return raw && typeof raw === 'object' ? raw : {};
+        } catch (_) {
+            return {};
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
