@@ -2882,6 +2882,10 @@
         }
     }
 
+    function vxCatSaveOrder(list) {
+        savePref(VX_CAT_ORDER_KEY, JSON.stringify(list));
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
