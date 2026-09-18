@@ -2916,6 +2916,14 @@
         marker.remove();
     }
 
+    function vxCatSaveCurrentOrder() {
+        const keys = [...document.querySelectorAll('.block--category')]
+            .filter((b) => !b.closest('.p-body-sidebar'))
+            .map((b) => b.getAttribute('data-vx-cat-key'))
+            .filter(Boolean);
+        if (keys.length) vxCatSaveOrder(keys);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
