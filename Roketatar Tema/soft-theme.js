@@ -2924,6 +2924,60 @@
         if (keys.length) vxCatSaveOrder(keys);
     }
 
+    function vxEnsureCatDrag() {
+        for (const block of document.querySelectorAll('.block--category')) {
+            if (block.closest('.p-body-sidebar')) continue;
+            const container = block.querySelector(':scope > .block-container') || block;
+            const header = container.querySelector(':scope > .block-header, :scope > .block-minorHeader');
+            if (!header || header.querySelector('.vx-cat-drag')) continue;
+
+            const handle = document.createElement('span');
+            handle.className = 'vx-cat-drag';
+            handle.title = 'Sürükleyerek sırala';
+            handle.setAttribute('aria-hidden', 'true');
+            handle.innerHTML =
+                '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg>';
+            header.insertBefore(handle, header.firstChild);
+
+            handle.addEventListener('pointerdown', (e) => {
+                if (e.button !== undefined && e.button !== 0) return;
+                e.preventDefault();
+                e.stopPropagation();
+                block.classList.add('vx-cat-dragging');
+                const onMove = (ev) => {
+                    const parent = block.parentElement;
+                    if (!parent) return;
+                    const siblings = [...parent.children].filter((el) => el !== block && el.classList && el.classList.contains('block--category'));
+                    if (!siblings.length) return;
+                    for (const sib of siblings) {
+                        const rect = sib.getBoundingClientRect();
+                        if (ev.clientY < rect.top) {
+                            parent.insertBefore(block, sib);
+                            return;
+                        }
+                        if (ev.clientY <= rect.bottom) {
+                            if (ev.clientY < rect.top + rect.height / 2) parent.insertBefore(block, sib);
+                            else parent.insertBefore(block, sib.nextSibling);
+                            return;
+                        }
+                    }
+                    const last = siblings[siblings.length - 1];
+                    parent.insertBefore(block, last.nextSibling);
+                };
+                const onEnd = () => {
+                    window.removeEventListener('pointermove', onMove);
+                    window.removeEventListener('pointerup', onEnd);
+                    window.removeEventListener('pointercancel', onEnd);
+                    block.classList.remove('vx-cat-dragging');
+                    vxCatSaveCurrentOrder();
+                };
+                window.addEventListener('pointermove', onMove);
+                window.addEventListener('pointerup', onEnd);
+                window.addEventListener('pointercancel', onEnd);
+            });
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
