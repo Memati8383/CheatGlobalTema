@@ -2886,6 +2886,36 @@
         savePref(VX_CAT_ORDER_KEY, JSON.stringify(list));
     }
 
+    function vxCatApplyOrder() {
+        if (document.querySelector('.block--category.vx-cat-dragging')) return;
+        const blocks = [...document.querySelectorAll('.block--category')].filter((b) => !b.closest('.p-body-sidebar'));
+        if (blocks.length < 2) return;
+        const saved = vxCatOrder();
+        if (!saved.length) return;
+        const byKey = new Map(blocks.map((b) => [b.getAttribute('data-vx-cat-key'), b]));
+        const ordered = [];
+        const seen = new Set();
+        for (const key of saved) {
+            const block = byKey.get(key);
+            if (!block || seen.has(key)) continue;
+            seen.add(key);
+            ordered.push(block);
+        }
+        for (const block of blocks) {
+            if (!seen.has(block.getAttribute('data-vx-cat-key'))) ordered.push(block);
+        }
+        if (ordered.every((b, i) => b === blocks[i])) return;
+        const parent = ordered[0].parentElement;
+        if (!parent) return;
+        const marker = document.createComment('vx-cat-order');
+        parent.insertBefore(marker, ordered[0]);
+        for (const block of ordered) {
+            if (block.parentElement !== parent) continue;
+            parent.insertBefore(block, marker);
+        }
+        marker.remove();
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
