@@ -3004,6 +3004,35 @@
         body.style.display = collapsed ? 'none' : '';
     }
 
+    function vxCatAnimBody(block, body, collapsed) {
+        if (typeof body.animate !== 'function') {
+            vxCatSetBody(body, collapsed);
+            return;
+        }
+        vxCatStopAnim(body);
+        body.style.display = '';
+        body.style.overflow = 'hidden';
+        const full = collapsed ? body.getBoundingClientRect().height : body.scrollHeight;
+        const from = collapsed ? { height: full + 'px', opacity: 1 } : { height: '0px', opacity: 0 };
+        const to = collapsed ? { height: '0px', opacity: 0 } : { height: full + 'px', opacity: 1 };
+        const anim = body.animate([from, to], { duration: VX_CAT_ANIM_MS, easing: 'ease' });
+        body._vxCatAnim = anim;
+        anim.addEventListener('finish', () => {
+            if (body._vxCatAnim !== anim) return;
+            body._vxCatAnim = null;
+            try {
+                anim.cancel();
+            } catch (_) {
+                /* yut */
+            }
+            body.style.overflow = '';
+            body.style.display = block.classList.contains('vx-cat-collapsed') ? 'none' : '';
+        });
+        anim.addEventListener('cancel', () => {
+            if (body._vxCatAnim === anim) body._vxCatAnim = null;
+        });
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
