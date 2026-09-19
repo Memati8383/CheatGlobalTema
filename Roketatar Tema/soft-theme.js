@@ -2978,6 +2978,10 @@
         }
     }
 
+    function vxCatBlocks() {
+        return [...document.querySelectorAll('.block--category[data-vx-cat-collapsible="1"]')].filter((b) => !b.closest('.p-body-sidebar'));
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
