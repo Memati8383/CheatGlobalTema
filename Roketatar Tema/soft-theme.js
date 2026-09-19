@@ -2982,6 +2982,11 @@
         return [...document.querySelectorAll('.block--category[data-vx-cat-collapsible="1"]')].filter((b) => !b.closest('.p-body-sidebar'));
     }
 
+    function vxCatBodyEls(block) {
+        const container = block.querySelector(':scope > .block-container') || block;
+        return [...container.children].filter((el) => el.matches('.block-body, .block-content, .block-footer'));
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
