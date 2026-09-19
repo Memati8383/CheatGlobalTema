@@ -2987,6 +2987,17 @@
         return [...container.children].filter((el) => el.matches('.block-body, .block-content, .block-footer'));
     }
 
+    function vxCatStopAnim(body) {
+        const anim = body._vxCatAnim;
+        if (!anim) return;
+        body._vxCatAnim = null;
+        try {
+            anim.cancel();
+        } catch (_) {
+            /* yut */
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
