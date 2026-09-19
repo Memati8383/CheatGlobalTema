@@ -2998,6 +2998,12 @@
         }
     }
 
+    function vxCatSetBody(body, collapsed) {
+        vxCatStopAnim(body);
+        body.style.overflow = '';
+        body.style.display = collapsed ? 'none' : '';
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
