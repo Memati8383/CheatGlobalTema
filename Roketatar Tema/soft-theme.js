@@ -3033,6 +3033,29 @@
         });
     }
 
+    function vxApplyCatCollapsed(block, collapsed, { animate = false, persist = false } = {}) {
+        const key = block.getAttribute('data-vx-cat-key') || '';
+        const btn = block.querySelector('.vx-cat-collapse-btn');
+        const bodies = vxCatBodyEls(block);
+        const shouldAnimate = animate && !prefersReducedMotion;
+
+        block.classList.toggle('vx-cat-collapsed', collapsed);
+        if (btn) btn.setAttribute('aria-expanded', String(!collapsed));
+
+        for (const body of bodies) {
+            if (shouldAnimate) vxCatAnimBody(block, body, collapsed);
+            else vxCatSetBody(body, collapsed);
+        }
+
+        if (persist && key) {
+            const state = vxCatState();
+            if (state[key] !== collapsed) {
+                state[key] = collapsed;
+                vxCatSaveState(state);
+            }
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
