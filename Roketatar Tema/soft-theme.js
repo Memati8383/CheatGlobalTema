@@ -3119,6 +3119,15 @@
         }
     }
 
+    function scheduleCatInit() {
+        if (vxCatScheduled) return;
+        vxCatScheduled = true;
+        requestAnimationFrame(() => {
+            vxCatScheduled = false;
+            initCollapsibleCategories();
+        });
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
