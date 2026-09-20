@@ -3067,6 +3067,58 @@
         vxApplyCatCollapsed(block, !block.classList.contains('vx-cat-collapsed'), { animate: true, persist: true });
     }
 
+    function initCollapsibleCategories() {
+        const blocks = [...document.querySelectorAll('.block--category')].filter((b) => !b.closest('.p-body-sidebar'));
+        if (!blocks.length) return;
+
+        const state = vxCatState();
+        const usedKeys = new Set([...document.querySelectorAll('[data-vx-cat-key]')].map((b) => b.getAttribute('data-vx-cat-key')));
+
+        for (const block of blocks) {
+            if (block.dataset.vxCatCollapsible === '1') continue;
+            const container = block.querySelector(':scope > .block-container') || block;
+            const header = container.querySelector(':scope > .block-header, :scope > .block-minorHeader');
+            const bodies = vxCatBodyEls(block);
+            if (!header || !bodies.length) continue;
+
+            const headerText = (header.textContent || '').replace(/\s+/g, ' ').trim();
+            const baseKey = vxSidebarSlug(headerText) || 'kategori';
+            let uniqueKey = baseKey;
+            let suffix = 1;
+            while (usedKeys.has(uniqueKey)) {
+                suffix++;
+                uniqueKey = baseKey + '-' + suffix;
+            }
+            usedKeys.add(uniqueKey);
+
+            block.dataset.vxCatCollapsible = '1';
+            block.setAttribute('data-vx-cat-key', uniqueKey);
+            header.classList.add('vx-collapsible-header');
+
+            const bodyId = 'vx-cat-body-' + uniqueKey;
+            bodies[0].id = bodyId;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'vx-collapse-btn vx-cat-collapse-btn';
+            btn.setAttribute('aria-label', 'Bölümü daralt veya genişlet');
+            btn.setAttribute('aria-controls', bodyId);
+            btn.title = 'Daralt / Genişlet';
+            btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+            header.appendChild(btn);
+
+            vxApplyCatCollapsed(block, Boolean(state[uniqueKey]), { animate: false, persist: false });
+        }
+
+        vxEnsureCatDrag();
+        vxCatApplyOrder();
+
+        if (!vxCatClickBound) {
+            vxCatClickBound = true;
+            document.addEventListener('click', vxCatOnClick);
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
