@@ -3056,6 +3056,17 @@
         }
     }
 
+    function vxCatOnClick(e) {
+        const target = e.target;
+        if (!target || typeof target.closest !== 'function') return;
+        if (target.closest('a, input, select, textarea, .vx-cat-drag')) return;
+        const header = target.closest('.vx-collapsible-header');
+        const block = header && header.closest('.block--category[data-vx-cat-collapsible="1"]');
+        if (!block || block.closest('.p-body-sidebar')) return;
+        e.preventDefault();
+        vxApplyCatCollapsed(block, !block.classList.contains('vx-cat-collapsed'), { animate: true, persist: true });
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
