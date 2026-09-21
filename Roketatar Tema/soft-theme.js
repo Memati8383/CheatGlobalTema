@@ -3146,6 +3146,49 @@
         });
     }
 
+    function watchCategoryMutations() {
+        if (!document.body) return;
+        vxBindCatStorageSync();
+        if (vxCatObserver) return;
+        vxCatObserver = new MutationObserver((recs) => {
+            for (const r of recs) {
+                for (const n of r.addedNodes) {
+                    if (n.nodeType !== 1) continue;
+                    if (n.matches && n.matches('.node, .block, .categoryNode, .nodeList')) {
+                        scheduleCatInit();
+                        return;
+                    }
+                    if (n.querySelector && n.querySelector('.node, .block, .categoryNode, .nodeList')) {
+                        scheduleCatInit();
+                        return;
+                    }
+                }
+            }
+        });
+        vxCatObserver.observe(document.body, { childList: true, subtree: true });
+    }
+    // -------------------------------------------------------------
+    // Kenar çubuğu detay bölümleri (profiller, yetkililer, yasaklılar, ticaretler, liderler)
+    // -------------------------------------------------------------
+    const VX_DETAIL_CACHE_MS = 180000;
+    const vxDetailCache = new Map();
+    let vxStaffData = null;
+    let vxTradesVisible = 5;
+
+    const vxClean = (s) =>
+        String(s || '')
+            .replace(/\s+/g, ' ')
+            .trim();
+    const vxSleep = (ms) => new Promise((res) => setTimeout(res, ms));
+    const vxEsc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const vxAbs = (url) => {
+        try {
+            return new URL(url, location.origin).href;
+        } catch (_) {
+            return url || '';
+        }
+    };
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
