@@ -3189,6 +3189,13 @@
         }
     };
 
+    function vxUsernameText(ua) {
+        if (!ua) return '';
+        const clone = ua.cloneNode(true);
+        clone.querySelectorAll('i, svg, .fa--xf').forEach((n) => n.remove());
+        return vxClean(clone.textContent);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
