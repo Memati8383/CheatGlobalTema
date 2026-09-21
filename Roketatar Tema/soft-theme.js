@@ -3196,6 +3196,28 @@
         return vxClean(clone.textContent);
     }
 
+    function vxUsernameRole(ua) {
+        if (!ua) return null;
+        const span = ua.querySelector('span') || ua;
+        const cls = (span.className || '') + ' ' + (ua.className || '');
+        if (/username--admin/.test(cls)) return { label: 'Admin', cls: 'vx-role-admin' };
+        if (/username--moderator/.test(cls)) return { label: 'Yetkili', cls: 'vx-role-staff' };
+        if (/username--staff/.test(cls)) return { label: 'Personel', cls: 'vx-role-staff' };
+        return null;
+    }
+
+    // Yetkili rütbeleri — username--styleNN sınıfından rütbe kimliği + görünüm sınıfı.
+    const VX_STAFF_RANK_BY_STYLE = {
+        style3: ['kurucu', 'Kurucu'],
+        style38: ['admin', 'Administrator'],
+        style42: ['coadmin', 'Co-Admin'],
+        style19: ['supermod', 'Süper Mod'],
+        style20: ['yonetici', 'Yönetici'],
+        style4: ['moderator', 'Moderatör'],
+        style18: ['comod', 'CO-Moderatör'],
+        style23: ['denememod', 'Deneme Mod']
+    };
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
