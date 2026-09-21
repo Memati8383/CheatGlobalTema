@@ -3128,6 +3128,24 @@
         });
     }
 
+    function vxBindCatStorageSync() {
+        if (vxCatStorageBound) return;
+        vxCatStorageBound = true;
+        window.addEventListener('storage', (e) => {
+            if (e.key === VX_CAT_ORDER_KEY) {
+                vxCatApplyOrder();
+                return;
+            }
+            if (e.key !== VX_CAT_KEY) return;
+            const state = vxCatState();
+            for (const block of vxCatBlocks()) {
+                const key = block.getAttribute('data-vx-cat-key');
+                if (!key) continue;
+                vxApplyCatCollapsed(block, Boolean(state[key]), { animate: false, persist: false });
+            }
+        });
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
