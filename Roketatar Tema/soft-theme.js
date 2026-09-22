@@ -3262,6 +3262,15 @@
         </div>`;
     }
 
+    function vxAvatarHtml(row, name) {
+        const img = row.querySelector('.avatar img');
+        if (img) {
+            const src = vxEsc(vxAbs(img.getAttribute('src') || ''));
+            return src ? `<img class="vx-avatar-img" src="${src}" alt="" loading="lazy">` : vxAvatarFallback(row, name);
+        }
+        return vxAvatarFallback(row, name);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
