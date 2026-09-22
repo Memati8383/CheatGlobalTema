@@ -3218,6 +3218,18 @@
         style23: ['denememod', 'Deneme Mod']
     };
 
+    function vxStaffRank(ua) {
+        const span = (ua && (ua.querySelector('span') || ua)) || ua;
+        const cls = String((span && span.className) || '') + ' ' + String((ua && ua.className) || '');
+        const m = cls.match(/username--(style\d+)/);
+        if (m && VX_STAFF_RANK_BY_STYLE[m[1]]) {
+            const [id, label] = VX_STAFF_RANK_BY_STYLE[m[1]];
+            return { id, label, cls: 'rk-rank rk-rank-' + id };
+        }
+        if (/username--admin/.test(cls)) return { id: 'kurucu', label: 'Kurucu', cls: 'rk-rank rk-rank-kurucu' };
+        return { id: 'staff', label: 'Yetkili', cls: 'rk-rank rk-rank-staff' };
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
