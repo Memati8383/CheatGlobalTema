@@ -3240,6 +3240,28 @@
     }
 
     // Yetkili aktivite akışı satırı — rütbeye göre renk (rk-rank-*) ve tür etiketi.
+    function vxStaffFeedRow(it) {
+        const rank = it.rank || { id: 'staff', label: (it.role && it.role.label) || 'Yetkili', cls: 'rk-rank rk-rank-staff' };
+        const badge = vxActivityBadge(it);
+        const label = it.activityLabel || (it.activityHref ? 'Görüntülenen konu' : '');
+        const line = it.activityHref
+            ? `<span class="vx-act-prefix">${vxEsc(label)}</span> <a href="${vxEsc(it.activityHref)}">${vxEsc(it.activityText)}</a>`
+            : `<span class="vx-act-prefix">${vxEsc(it.activityText || it.activityLabel || 'Son görülme')}</span>`;
+        const time = it.lastSeen || 'Az önce';
+        return `<div class="vx-act-item ${rank.cls}">
+            <a class="vx-act-avatar" href="${vxEsc(it.href)}">${it.avatarHtml || ''}</a>
+            <div class="vx-act-main">
+                <div class="vx-act-top">
+                    <a class="vx-act-name" href="${vxEsc(it.href)}">${vxEsc(it.name)}</a>
+                    <span class="vx-act-rank">${vxEsc(rank.label)}</span>
+                    <span class="vx-act-time"${it.lastSeenTitle ? ` title="${vxEsc(it.lastSeenTitle)}"` : ''}>${vxEsc(time)}</span>
+                    <span class="vx-act-type vx-act-type-${badge.type}">${vxEsc(badge.label)}</span>
+                </div>
+                <div class="vx-act-line">${line}</div>
+            </div>
+        </div>`;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
