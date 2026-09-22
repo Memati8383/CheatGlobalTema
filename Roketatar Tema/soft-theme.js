@@ -3230,6 +3230,16 @@
         return { id: 'staff', label: 'Yetkili', cls: 'rk-rank rk-rank-staff' };
     }
 
+    function vxActivityBadge(it) {
+        const text = (it.activityLabel || '') + ' ' + (it.activityText || '');
+        const href = it.activityHref || '';
+        if (/profil/i.test(text) || /\/uyeler\/|\/members\//.test(href)) return { type: 'profil', label: 'PROFİL' };
+        if (/forum|ana sayfa|kategori|listesi/i.test(text) || /\/forum/.test(href)) return { type: 'forum', label: 'FORUM' };
+        if (/konu|thread/i.test(text) || /\/konu\//.test(href)) return { type: 'konu', label: 'KONU' };
+        return { type: 'icerik', label: 'İÇERİK' };
+    }
+
+    // Yetkili aktivite akışı satırı — rütbeye göre renk (rk-rank-*) ve tür etiketi.
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
