@@ -3271,6 +3271,19 @@
         return vxAvatarFallback(row, name);
     }
 
+    function vxAvatarFallback(row, name) {
+        const av = row.querySelector('.avatar');
+        const style = av?.getAttribute('style') || '';
+        const bg = (style.match(/background-color:\s*([^;]+)/) || [])[1] || '';
+        const fg = (style.match(/(?:^|;)\s*color:\s*([^;]+)/) || [])[1] || '';
+        const letter = (name || '?').trim().charAt(0).toUpperCase();
+        return `<span class="vx-avatar-fallback" style="${bg ? 'background:' + vxEsc(bg.trim()) + ';' : ''}${fg ? 'color:' + vxEsc(fg.trim()) + ';' : ''}">${vxEsc(letter)}</span>`;
+    }
+
+    const VX_DETAIL_CACHE_MAX = 12;
+    const vxFetchInFlight = new Map();
+
+    // Panel/seksiyon fetch'i: DOMParser ile ayrıştırır, 180 sn önbellekler, uçuştaki isteği paylaşır.
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
