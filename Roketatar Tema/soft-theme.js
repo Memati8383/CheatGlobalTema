@@ -3329,6 +3329,43 @@
         }
     }
 
+    function vxParseOnlineStaff(doc) {
+        const blocks = [...doc.querySelectorAll('.p-body-sidebar .block, .block')].filter((b) => {
+            const h = vxClean(b.querySelector('.block-minorHeader, .block-header')?.textContent);
+            return /online yöneticiler/i.test(h);
+        });
+        if (!blocks.length) return null;
+        const seen = new Map();
+        for (const block of blocks) {
+            for (const row of block.querySelectorAll('.block-row')) {
+                const ua = row.querySelector('.username');
+                if (!ua) continue;
+                const name = vxUsernameText(ua);
+                if (!name) continue;
+                const role = vxUsernameRole(ua);
+                const rank = vxStaffRank(ua);
+                const isAdmin = role?.label === 'Admin';
+                const href = ua.getAttribute('href') || '';
+                const img = row.querySelector('.avatar img');
+                const avSrc = img ? vxAbs(img.getAttribute('src') || '') : '';
+                const key = (href || name).toLowerCase();
+                if (seen.has(key)) continue;
+                seen.set(key, {
+                    name,
+                    href,
+                    admin: isAdmin,
+                    role: isAdmin ? 'Admin' : role?.label || 'Yetkili',
+                    rank,
+                    avatar: avSrc,
+                    avatarHtml: avSrc
+                        ? `<img class="vx-avatar-img" src="${vxEsc(avSrc)}" alt="" loading="lazy">`
+                        : `<span class="vx-avatar-fallback" style="background: color-mix(in srgb, var(--rk-rank, #9aa7bd) 24%, transparent); color: var(--rk-rank, #9aa7bd)">${vxEsc((name || '?').trim().charAt(0).toUpperCase())}</span>`
+                });
+            }
+        }
+        return [...seen.values()];
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
