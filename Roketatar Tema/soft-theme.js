@@ -3284,6 +3284,51 @@
     const vxFetchInFlight = new Map();
 
     // Panel/seksiyon fetch'i: DOMParser ile ayrıştırır, 180 sn önbellekler, uçuştaki isteği paylaşır.
+    async function vxFetchHtml(url, force = false, opts = {}) {
+        const useCache = opts.cache !== false;
+        const now = Date.now();
+        if (useCache && !force) {
+            const hit = vxDetailCache.get(url);
+            if (hit && now - hit.t < VX_DETAIL_CACHE_MS) {
+                vxDetailCache.delete(url);
+                vxDetailCache.set(url, hit);
+                return hit.doc;
+            }
+        }
+        const key = url + (force ? '|f' : '') + (useCache ? '' : '|nc');
+        if (vxFetchInFlight.has(key)) return vxFetchInFlight.get(key);
+        const task = (async () => {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 12000);
+            try {
+                const res = await fetch(url, { credentials: 'include', signal: ctrl.signal });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const html = await res.text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const pageTitle = vxClean(doc.title);
+                if (/^please wait/i.test(pageTitle) || /just a moment/i.test(pageTitle)) throw new Error('Challenge');
+                if (useCache) {
+                    vxDetailCache.delete(url);
+                    vxDetailCache.set(url, { t: Date.now(), doc });
+                    while (vxDetailCache.size > VX_DETAIL_CACHE_MAX) {
+                        const oldest = vxDetailCache.keys().next().value;
+                        if (oldest === undefined) break;
+                        vxDetailCache.delete(oldest);
+                    }
+                }
+                return doc;
+            } finally {
+                clearTimeout(timer);
+            }
+        })();
+        vxFetchInFlight.set(key, task);
+        try {
+            return await task;
+        } finally {
+            vxFetchInFlight.delete(key);
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
