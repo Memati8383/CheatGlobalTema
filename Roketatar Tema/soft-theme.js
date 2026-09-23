@@ -3366,6 +3366,10 @@
         return [...seen.values()];
     }
 
+    function vxDetailMetric(n, label) {
+        return `<span class="vx-metric"><b>${vxEsc(n)}</b><span>${vxEsc(label)}</span></span>`;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
