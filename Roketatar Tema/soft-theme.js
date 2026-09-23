@@ -3370,6 +3370,10 @@
         return `<span class="vx-metric"><b>${vxEsc(n)}</b><span>${vxEsc(label)}</span></span>`;
     }
 
+    function vxDetailSummary(html) {
+        return `<div class="vx-detail-summary">${html}</div>`;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
