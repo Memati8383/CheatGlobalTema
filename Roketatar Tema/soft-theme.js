@@ -3383,6 +3383,48 @@
         body.querySelector('.vx-retry-btn')?.addEventListener('click', retry);
     }
 
+    async function vxFetchAllPages({ startPage, totalPages, fetchPage, onPage, onProgress, shouldStop, delayMs = 300, chunkSize = 35, chunkPauseMs = 6000, maxRetries = 3 }) {
+        let page = startPage;
+        let processed = 0;
+        let lastError = null;
+        while (page <= totalPages) {
+            if (shouldStop && shouldStop()) return { stopped: true, lastPage: page - 1 };
+            if (onProgress) onProgress({ page, totalPages });
+            let ok = false;
+            for (let attempt = 0; attempt < maxRetries && !ok; attempt++) {
+                if (shouldStop && shouldStop()) return { stopped: true, lastPage: page - 1 };
+                try {
+                    const data = await fetchPage(page);
+                    if (shouldStop && shouldStop()) return { stopped: true, lastPage: page - 1 };
+                    if (onPage) onPage(data, page);
+                    ok = true;
+                } catch (err) {
+                    lastError = err;
+                    await vxSleep(1800 * (attempt + 1));
+                }
+            }
+            if (!ok) throw lastError || new Error('Sayfa yüklenemedi');
+            processed++;
+            page++;
+            if (page > totalPages) break;
+            await vxSleep(delayMs);
+            if (processed % chunkSize === 0) {
+                if (onProgress) onProgress({ page: page - 1, totalPages, waitingMs: chunkPauseMs });
+                await vxSleep(chunkPauseMs);
+            }
+        }
+        return { stopped: false, lastPage: page - 1 };
+    }
+
+    const VX_JOB_KEYS = { profiles: 'roketatar-loadall-profiles-v1', banned: 'roketatar-loadall-banned-v1' };
+
+    let vxJobFlushBound = false;
+
+    const vxJobs = {
+        profiles: { active: false, done: false, page: 0, totalPages: 1, items: [], stop: false, progress: null, listeners: new Set() },
+        banned: { active: false, done: false, page: 0, totalPages: 1, items: [], stop: false, progress: null, listeners: new Set() }
+    };
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
