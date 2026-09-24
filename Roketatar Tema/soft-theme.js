@@ -3433,6 +3433,31 @@
         }
     }
 
+    function vxJobPersist(type) {
+        const j = vxJobs[type];
+        if (!j || !j.active) return;
+        try {
+            const compact = j.items.map((it) => {
+                const copy = { ...it };
+                delete copy.avatarHtml;
+                return copy;
+            });
+            localStorage.setItem(
+                VX_JOB_KEYS[type],
+                JSON.stringify({
+                    active: true,
+                    page: j.page,
+                    totalPages: j.totalPages,
+                    items: compact,
+                    progress: j.progress || null,
+                    updatedAt: Date.now()
+                })
+            );
+        } catch (_) {
+            console.warn('[Roketatar] storage hatası:', _);
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
