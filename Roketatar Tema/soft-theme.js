@@ -3374,6 +3374,10 @@
         return `<div class="vx-detail-summary">${html}</div>`;
     }
 
+    function vxDetailFooter(count, href, text) {
+        return `<div class="vx-detail-footer"><span>${vxEsc(count)}</span><a href="${vxEsc(href)}">${vxEsc(text)} →</a></div>`;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
