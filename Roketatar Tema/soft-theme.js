@@ -3425,6 +3425,14 @@
         banned: { active: false, done: false, page: 0, totalPages: 1, items: [], stop: false, progress: null, listeners: new Set() }
     };
 
+    function vxJobClearStorage(type) {
+        try {
+            localStorage.removeItem(VX_JOB_KEYS[type]);
+        } catch (_) {
+            console.warn('[Roketatar] storage hatası:', _);
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
