@@ -3378,6 +3378,11 @@
         return `<div class="vx-detail-footer"><span>${vxEsc(count)}</span><a href="${vxEsc(href)}">${vxEsc(text)} →</a></div>`;
     }
 
+    function vxRenderDetailError(body, msg, retry) {
+        body.innerHTML = `<div class="vx-detail-error"><span>${vxEsc(msg)}</span><button type="button" class="vx-retry-btn">Tekrar dene</button></div>`;
+        body.querySelector('.vx-retry-btn')?.addEventListener('click', retry);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
