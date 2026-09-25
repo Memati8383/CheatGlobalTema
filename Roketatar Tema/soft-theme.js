@@ -3458,6 +3458,13 @@
         }
     }
 
+    function vxJobFlushAll() {
+        for (const type of ['profiles', 'banned']) {
+            const j = vxJobs[type];
+            if (j && j.active) vxJobPersist(type);
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
