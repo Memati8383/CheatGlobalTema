@@ -3488,6 +3488,13 @@
         }
     }
 
+    function vxJobSubscribe(type, cb) {
+        const j = vxJobs[type];
+        if (!j) return () => {};
+        j.listeners.add(cb);
+        return () => j.listeners.delete(cb);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
