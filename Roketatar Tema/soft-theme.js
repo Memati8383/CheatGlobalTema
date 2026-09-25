@@ -3465,6 +3465,17 @@
         }
     }
 
+    function vxJobHydrateItems(items) {
+        return (Array.isArray(items) ? items : []).map((it) => {
+            if (it && it.avatarHtml) return it;
+            const letter = String((it && it.name) || '?')
+                .trim()
+                .charAt(0)
+                .toUpperCase();
+            return { ...it, avatarHtml: `<span class="vx-avatar-fallback">${vxEsc(letter || '?')}</span>` };
+        });
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
