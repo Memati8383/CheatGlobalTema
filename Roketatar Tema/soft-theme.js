@@ -3514,6 +3514,74 @@
         return true;
     }
 
+    async function vxJobRun(type) {
+        const j = vxJobs[type];
+        if (!j || j.active) return;
+        j.active = true;
+        j.done = false;
+        j.stop = false;
+        j.progress = null;
+        vxJobPersist(type);
+        vxJobNotify(type);
+        const isProfiles = type === 'profiles';
+        const fetchPage = (page) => (isProfiles ? vxFetchOnlineMembers(page, false, true) : vxFetchBannedPage(page, false, true));
+        let lastPersistAt = Date.now();
+        let lastPersistPage = j.page;
+        const persistIfDue = (page) => {
+            const now = Date.now();
+            if (page - lastPersistPage >= 5 || now - lastPersistAt >= 1200) {
+                vxJobPersist(type);
+                lastPersistPage = page;
+                lastPersistAt = now;
+            }
+        };
+        try {
+            await vxFetchAllPages({
+                startPage: j.page + 1,
+                totalPages: j.totalPages,
+                fetchPage,
+                shouldStop: () => j.stop,
+                onProgress: (info) => {
+                    j.progress = info;
+                    vxJobNotify(type);
+                },
+                onPage: (data, page) => {
+                    if (isProfiles) {
+                        const seen = new Set(j.items.map((x) => (x.href || x.name).toLowerCase()));
+                        for (const it of data.items) {
+                            const key = (it.href || it.name).toLowerCase();
+                            if (seen.has(key)) continue;
+                            seen.add(key);
+                            j.items.push(it);
+                        }
+                    } else {
+                        const seen = new Set(j.items.map((x) => `${x.href}|${x.name}|${x.start}`));
+                        for (const it of data.rows) {
+                            const key = `${it.href}|${it.name}|${it.start}`;
+                            if (seen.has(key)) continue;
+                            seen.add(key);
+                            j.items.push(it);
+                        }
+                    }
+                    j.page = page;
+                    if (data.totalPages) j.totalPages = data.totalPages;
+                    j.progress = null;
+                    persistIfDue(page);
+                    vxJobNotify(type);
+                }
+            });
+        } catch (_) {
+            console.warn('[Roketatar] fetch/parse hatası:', _);
+        }
+        const stopped = j.stop;
+        j.active = false;
+        j.stop = false;
+        j.progress = null;
+        j.done = !stopped;
+        vxJobClearStorage(type);
+        vxJobNotify(type);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
