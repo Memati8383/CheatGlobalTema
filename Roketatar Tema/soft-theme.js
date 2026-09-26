@@ -3501,6 +3501,19 @@
         j.stop = true;
     }
 
+    function vxJobReset(type) {
+        const j = vxJobs[type];
+        if (!j || j.active) return false;
+        j.items = [];
+        j.page = 0;
+        j.totalPages = 1;
+        j.done = false;
+        j.progress = null;
+        j.stop = false;
+        vxJobClearStorage(type);
+        return true;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
