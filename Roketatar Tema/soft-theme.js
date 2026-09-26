@@ -3582,6 +3582,33 @@
         vxJobNotify(type);
     }
 
+    async function vxResumePersistedJobs() {
+        for (const type of ['profiles', 'banned']) {
+            const j = vxJobs[type];
+            if (j.active) continue;
+            let saved = null;
+            try {
+                const raw = localStorage.getItem(VX_JOB_KEYS[type]);
+                if (raw) saved = JSON.parse(raw);
+            } catch (_) {
+                console.warn('[Roketatar] fetch/parse hatası:', _);
+            }
+            if (!saved || !saved.active || !Array.isArray(saved.items)) {
+                vxJobClearStorage(type);
+                continue;
+            }
+            j.page = Number(saved.page) || 0;
+            j.totalPages = Math.max(1, Number(saved.totalPages) || 1);
+            j.items = vxJobHydrateItems(saved.items);
+            j.progress = saved.progress || null;
+            j.done = false;
+            vxJobRun(type);
+        }
+    }
+
+    // ---------- Son Profiller (çevrimiçi üyeler, sayfalı, detaylı) ----------
+    const vxProfiles = { page: 0, totalPages: 1, items: [], loading: false, loaded: false };
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
