@@ -3609,6 +3609,59 @@
     // ---------- Son Profiller (çevrimiçi üyeler, sayfalı, detaylı) ----------
     const vxProfiles = { page: 0, totalPages: 1, items: [], loading: false, loaded: false };
 
+    async function vxFetchOnlineMembers(pageNo, force = false, noCache = false) {
+        const url = pageNo <= 1 ? '/online/?type=member' : '/online/?type=member&page=' + pageNo;
+        const doc = await vxFetchHtml(url, force, noCache ? { cache: false } : undefined);
+        const rows = [...doc.querySelectorAll('.p-body-main .block-row')];
+        const items = rows
+            .map((row) => {
+                const ua = row.querySelector('.username');
+                if (!ua) return null;
+                const name = vxUsernameText(ua);
+                const href = ua.getAttribute('href') || '';
+                if (!name) return null;
+                const role = vxUsernameRole(ua);
+                const titleText = vxClean(row.querySelector('.userTitle')?.textContent || '');
+                const minorLis = [...row.querySelectorAll('.contentRow-minor li')];
+                let activityText = '';
+                let activityHref = '';
+                for (const li of minorLis) {
+                    if (li.querySelector('time')) continue;
+                    const t = vxClean(li.textContent);
+                    if (!t) continue;
+                    activityText = t;
+                    const a = li.querySelector('a');
+                    if (a) activityHref = a.getAttribute('href') || '';
+                    break;
+                }
+                const timeEl = row.querySelector('time');
+                return {
+                    name,
+                    href,
+                    role,
+                    titleText,
+                    activityText,
+                    activityHref,
+                    avatarHtml: vxAvatarHtml(row, name),
+                    timeText: timeEl ? vxClean(timeEl.textContent) : '',
+                    timeTitle: timeEl?.getAttribute('title') || ''
+                };
+            })
+            .filter(Boolean);
+
+        let totalPages = 1;
+        for (const a of doc.querySelectorAll('.pageNav a[href*="page="]')) {
+            const m = (a.getAttribute('href') || '').match(/page=(\d+)/);
+            if (m) totalPages = Math.max(totalPages, Number(m[1]));
+        }
+        if (totalPages === 1) {
+            const last = doc.querySelector('.pageNav-page--last, .pageNav .pageNav-page:last-child');
+            const m = vxClean(last?.textContent).match(/^\d+$/);
+            if (m) totalPages = Math.max(totalPages, Number(m[0]));
+        }
+        return { items, totalPages };
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
