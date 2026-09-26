@@ -3495,6 +3495,12 @@
         return () => j.listeners.delete(cb);
     }
 
+    function vxJobCancel(type) {
+        const j = vxJobs[type];
+        if (!j || !j.active) return;
+        j.stop = true;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
