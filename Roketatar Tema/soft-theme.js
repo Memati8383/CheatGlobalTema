@@ -3662,6 +3662,54 @@
         return { items, totalPages };
     }
 
+    function vxRenderProfiles(body) {
+        if (!body) return;
+        const items = vxProfiles.items;
+        const rowsHtml = items
+            .map(
+                (it) => `
+            <div class="vx-detail-row vx-profile-row">
+                <a class="vx-avatar" href="${vxEsc(it.href)}">${it.avatarHtml}</a>
+                <div class="vx-row-main">
+                    <div class="vx-row-top">
+                        <a class="vx-row-name" href="${vxEsc(it.href)}">${vxEsc(it.name)}</a>
+                        ${it.role ? `<span class="vx-role ${it.role.cls}">${vxEsc(it.role.label)}</span>` : ''}
+                    </div>
+                    ${it.titleText && it.titleText !== it.name ? `<div class="vx-row-title">${vxEsc(it.titleText)}</div>` : ''}
+                    ${it.activityText ? `<div class="vx-row-activity">${it.activityHref ? `<a href="${vxEsc(it.activityHref)}">${vxEsc(it.activityText)}</a>` : vxEsc(it.activityText)}</div>` : ''}
+                    ${it.timeText ? `<div class="vx-row-meta"${it.timeTitle ? ` title="${vxEsc(it.timeTitle)}"` : ''}>${vxEsc(it.timeText)}</div>` : ''}
+                </div>
+            </div>`
+            )
+            .join('');
+        const hasMore = vxProfiles.page < vxProfiles.totalPages;
+        let controls = '';
+        if (vxProfiles.loadingAll) {
+            const info = vxProfiles.allProgress || {};
+            const wait = info.waitingMs ? ` · ${Math.ceil(info.waitingMs / 1000)} sn bekleniyor…` : '';
+            controls =
+                `<div class="vx-more-btn vx-all-status" data-vx-all-status>Tümü yükleniyor… (${info.page || vxProfiles.page}/${info.totalPages || vxProfiles.totalPages})${wait}</div>` +
+                `<button type="button" class="vx-more-btn" data-vx-cancel="profiles">Durdur</button>`;
+        } else if (hasMore) {
+            controls =
+                `<button type="button" class="vx-more-btn" data-vx-more="profiles"${vxProfiles.loading ? ' disabled' : ''}>${vxProfiles.loading ? 'Yükleniyor…' : `Daha fazla yükle (${vxProfiles.page + 1}/${vxProfiles.totalPages})`}</button>` +
+                `<button type="button" class="vx-more-btn vx-more-all" data-vx-all="profiles">Tümünü Yükle (${vxProfiles.totalPages - vxProfiles.page} sayfa)</button>`;
+        }
+        body.innerHTML =
+            (items.length
+                ? vxDetailSummary(`<span><b>${items.length}</b> çevrimiçi profil gösteriliyor</span><span>Sayfa ${vxProfiles.page}/${vxProfiles.totalPages}</span>`) +
+                  `<div class="vx-detail-list">${rowsHtml}</div>` +
+                  controls
+                : `<div class="vx-detail-empty">Şu anda çevrimiçi üye görünmüyor.</div>`) + vxDetailFooter(`${items.length} kayıt`, '/online/?type=member', 'Tüm çevrimiçi üyeler');
+        body.querySelector('[data-vx-more="profiles"]')?.addEventListener('click', () => vxLoadProfiles(false));
+        body.querySelector('[data-vx-all="profiles"]')?.addEventListener('click', () => vxLoadAllProfiles(body));
+        body.querySelector('[data-vx-cancel="profiles"]')?.addEventListener('click', () => {
+            vxJobCancel('profiles');
+            const st = body.querySelector('[data-vx-all-status]');
+            if (st) st.textContent = 'Durduruluyor…';
+        });
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
