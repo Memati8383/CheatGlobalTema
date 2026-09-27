@@ -3710,6 +3710,36 @@
         });
     }
 
+    function vxProfilesEnsureJobSub() {
+        if (vxProfiles._jobSub) return;
+        vxProfiles._jobSub = vxJobSubscribe('profiles', (j) => {
+            const b = document.querySelector('[data-vx-widget="vx-profiles"] .vx-detail-body');
+            if (j.active) {
+                const wasLoading = vxProfiles.loadingAll;
+                vxProfiles.loadingAll = true;
+                vxProfiles.allProgress = j.progress || null;
+                vxProfiles.items = j.items;
+                vxProfiles.page = j.page || vxProfiles.page;
+                vxProfiles.totalPages = j.totalPages || vxProfiles.totalPages;
+                if (!b) return;
+                const st = b.querySelector('[data-vx-all-status]');
+                if (!wasLoading || !st) vxRenderProfiles(b);
+                else {
+                    const info = j.progress || { page: j.page, totalPages: j.totalPages };
+                    const wait = info.waitingMs ? ` · ${Math.ceil(info.waitingMs / 1000)} sn bekleniyor…` : '';
+                    st.textContent = `Tümü yükleniyor… (${info.page || j.page}/${info.totalPages || j.totalPages})${wait}`;
+                }
+                return;
+            }
+            vxProfiles.items = j.items;
+            vxProfiles.page = j.page || 0;
+            vxProfiles.totalPages = j.totalPages || 1;
+            vxProfiles.loadingAll = false;
+            vxProfiles.allProgress = null;
+            if (b) vxRenderProfiles(b);
+        });
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
