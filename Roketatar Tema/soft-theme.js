@@ -3866,6 +3866,24 @@
         }
     }
 
+    async function vxFetchStaffActivities(online) {
+        const map = new Map();
+        const list = (online || []).filter((x) => x && x.href);
+        const CONC = 3;
+        for (let i = 0; i < list.length; i += CONC) {
+            const chunk = list.slice(i, i + CONC);
+            const acts = await Promise.all(chunk.map((info) => vxGetStaffActivity(info.href)));
+            chunk.forEach((info, j) => {
+                const act = acts[j];
+                if (!act) return;
+                map.set(String(info.href || '').toLowerCase(), act);
+                map.set(String(info.name || '').toLowerCase(), act);
+            });
+            if (i + CONC < list.length) await vxSleep(120);
+        }
+        return map;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
