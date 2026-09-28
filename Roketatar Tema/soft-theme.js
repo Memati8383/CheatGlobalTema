@@ -3763,6 +3763,50 @@
         vxJobRun('profiles');
     }
 
+    async function vxLoadProfiles(force = false, reset = false) {
+        const body = document.querySelector('[data-vx-widget="vx-profiles"] .vx-detail-body');
+        if (!body) return;
+        vxProfilesEnsureJobSub();
+        const job = vxJobs.profiles;
+        if (reset) {
+            if (job.active) {
+                vxProfilesJobAdopt(body);
+                return;
+            }
+            vxJobReset('profiles');
+        } else if (job.active || job.done) {
+            vxProfilesJobAdopt(body);
+            return;
+        }
+        if (vxProfiles.loading || job.active) return;
+        vxProfiles.loading = true;
+        if (!vxProfiles.items.length) body.innerHTML = `<div class="vx-detail-loading"><span class="vx-spinner"></span>Profiller yükleniyor…</div>`;
+        else vxRenderProfiles(body);
+        try {
+            const page = vxProfiles.page + 1;
+            const data = await vxFetchOnlineMembers(page, force);
+            vxProfiles.totalPages = data.totalPages;
+            vxProfiles.page = page;
+            const seen = new Set(vxProfiles.items.map((x) => (x.href || x.name).toLowerCase()));
+            for (const it of data.items) {
+                const key = (it.href || it.name).toLowerCase();
+                if (seen.has(key)) continue;
+                seen.add(key);
+                vxProfiles.items.push(it);
+            }
+            vxProfiles.loaded = true;
+        } catch (err) {
+            vxProfiles.loading = false;
+            vxRenderDetailError(body, 'Profiller yüklenemedi.', () => vxLoadProfiles(true, true));
+            return;
+        }
+        vxProfiles.loading = false;
+        vxRenderProfiles(body);
+    }
+
+    // ---------- Yetkililer (tam kadro + canlı çevrimiçi durumu) ----------
+    const vxStaffActivityCache = new Map();
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
