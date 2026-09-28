@@ -3846,6 +3846,26 @@
         return null;
     }
 
+    async function vxGetStaffActivity(href) {
+        if (!href) return null;
+        const key = String(href).toLowerCase();
+        const hit = vxStaffActivityCache.get(key);
+        if (hit && Date.now() - hit.t < 60000) return hit.data;
+        try {
+            const doc = await vxFetchHtml(href, false);
+            const data = vxParseProfileActivity(doc);
+            vxStaffActivityCache.set(key, { t: Date.now(), data });
+            while (vxStaffActivityCache.size > 40) {
+                const oldest = vxStaffActivityCache.keys().next().value;
+                if (oldest === undefined) break;
+                vxStaffActivityCache.delete(oldest);
+            }
+            return data;
+        } catch (_) {
+            return null;
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
