@@ -3807,6 +3807,45 @@
     // ---------- Yetkililer (tam kadro + canlı çevrimiçi durumu) ----------
     const vxStaffActivityCache = new Map();
 
+    function vxParseProfileActivity(doc) {
+        if (!doc) return null;
+        const dts = [...doc.querySelectorAll('dt')].filter((dt) => /son görülme/i.test(vxClean(dt.textContent)));
+        for (const dt of dts) {
+            const dd = dt.nextElementSibling;
+            if (!dd) continue;
+            const timeEl = dd.querySelector('time');
+            const lastSeen = timeEl ? vxClean(timeEl.textContent) : '';
+            const lastSeenTitle = timeEl?.getAttribute('title') || '';
+            const topicLink = dd.querySelector('a[href*="/konu/"]');
+            if (topicLink) {
+                const title = vxClean(topicLink.textContent);
+                const href = topicLink.getAttribute('href') || '';
+                if (title)
+                    return {
+                        activityLabel: 'Görüntülenen konu',
+                        activityText: title,
+                        activityHref: href,
+                        lastSeen,
+                        lastSeenTitle
+                    };
+            }
+            const clone = dd.cloneNode(true);
+            clone.querySelectorAll('time').forEach((n) => n.remove());
+            const rest = vxClean(clone.textContent)
+                .replace(/^[·\s]+/, '')
+                .replace(/\s*·\s*$/, '');
+            if (rest || lastSeen)
+                return {
+                    activityLabel: rest || '',
+                    activityText: '',
+                    activityHref: '',
+                    lastSeen,
+                    lastSeenTitle
+                };
+        }
+        return null;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
