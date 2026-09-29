@@ -3884,6 +3884,24 @@
         return map;
     }
 
+    async function vxEnrichStaffActivities(items, online) {
+        if (!items || !items.length) return false;
+        const acts = await vxFetchStaffActivities(online);
+        if (!acts || !acts.size) return false;
+        let changed = false;
+        for (const it of items) {
+            const act = acts.get(String(it.href || '').toLowerCase()) || acts.get(String(it.name || '').toLowerCase());
+            if (!act) continue;
+            it.activityLabel = act.activityLabel;
+            it.activityText = act.activityText;
+            it.activityHref = act.activityHref;
+            it.lastSeen = act.lastSeen;
+            it.lastSeenTitle = act.lastSeenTitle;
+            changed = true;
+        }
+        return changed;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
