@@ -3902,6 +3902,17 @@
         return changed;
     }
 
+    function vxStaffActivityHtml(it) {
+        if (!it || (!it.activityText && !it.activityLabel && !it.lastSeen)) return '';
+        if (it.activityHref) {
+            return `<div class="vx-staff-activity"><span class="vx-activity-label">${vxEsc(it.activityLabel || 'Görüntülenen konu')}:</span> <a href="${vxEsc(it.activityHref)}">${vxEsc(it.activityText)}</a>${it.lastSeen ? ` <span class="vx-activity-seen" title="${vxEsc(it.lastSeenTitle || it.lastSeen)}">· ${vxEsc(it.lastSeen)}</span>` : ''}</div>`;
+        }
+        if (it.activityLabel) {
+            return `<div class="vx-staff-activity"><span class="vx-activity-label">${vxEsc(it.activityLabel)}</span>${it.lastSeen ? ` <span class="vx-activity-seen" title="${vxEsc(it.lastSeenTitle || it.lastSeen)}">· ${vxEsc(it.lastSeen)}</span>` : ''}</div>`;
+        }
+        return `<div class="vx-staff-activity"><span class="vx-activity-label">Son görülme:</span> <span class="vx-activity-seen" title="${vxEsc(it.lastSeenTitle || it.lastSeen)}">${vxEsc(it.lastSeen)}</span></div>`;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
