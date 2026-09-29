@@ -3970,6 +3970,28 @@
             vxDetailFooter(`${items.length} yetkili`, '/members/?key=staff_members', 'Yönetim kadrosu');
     }
 
+    function vxUpdateStaffOnline(onlineList) {
+        if (!vxStaffData) return;
+        const set = new Set((onlineList || []).map((x) => x.name.toLowerCase()));
+        let changed = false;
+        for (const it of vxStaffData) {
+            const next = set.has(it.name.toLowerCase());
+            if (it.online !== next) {
+                it.online = next;
+                changed = true;
+            }
+        }
+        if (changed) {
+            const body = document.querySelector('[data-vx-widget="vx-staff"] .vx-detail-body');
+            if (body) vxRenderStaff(body, vxStaffData);
+            vxEnrichStaffActivities(vxStaffData, onlineList).then((actChanged) => {
+                if (!actChanged) return;
+                const b = document.querySelector('[data-vx-widget="vx-staff"] .vx-detail-body');
+                if (b) vxRenderStaff(b, vxStaffData);
+            });
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
