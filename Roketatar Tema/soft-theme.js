@@ -3955,6 +3955,21 @@
         return out;
     }
 
+    function vxRenderStaff(body, items) {
+        if (!body || !items) return;
+        const onlineCount = items.filter((x) => x.online).length;
+        const sorted = [...items].sort((a, b) => {
+            if (a.online !== b.online) return a.online ? -1 : 1;
+            if (a.role.label !== b.role.label) return a.role.label === 'Admin' ? -1 : 1;
+            return a.name.localeCompare(b.name, 'tr');
+        });
+        const rowsHtml = sorted.map((it) => vxStaffFeedRow(it)).join('');
+        body.innerHTML =
+            vxDetailSummary(`<span><b>${items.length}</b> yetkili</span><span><b>${onlineCount}</b> çevrimiçi</span>`) +
+            `<div class="vx-detail-list vx-act-feed">${rowsHtml}</div>` +
+            vxDetailFooter(`${items.length} yetkili`, '/members/?key=staff_members', 'Yönetim kadrosu');
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
