@@ -3913,6 +3913,48 @@
         return `<div class="vx-staff-activity"><span class="vx-activity-label">Son görülme:</span> <span class="vx-activity-seen" title="${vxEsc(it.lastSeenTitle || it.lastSeen)}">${vxEsc(it.lastSeen)}</span></div>`;
     }
 
+    function vxParseStaffRows(doc) {
+        const rowsEls = [...doc.querySelectorAll('.p-body-main .block .block-row, .p-body-main .block-row')].filter((r) =>
+            r.querySelector('.username span.username--staff, .username span.username--moderator, .username span.username--admin, .username span[class*="username--staff"]')
+        );
+        const seen = new Set();
+        const out = [];
+        for (const row of rowsEls) {
+            const ua = row.querySelector('.username');
+            if (!ua) continue;
+            const name = vxUsernameText(ua);
+            const href = ua.getAttribute('href') || '';
+            const key = (href || name).toLowerCase();
+            if (!name || seen.has(key)) continue;
+            seen.add(key);
+            const role = vxUsernameRole(ua) || { label: 'Yetkili', cls: 'vx-role-staff' };
+            const rank = vxStaffRank(ua);
+            const badgeTitle = vxClean(ua.querySelector('svg title, i title')?.textContent || '');
+            const titleText = badgeTitle ? vxClean(badgeTitle.replace(new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*'), '')) : '';
+            const minor = vxClean(row.querySelector('.contentRow-minor')?.textContent || '');
+            const metric = (label) => {
+                const m = minor.match(new RegExp(label + '\\s*([\\d.,]+\\s*[KkMm]?)'));
+                return m ? m[1].replace(/\s+/g, '').trim() : '';
+            };
+            const locMatch = minor.match(/Konum\s+(.+?)(?=\s+(?:Mesajlar|Çözümler|Beğeniler|Puanlar)|$)/i);
+            out.push({
+                name,
+                href,
+                role,
+                rank,
+                titleText,
+                messages: metric('Mesajlar'),
+                solutions: metric('Çözümler'),
+                likes: metric('Beğeniler'),
+                points: metric('Puanlar'),
+                loc: locMatch ? vxClean(locMatch[1]) : '',
+                avatarHtml: vxAvatarHtml(row, name),
+                online: false
+            });
+        }
+        return out;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
