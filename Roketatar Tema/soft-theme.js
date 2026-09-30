@@ -4024,6 +4024,40 @@
     // ---------- Yasaklılar (detaylı, sayfalı) ----------
     const vxBanned = { page: 0, totalPages: 1, rows: [], shown: 0, loading: false };
 
+    async function vxFetchBannedPage(pageNo, force = false, noCache = false) {
+        const url = pageNo <= 1 ? '/banned-users-list/' : '/banned-users-list/?page=' + pageNo;
+        const doc = await vxFetchHtml(url, force, noCache ? { cache: false } : undefined);
+        const rows = [...doc.querySelectorAll('.p-body-main tr.dataList-row')]
+            .filter((tr) => !tr.classList.contains('dataList-row--header'))
+            .map((tr) => {
+                const tds = [...tr.querySelectorAll('td')];
+                if (tds.length < 5) return null;
+                const ua = tds[0].querySelector('.username');
+                const name = ua ? vxUsernameText(ua) : vxClean(tds[0].textContent);
+                const href = ua?.getAttribute('href') || tds[0].querySelector('a[href*="/members/"]')?.getAttribute('href') || '';
+                const bannerEl = tds[3].querySelector('.username') || tds[3].querySelector('a');
+                const banner = bannerEl ? vxUsernameText(bannerEl) : vxClean(tds[3].textContent);
+                const bannerHref = bannerEl?.getAttribute('href') || '';
+                return {
+                    name,
+                    href,
+                    avatarHtml: vxAvatarHtml(tr, name),
+                    start: vxClean(tds[1].textContent),
+                    end: vxClean(tds[2].textContent),
+                    banner,
+                    bannerHref,
+                    reason: vxClean(tds[4].textContent)
+                };
+            })
+            .filter(Boolean);
+        let totalPages = 1;
+        for (const a of doc.querySelectorAll('.pageNav a[href*="page="]')) {
+            const m = (a.getAttribute('href') || '').match(/page=(\d+)/);
+            if (m) totalPages = Math.max(totalPages, Number(m[1]));
+        }
+        return { rows, totalPages };
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
