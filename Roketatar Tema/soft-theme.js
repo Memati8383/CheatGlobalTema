@@ -4086,6 +4086,34 @@
         </article>`;
     }
 
+    function vxRenderBanned(body) {
+        if (!body) return;
+        const rows = vxBanned.rows;
+        const rowsHtml = rows.map((it) => vxBannedRowHtml(it)).join('');
+        const canPage = vxBanned.page < vxBanned.totalPages;
+        let controls = '';
+        if (vxBanned.loadingAll) {
+            const info = vxBanned.allProgress || {};
+            const wait = info.waitingMs ? ` · ${Math.ceil(info.waitingMs / 1000)} sn bekleniyor…` : '';
+            controls =
+                `<div class="vx-more-btn vx-all-status" data-vx-all-status>Tüm sayfalar yükleniyor… (${info.page || vxBanned.page}/${info.totalPages || vxBanned.totalPages})${wait}</div>` +
+                `<button type="button" class="vx-more-btn" data-vx-cancel="banned">Durdur</button>`;
+        } else if (canPage) {
+            controls = `<button type="button" class="vx-more-btn vx-more-all" data-vx-all="banned">Tüm sayfaları yükle (${vxBanned.totalPages - vxBanned.page} sayfa kaldı)</button>`;
+        }
+        body.innerHTML =
+            vxDetailSummary(`<span><b>${rows.length}</b> yasak gösteriliyor</span><span>Sayfa ${vxBanned.page}/${vxBanned.totalPages}</span>`) +
+            (rows.length ? `<div class="vx-detail-list vx-ban-list">${rowsHtml}</div>` : `<div class="vx-detail-empty">Yasaklı kayıt bulunamadı.</div>`) +
+            controls +
+            vxDetailFooter(`${rows.length} kayıt`, '/banned-users-list/', 'Tüm yasaklılar');
+        body.querySelector('[data-vx-all="banned"]')?.addEventListener('click', () => vxLoadAllBanned(body));
+        body.querySelector('[data-vx-cancel="banned"]')?.addEventListener('click', () => {
+            vxJobCancel('banned');
+            const st = body.querySelector('[data-vx-all-status]');
+            if (st) st.textContent = 'Durduruluyor…';
+        });
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
