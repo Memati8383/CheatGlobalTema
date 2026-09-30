@@ -3992,6 +3992,38 @@
         }
     }
 
+    async function vxLoadStaff(force = false) {
+        const body = document.querySelector('[data-vx-widget="vx-staff"] .vx-detail-body');
+        if (!body) return;
+        body.innerHTML = `<div class="vx-detail-loading"><span class="vx-spinner"></span>Yetkililer yükleniyor…</div>`;
+        try {
+            const staffDoc = await vxFetchHtml('/members/?key=staff_members', force);
+            await vxSleep(140);
+            const homeDoc = await vxFetchHtml('/', force);
+            const items = vxParseStaffRows(staffDoc);
+            if (!items.length) throw new Error('Kadro bulunamadı');
+            const online = vxParseOnlineStaff(homeDoc);
+            const onlineSet = new Set(online ? online.map((x) => x.name.toLowerCase()) : []);
+            for (const it of items) it.online = onlineSet.has(it.name.toLowerCase());
+            vxSetPanelBadge('staff', String(items.length), `${items.length} yetkili`);
+            const forumPairs = vxParseForumStatsDoc(homeDoc);
+            const bannedStat = forumPairs.find((x) => /yasak/i.test(x.label));
+            if (bannedStat) vxSetPanelBadge('banned', bannedStat.value, `${bannedStat.value} yasaklı`);
+            vxStaffData = items;
+            vxRenderStaff(body, items);
+            vxEnrichStaffActivities(items, online).then((changed) => {
+                if (!changed) return;
+                const b = document.querySelector('[data-vx-widget="vx-staff"] .vx-detail-body');
+                if (b) vxRenderStaff(b, items);
+            });
+        } catch (err) {
+            vxRenderDetailError(body, 'Yetkililer yüklenemedi.', () => vxLoadStaff(true));
+        }
+    }
+
+    // ---------- Yasaklılar (detaylı, sayfalı) ----------
+    const vxBanned = { page: 0, totalPages: 1, rows: [], shown: 0, loading: false };
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
