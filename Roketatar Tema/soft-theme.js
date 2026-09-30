@@ -4058,6 +4058,34 @@
         return { rows, totalPages };
     }
 
+    function vxBannedRowHtml(it) {
+        const href = vxEsc(it.href || '#');
+        const avatar = it.avatarHtml || `<span class="vx-avatar-fallback">${vxEsc((it.name || '?').trim().charAt(0).toUpperCase())}</span>`;
+        const permanent = /süresiz|kalıcı|permanent|never/i.test(String(it.end || ''));
+        const reason = it.reason ? `<div class="vx-ban-reason">${vxEsc(it.reason)}</div>` : '';
+        const actor = it.banner
+            ? `<div class="vx-ban-actor"><span class="vx-ban-actor-k">Yasaklayan</span>${
+                  it.bannerHref ? `<a href="${vxEsc(it.bannerHref)}">${vxEsc(it.banner)}</a>` : `<b>${vxEsc(it.banner)}</b>`
+              }</div>`
+            : '';
+        return `<article class="vx-ban-card${permanent ? ' is-permanent' : ''}">
+            <div class="vx-ban-head">
+                <a class="vx-ban-avatar" href="${href}" tabindex="-1" aria-hidden="true">${avatar}</a>
+                <div class="vx-ban-id">
+                    <a class="vx-ban-name" href="${href}">${vxEsc(it.name)}</a>
+                    <span class="vx-ban-flag"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>YASAKLI</span>
+                </div>
+            </div>
+            <div class="vx-ban-track">
+                <div class="vx-ban-stop"><i></i><small>Başlangıç</small><b>${vxEsc(it.start || '-')}</b></div>
+                <span class="vx-ban-rail"></span>
+                <div class="vx-ban-stop vx-ban-stop--end"><i></i><small>Bitiş</small><b>${vxEsc(it.end || '-')}</b></div>
+            </div>
+            ${reason}
+            ${actor}
+        </article>`;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
