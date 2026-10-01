@@ -4202,6 +4202,46 @@
     }
 
     // ---------- Ticaretler (detaylı geri bildirim akışı) ----------
+    async function vxFetchTrades(force = false) {
+        const doc = await vxFetchHtml('/feedback/', force);
+        const blocks = [...doc.querySelectorAll('.block')];
+        const block =
+            blocks.find((b) => /En Son Yapılan Ticaretler/i.test(vxClean(b.querySelector('.block-minorHeader, .block-header, .block-tabHeader')?.textContent || ''))) ||
+            blocks.find((b) => /Kime:/.test(vxClean(b.textContent)));
+        if (!block) throw new Error('Ticaret bloğu bulunamadı');
+        const rows = [...block.querySelectorAll('.block-row')]
+            .map((row) => {
+                const titleA = row.querySelector('.contentRow-title a[href*="/feedback/feedback/"]') || row.querySelector('.contentRow-title a');
+                if (!titleA) return null;
+                const comment = vxClean(titleA.textContent);
+                const feedbackHref = titleA.getAttribute('href') || '';
+                const html = titleA.innerHTML || '';
+                const positive = !/thumbs-down|fa-thumbs-down/i.test(html);
+                const threadA = row.querySelector('.contentRow-title a[target="_blank"]') || [...row.querySelectorAll('.contentRow-title a')].find((a) => a !== titleA);
+                const snippet = row.querySelector('.contentRow-snippet');
+                const links = snippet ? [...snippet.querySelectorAll('a')].map((a) => ({ text: vxClean(a.textContent), href: a.getAttribute('href') || '' })) : [];
+                const snippetText = snippet ? vxClean(snippet.textContent) : '';
+                const m = snippetText.match(/Kime:\s*(.*?)\s*-\s*Gönderen:\s*(.*)$/i);
+                const buyer = m ? m[1].trim().replace(/\s+/g, ' ') : links[0]?.text || '';
+                const seller = m ? m[2].trim().replace(/\s+/g, ' ') : links[1]?.text || '';
+                const timeEl = row.querySelector('time');
+                return {
+                    comment,
+                    feedbackHref,
+                    positive,
+                    buyer,
+                    seller,
+                    buyerHref: links[0]?.href || '',
+                    sellerHref: links[1]?.href || '',
+                    threadHref: threadA?.getAttribute('href') || '',
+                    timeText: timeEl ? vxClean(timeEl.textContent) : '',
+                    timeTitle: timeEl?.getAttribute('title') || ''
+                };
+            })
+            .filter(Boolean);
+        return rows;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
