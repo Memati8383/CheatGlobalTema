@@ -4155,6 +4155,39 @@
         vxRenderBanned(body);
     }
 
+    async function vxLoadBanned(force = false, reset = false) {
+        const body = document.querySelector('[data-vx-widget="vx-banned"] .vx-detail-body');
+        if (!body) return;
+        vxBannedEnsureJobSub();
+        const job = vxJobs.banned;
+        if (reset) {
+            if (job.active) {
+                vxBannedJobAdopt(body);
+                return;
+            }
+            vxJobReset('banned');
+        } else if (job.active || job.done) {
+            vxBannedJobAdopt(body);
+            return;
+        }
+        if (vxBanned.loading || job.active) return;
+        vxBanned.loading = true;
+        vxBanned.loadingAll = false;
+        body.innerHTML = `<div class="vx-detail-loading"><span class="vx-spinner"></span>Yasaklılar yükleniyor…</div>`;
+        try {
+            const data = await vxFetchBannedPage(1, force);
+            vxBanned.page = 1;
+            vxBanned.totalPages = data.totalPages;
+            vxBanned.rows = data.rows;
+        } catch (err) {
+            vxBanned.loading = false;
+            vxRenderDetailError(body, 'Yasaklılar yüklenemedi.', () => vxLoadBanned(true, true));
+            return;
+        }
+        vxBanned.loading = false;
+        vxRenderBanned(body);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
