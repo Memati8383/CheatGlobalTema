@@ -4188,6 +4188,20 @@
         vxRenderBanned(body);
     }
 
+    async function vxLoadAllBanned(body) {
+        const job = vxJobs.banned;
+        if (!body || job.active) return;
+        if (!job.done && (job.page < vxBanned.page || job.items.length < vxBanned.rows.length)) {
+            job.items = vxBanned.rows.slice();
+            job.page = vxBanned.page;
+            job.totalPages = vxBanned.totalPages;
+        }
+        if (job.page >= job.totalPages) return;
+        vxBannedJobAdopt(body);
+        vxJobRun('banned');
+    }
+
+    // ---------- Ticaretler (detaylı geri bildirim akışı) ----------
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
