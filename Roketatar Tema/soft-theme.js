@@ -4144,6 +4144,17 @@
         });
     }
 
+    function vxBannedJobAdopt(body) {
+        vxBannedEnsureJobSub();
+        const job = vxJobs.banned;
+        vxBanned.rows = job.items;
+        vxBanned.page = job.page || 0;
+        vxBanned.totalPages = job.totalPages || 1;
+        vxBanned.loadingAll = job.active;
+        vxBanned.allProgress = job.progress || null;
+        vxRenderBanned(body);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
