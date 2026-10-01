@@ -4114,6 +4114,36 @@
         });
     }
 
+    function vxBannedEnsureJobSub() {
+        if (vxBanned._jobSub) return;
+        vxBanned._jobSub = vxJobSubscribe('banned', (j) => {
+            const b = document.querySelector('[data-vx-widget="vx-banned"] .vx-detail-body');
+            if (j.active) {
+                const wasLoading = vxBanned.loadingAll;
+                vxBanned.loadingAll = true;
+                vxBanned.allProgress = j.progress || null;
+                vxBanned.rows = j.items;
+                vxBanned.page = j.page || vxBanned.page;
+                vxBanned.totalPages = j.totalPages || vxBanned.totalPages;
+                if (!b) return;
+                const st = b.querySelector('[data-vx-all-status]');
+                if (!wasLoading || !st) vxRenderBanned(b);
+                else {
+                    const info = j.progress || { page: j.page, totalPages: j.totalPages };
+                    const wait = info.waitingMs ? ` · ${Math.ceil(info.waitingMs / 1000)} sn bekleniyor…` : '';
+                    st.textContent = `Tüm sayfalar yükleniyor… (${info.page || j.page}/${info.totalPages || j.totalPages})${wait}`;
+                }
+                return;
+            }
+            vxBanned.rows = j.items;
+            vxBanned.page = j.page || 0;
+            vxBanned.totalPages = j.totalPages || 1;
+            vxBanned.loadingAll = false;
+            vxBanned.allProgress = null;
+            if (b) vxRenderBanned(b);
+        });
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
