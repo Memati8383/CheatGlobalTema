@@ -4289,6 +4289,61 @@
     const vxMostMessages = { items: [], visible: 5 };
     const vxHighReactions = { items: [], visible: 5 };
 
+    function vxParseStructItems(doc) {
+        return [...doc.querySelectorAll('.structItem')]
+            .map((it) => {
+                const titleA = it.querySelector('.structItem-title a[href*="/konu/"], .structItem-title a');
+                if (!titleA) return null;
+                const title = vxClean(titleA.textContent);
+                if (!title) return null;
+                const href = titleA.getAttribute('href') || '';
+                const label = vxClean(it.querySelector('.structItem-title .label')?.textContent || '');
+                const authorA = it.querySelector('.structItem-minor .username');
+                const author = vxUsernameText(authorA);
+                const authorHref = authorA?.getAttribute('href') || '';
+                const authorAvatarImg = it.querySelector('.avatar img');
+                const authorAvatar = authorAvatarImg ? vxAbs(authorAvatarImg.getAttribute('src') || '') : '';
+                const startTimeEl = it.querySelector('.structItem-startDate time');
+                const catA = [...it.querySelectorAll('.structItem-minor .structItem-parts li a')].find((a) => /\/kategori\//.test(a.getAttribute('href') || ''));
+                const category = catA ? vxClean(catA.textContent) : '';
+                const categoryHref = catA?.getAttribute('href') || '';
+                const meta = {};
+                it.querySelectorAll('.structItem-cell--meta dl.pairs').forEach((dl) => {
+                    const dt = vxClean(dl.querySelector('dt')?.textContent);
+                    const dd = vxClean(dl.querySelector('dd')?.textContent);
+                    if (dt && dd) meta[dt] = dd;
+                });
+                const latestCell = it.querySelector('.structItem-cell--latest');
+                const latestA = latestCell?.querySelector('.username');
+                const latestAuthor = vxUsernameText(latestA);
+                const latestHref = latestA?.getAttribute('href') || '';
+                const latestTimeEl = latestCell?.querySelector('time');
+                const viewers = vxClean(it.querySelector('.sv-user-activity--viewer-count')?.textContent || '').replace(/^\(|\)$/g, '');
+                return {
+                    title,
+                    href,
+                    label,
+                    category,
+                    categoryHref,
+                    author,
+                    authorHref,
+                    authorAvatar,
+                    startText: startTimeEl ? vxClean(startTimeEl.textContent) : '',
+                    startTitle: startTimeEl?.getAttribute('title') || '',
+                    startStamp: startTimeEl?.getAttribute('data-timestamp') || startTimeEl?.getAttribute('datetime') || '',
+                    meta,
+                    latestAuthor,
+                    latestHref,
+                    latestText: latestTimeEl ? vxClean(latestTimeEl.textContent) : '',
+                    latestTitle: latestTimeEl?.getAttribute('title') || '',
+                    latestStamp: latestTimeEl?.getAttribute('data-timestamp') || latestTimeEl?.getAttribute('datetime') || '',
+                    viewers,
+                    avatarHtml: vxAvatarHtml(it, author || title)
+                };
+            })
+            .filter(Boolean);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
