@@ -4344,6 +4344,39 @@
             .filter(Boolean);
     }
 
+    function vxRenderStructList(widget, state, cfg) {
+        const body = document.querySelector(`[data-vx-widget="${widget}"] .vx-detail-body`);
+        if (!body) return;
+        const rowsHtml = state.items
+            .map((it) => {
+                const metrics = Object.entries(it.meta)
+                    .map(([k, v]) => `<span class="vx-metric"><b>${vxEsc(v)}</b><span>${vxEsc(k)}</span></span>`)
+                    .join('');
+                return `
+            <div class="vx-detail-row vx-struct-row">
+                <a class="vx-avatar" href="${vxEsc(it.authorHref || '#')}">${it.avatarHtml}</a>
+                <div class="vx-row-main">
+                    <div class="vx-row-top">
+                        <a class="vx-row-name vx-struct-title" href="${vxEsc(it.href)}">${vxEsc(it.title)}</a>
+                    </div>
+                    <div class="vx-struct-tags">
+                        ${it.label ? `<span class="vx-role vx-role-label">${vxEsc(it.label)}</span>` : ''}
+                        ${it.category ? `<a class="vx-cat-link" href="${vxEsc(it.categoryHref)}">${vxEsc(it.category)}</a>` : ''}
+                        ${it.viewers ? `<span class="vx-viewer-pill">${vxEsc(it.viewers)}</span>` : ''}
+                    </div>
+                    ${it.author || it.startText ? `<div class="vx-row-meta">${it.author ? `<a href="${vxEsc(it.authorHref || '#')}">${vxEsc(it.author)}</a>` : ''}${it.author && it.startText ? ' · ' : ''}${it.startText ? `<span${it.startTitle ? ` title="${vxEsc(it.startTitle)}"` : ''}>${vxEsc(it.startText)}</span>` : ''}</div>` : ''}
+                    ${metrics ? `<div class="vx-metrics">${metrics}</div>` : ''}
+                    ${it.latestAuthor || it.latestText ? `<div class="vx-row-meta vx-struct-latest">Son: ${it.latestAuthor ? `<a href="${vxEsc(it.latestHref || '#')}">${vxEsc(it.latestAuthor)}</a>` : ''}${it.latestText ? ` · <span${it.latestTitle ? ` title="${vxEsc(it.latestTitle)}"` : ''}>${vxEsc(it.latestText)}</span>` : ''}</div>` : ''}
+                </div>
+            </div>`;
+            })
+            .join('');
+        body.innerHTML =
+            vxDetailSummary(`<span><b>${state.items.length}</b> ${vxEsc(cfg.unit || 'konu')}</span><span>${vxEsc(cfg.subtitle || '')}</span>`) +
+            (state.items.length ? `<div class="vx-detail-list">${rowsHtml}</div>` : `<div class="vx-detail-empty">Kayıt bulunamadı.</div>`) +
+            vxDetailFooter(`${state.items.length} kayıt`, cfg.href, cfg.footer);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
