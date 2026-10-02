@@ -4269,6 +4269,26 @@
             vxDetailFooter(`${rows.length} kayıt`, '/feedback/', 'Ticaret istatistikleri');
     }
 
+    async function vxLoadTrades(force = false) {
+        const body = document.querySelector('[data-vx-widget="vx-trades"] .vx-detail-body');
+        if (!body) return;
+        body.innerHTML = `<div class="vx-detail-loading"><span class="vx-spinner"></span>Ticaretler yükleniyor…</div>`;
+        try {
+            const rows = await vxFetchTrades(force);
+            vxSetPanelBadge('trades', String(rows.length), `${rows.length} ticaret`);
+            vxRenderTrades(body, rows);
+        } catch (err) {
+            vxRenderDetailError(body, 'Ticaretler yüklenemedi.', () => vxLoadTrades(true));
+        }
+    }
+
+    // ---------- Son Mesajlar / Yeni Konular (structItem detay) ----------
+    const vxNewPosts = { items: [], visible: 5 };
+    const vxNewThreads = { items: [], visible: 5 };
+    const vxTopTraders = { items: [], visible: 5 };
+    const vxMostMessages = { items: [], visible: 5 };
+    const vxHighReactions = { items: [], visible: 5 };
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
