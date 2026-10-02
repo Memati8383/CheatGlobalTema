@@ -4242,6 +4242,33 @@
         return rows;
     }
 
+    function vxRenderTrades(body, rows) {
+        if (!body) return;
+        const rowsHtml = rows
+            .map(
+                (it) => `
+            <div class="vx-detail-row vx-trade-row">
+                <div class="vx-trade-head">
+                    <span class="vx-trade-rating ${it.positive ? 'is-pos' : 'is-neg'}">${it.positive ? '👍' : '👎'}</span>
+                    <a class="vx-trade-comment" href="${vxEsc(it.feedbackHref)}">${vxEsc(it.comment)}</a>
+                </div>
+                <div class="vx-trade-people">
+                    ${it.buyer ? `<span class="vx-trade-party"><em>Kime:</em> ${it.buyerHref ? `<a href="${vxEsc(it.buyerHref)}">${vxEsc(it.buyer)}</a>` : vxEsc(it.buyer)}</span>` : ''}
+                    ${it.seller ? `<span class="vx-trade-party"><em>Gönderen:</em> ${it.sellerHref ? `<a href="${vxEsc(it.sellerHref)}">${vxEsc(it.seller)}</a>` : vxEsc(it.seller)}</span>` : ''}
+                </div>
+                <div class="vx-trade-meta">
+                    ${it.timeText ? `<span class="vx-trade-time"${it.timeTitle ? ` title="${vxEsc(it.timeTitle)}"` : ''}>${vxEsc(it.timeText)}</span>` : ''}
+                    ${it.threadHref ? `<a class="vx-trade-thread" href="${vxEsc(it.threadHref)}" target="_blank" rel="noopener">Ticaret konusu →</a>` : ''}
+                </div>
+            </div>`
+            )
+            .join('');
+        body.innerHTML =
+            vxDetailSummary(`<span><b>${rows.length}</b> ticaret</span><span>Tüm kayıtlar</span>`) +
+            (rows.length ? `<div class="vx-detail-list">${rowsHtml}</div>` : `<div class="vx-detail-empty">Son ticaret bulunamadı.</div>`) +
+            vxDetailFooter(`${rows.length} kayıt`, '/feedback/', 'Ticaret istatistikleri');
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
