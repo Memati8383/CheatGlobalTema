@@ -4433,6 +4433,37 @@
         return out;
     }
 
+    function vxRenderLeaderboard(widget, state, cfg) {
+        const body = document.querySelector(`[data-vx-widget="${widget}"] .vx-detail-body`);
+        if (!body) return;
+        const rowsHtml = state.items
+            .map((it, idx) => {
+                const rank = idx + 1;
+                const metrics = Object.entries(it.stats)
+                    .map(([label, val]) => `<span class="vx-metric"><b>${vxEsc(val)}</b><span>${vxEsc(label.toLowerCase())}</span></span>`)
+                    .join('');
+                return `
+            <div class="vx-detail-row vx-leader-row">
+                <span class="vx-rank${rank <= 3 ? ' vx-rank--top' : ''}">#${rank}</span>
+                <a class="vx-avatar" href="${vxEsc(it.href)}">${it.avatarHtml}</a>
+                <div class="vx-row-main">
+                    <div class="vx-row-top">
+                        <a class="vx-row-name" href="${vxEsc(it.href)}">${vxEsc(it.name)}</a>
+                        ${it.role ? `<span class="vx-role ${it.role.cls}">${vxEsc(it.role.label)}</span>` : ''}
+                        ${it.extra ? `<span class="vx-leader-score">${vxEsc(it.extra)} <small>${vxEsc(cfg.extraLabel)}</small></span>` : ''}
+                    </div>
+                    ${it.title ? `<div class="vx-row-title">${vxEsc(it.title)}</div>` : ''}
+                    ${metrics ? `<div class="vx-metrics">${metrics}</div>` : ''}
+                </div>
+            </div>`;
+            })
+            .join('');
+        body.innerHTML =
+            vxDetailSummary(`<span><b>${state.items.length}</b> üye</span><span>${vxEsc(cfg.subtitle)}</span>`) +
+            (state.items.length ? `<div class="vx-detail-list">${rowsHtml}</div>` : `<div class="vx-detail-empty">Kayıt bulunamadı.</div>`) +
+            vxDetailFooter(`${state.items.length} üye`, cfg.href, cfg.footer);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
