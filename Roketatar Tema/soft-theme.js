@@ -4399,6 +4399,10 @@
         'vx-newthreads': { title: 'Yeni Konular', unit: 'konu', subtitle: 'En son açılan konular', href: '/whats-new/', footer: 'Yeni konular' }
     };
 
+    function vxLoadNewPosts(force = false) {
+        return vxLoadStructBlock('vx-newposts', vxNewPosts, '/whats-new/posts/', force, VX_STRUCT_CONFIGS['vx-newposts']);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
