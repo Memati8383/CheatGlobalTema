@@ -4377,6 +4377,28 @@
             vxDetailFooter(`${state.items.length} kayıt`, cfg.href, cfg.footer);
     }
 
+    async function vxLoadStructBlock(widget, state, url, force, cfg) {
+        const body = document.querySelector(`[data-vx-widget="${widget}"] .vx-detail-body`);
+        if (!body) return;
+        body.innerHTML = `<div class="vx-detail-loading"><span class="vx-spinner"></span>${vxEsc(cfg.title)} yükleniyor…</div>`;
+        try {
+            const doc = await vxFetchHtml(url, force);
+            const items = vxParseStructItems(doc);
+            if (!items.length) throw new Error('Kayıt yok');
+            state.items = items;
+            const tabId = widget === 'vx-newposts' ? 'posts' : 'threads';
+            vxSetPanelBadge(tabId, String(items.length), `${items.length} konu`);
+            vxRenderStructList(widget, state, cfg);
+        } catch (err) {
+            vxRenderDetailError(body, `${cfg.title} yüklenemedi.`, () => vxLoadStructBlock(widget, state, url, true, cfg));
+        }
+    }
+
+    const VX_STRUCT_CONFIGS = {
+        'vx-newposts': { title: 'Son Mesajlar', unit: 'konu', subtitle: 'Son güncellenen konular', href: '/whats-new/posts/', footer: 'Yeni mesajlar' },
+        'vx-newthreads': { title: 'Yeni Konular', unit: 'konu', subtitle: 'En son açılan konular', href: '/whats-new/', footer: 'Yeni konular' }
+    };
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
