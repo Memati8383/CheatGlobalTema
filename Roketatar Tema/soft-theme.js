@@ -4403,6 +4403,11 @@
         return vxLoadStructBlock('vx-newposts', vxNewPosts, '/whats-new/posts/', force, VX_STRUCT_CONFIGS['vx-newposts']);
     }
 
+    function vxLoadNewThreads(force = false) {
+        return vxLoadStructBlock('vx-newthreads', vxNewThreads, '/whats-new/', force, VX_STRUCT_CONFIGS['vx-newthreads']);
+    }
+
+    // ---------- Üye liderlik tabloları ----------
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
