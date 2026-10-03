@@ -4408,6 +4408,31 @@
     }
 
     // ---------- Üye liderlik tabloları ----------
+    function vxParseLeaderboardRows(doc) {
+        const rows = [...doc.querySelectorAll('.p-body-main .block-row')].filter((r) => r.querySelector('.contentRow-main .username'));
+        const seen = new Set();
+        const out = [];
+        for (const row of rows) {
+            const ua = row.querySelector('.username');
+            const name = vxUsernameText(ua);
+            const href = ua?.getAttribute('href') || '';
+            const key = (href || name).toLowerCase();
+            if (!name || seen.has(key)) continue;
+            seen.add(key);
+            const role = vxUsernameRole(ua);
+            const extra = vxClean(row.querySelector('.contentRow-extra')?.textContent || '');
+            const title = vxClean(row.querySelector('.contentRow-lesser')?.textContent || '');
+            const stats = {};
+            row.querySelectorAll('.contentRow-minor dl.pairs').forEach((dl) => {
+                const dt = vxClean(dl.querySelector('dt')?.textContent);
+                const dd = vxClean(dl.querySelector('dd')?.textContent);
+                if (dt && dd) stats[dt] = dd;
+            });
+            out.push({ name, href, role, extra, title, stats, avatarHtml: vxAvatarHtml(row, name) });
+        }
+        return out;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
