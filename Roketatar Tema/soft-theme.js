@@ -4569,6 +4569,29 @@
         }
     }
 
+    function vxSetupDetailLazyLoad() {
+        const blocks = [...document.querySelectorAll('.vx-detail-block[data-vx-widget]')];
+        if (!('IntersectionObserver' in window) || !blocks.length) {
+            vxLoadAllDetails(false);
+            return;
+        }
+        if (vxDetailObserver) vxDetailObserver.disconnect();
+        vxDetailObserver = new IntersectionObserver(
+            (entries) => {
+                for (const entry of entries) {
+                    if (!entry.isIntersecting) continue;
+                    const block = entry.target;
+                    vxDetailObserver.unobserve(block);
+                    if (block.dataset.vxLazyStarted === '1') continue;
+                    block.dataset.vxLazyStarted = '1';
+                    vxLoadDetailWidget(block.getAttribute('data-vx-widget'), false);
+                }
+            },
+            { rootMargin: '260px 0px', threshold: 0.01 }
+        );
+        for (const b of blocks) vxDetailObserver.observe(b);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
