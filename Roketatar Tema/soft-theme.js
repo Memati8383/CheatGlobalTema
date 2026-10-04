@@ -4544,6 +4544,31 @@
     // ---------- Detay bölümlerini kenar çubuğuna monte et ----------
     let vxDetailObserver = null;
 
+    function vxLoadDetailWidget(widget, force = false) {
+        switch (widget) {
+            case 'vx-profiles':
+                return vxLoadProfiles(force, false);
+            case 'vx-staff':
+                return vxLoadStaff(force);
+            case 'vx-banned':
+                return vxLoadBanned(force, false);
+            case 'vx-trades':
+                return vxLoadTrades(force);
+            case 'vx-newposts':
+                return vxLoadNewPosts(force);
+            case 'vx-newthreads':
+                return vxLoadNewThreads(force);
+            case 'vx-toptraders':
+            case 'vx-mostmessages':
+            case 'vx-highreactions':
+                return vxLoadLeaderboard(widget, force);
+            case 'vx-online':
+                return vxLoadOnlineStats(force);
+            default:
+                return Promise.resolve();
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
