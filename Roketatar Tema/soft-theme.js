@@ -4464,6 +4464,51 @@
             vxDetailFooter(`${state.items.length} üye`, cfg.href, cfg.footer);
     }
 
+    async function vxLoadLeaderboard(widget, force = false) {
+        const cfg = VX_LEADER_CONFIGS[widget];
+        const state = VX_LEADER_STATES[widget];
+        const body = document.querySelector(`[data-vx-widget="${widget}"] .vx-detail-body`);
+        if (!cfg || !state || !body) return;
+        body.innerHTML = `<div class="vx-detail-loading"><span class="vx-spinner"></span>${vxEsc(cfg.title)} yükleniyor…</div>`;
+        try {
+            const doc = await vxFetchHtml(cfg.href, force);
+            const items = vxParseLeaderboardRows(doc);
+            if (!items.length) throw new Error('Kayıt yok');
+            state.items = items;
+            vxSetPanelBadge('leaders', String(items.length), `Liderlik: ${items.length} üye`);
+            vxRenderLeaderboard(widget, state, cfg);
+        } catch (err) {
+            vxRenderDetailError(body, `${cfg.title} yüklenemedi.`, () => vxLoadLeaderboard(widget, true));
+        }
+    }
+
+    const VX_LEADER_CONFIGS = {
+        'vx-toptraders': {
+            key: 'top_traders',
+            title: 'En İyi Satıcılar',
+            subtitle: 'Ticaret puanına göre',
+            extraLabel: 'ticaret puanı',
+            href: '/members/?key=top_traders',
+            footer: 'En iyi satıcılar'
+        },
+        'vx-mostmessages': { key: 'most_messages', title: 'En Çok Mesaj', subtitle: 'Mesaj sayısına göre', extraLabel: 'mesaj', href: '/members/?key=most_messages', footer: 'En çok mesaj' },
+        'vx-highreactions': {
+            key: 'highest_reaction_score',
+            title: 'En Yüksek Tepkime',
+            subtitle: 'Tepki puanına göre',
+            extraLabel: 'tepki',
+            href: '/members/?key=highest_reaction_score',
+            footer: 'Tepki liderleri'
+        }
+    };
+
+    const VX_LEADER_STATES = {
+        'vx-toptraders': vxTopTraders,
+        'vx-mostmessages': vxMostMessages,
+        'vx-highreactions': vxHighReactions
+    };
+
+    // ---------- Online istatistik özeti ----------
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
