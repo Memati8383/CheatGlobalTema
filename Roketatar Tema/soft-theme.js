@@ -4509,6 +4509,41 @@
     };
 
     // ---------- Online istatistik özeti ----------
+    async function vxLoadOnlineStats(force = false) {
+        const body = document.querySelector('[data-vx-widget="vx-online"] .vx-detail-body');
+        if (!body) return;
+        body.innerHTML = `<div class="vx-detail-loading"><span class="vx-spinner"></span>Online istatistikler yükleniyor…</div>`;
+        try {
+            const doc = await vxFetchHtml('/online/', force);
+            const block = [...doc.querySelectorAll('.block')].find(
+                (b) =>
+                    b.getAttribute('data-widget-key') === 'online_list_online_statistics' ||
+                    /Online istatistikleri/i.test(vxClean(b.querySelector('.block-minorHeader, .block-header')?.textContent || ''))
+            );
+            if (!block) throw new Error('İstatistik yok');
+            const stats = [...block.querySelectorAll('dl.pairs')]
+                .map((dl) => ({
+                    label: vxClean(dl.querySelector('dt')?.textContent || ''),
+                    value: vxClean(dl.querySelector('dd')?.textContent || '')
+                }))
+                .filter((x) => x.label && x.value);
+            if (!stats.length) throw new Error('İstatistik yok');
+            const usersStat = stats.find((x) => /kullanıcı/i.test(x.label));
+            if (usersStat) vxSetPanelBadge('profiles', usersStat.value, `${usersStat.value} çevrimiçi kullanıcı`);
+            const note = vxClean(block.querySelector('.block-footer')?.textContent || '');
+            body.innerHTML =
+                vxDetailSummary(`<span><b>${stats.length}</b> ölçüm</span><span>Canlı</span>`) +
+                `<div class="vx-stat-grid">${stats.map((s) => `<div class="vx-stat-card"><b>${vxEsc(s.value)}</b><span>${vxEsc(s.label)}</span></div>`).join('')}</div>` +
+                (note ? `<div class="vx-stat-note">${vxEsc(note)}</div>` : '') +
+                vxDetailFooter('Anlık veri', '/online/', 'Şu anki ziyaretçiler');
+        } catch (err) {
+            vxRenderDetailError(body, 'Online istatistikler yüklenemedi.', () => vxLoadOnlineStats(true));
+        }
+    }
+
+    // ---------- Detay bölümlerini kenar çubuğuna monte et ----------
+    let vxDetailObserver = null;
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
