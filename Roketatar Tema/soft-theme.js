@@ -4691,6 +4691,10 @@
     let vxPanelTab = loadPref(VX_PANEL_TAB_KEY, 'overview');
     let vxPanelDocBound = false;
 
+    function vxPanelLoading(pane, text) {
+        pane.innerHTML = `<div class="vx-detail-loading"><span class="vx-spinner"></span>${vxEsc(text)}</div>`;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
