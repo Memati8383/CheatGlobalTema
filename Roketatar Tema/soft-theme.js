@@ -4592,6 +4592,47 @@
         for (const b of blocks) vxDetailObserver.observe(b);
     }
 
+    function vxMountDetailSections() {
+        const sidebar = document.querySelector('.p-body-sidebar');
+        if (!sidebar || sidebar.querySelector('[data-vx-widget="vx-profiles"]')) return;
+        const anchor = [...sidebar.querySelectorAll('.block')].find((b) => {
+            const key = b.getAttribute('data-widget-key') || '';
+            const header = vxClean(b.querySelector('.block-minorHeader, .block-header')?.textContent);
+            return key === 'son_profil_mesaj' || /son profil mesajlar/i.test(header);
+        });
+        if (!anchor) return;
+        const defs = [
+            { id: 'profiles', widget: 'vx_profiles', title: 'Son Profiller', href: '/online/?type=member' },
+            { id: 'staff', widget: 'vx_staff', title: 'Yetkililer', href: '/members/?key=staff_members' },
+            { id: 'banned', widget: 'vx_banned', title: 'Yasaklılar', href: '/banned-users-list/' },
+            { id: 'trades', widget: 'vx_trades', title: 'Ticaretler', href: '/feedback/' },
+            { id: 'newposts', widget: 'vx_newposts', title: 'Son Mesajlar (Detay)', href: '/whats-new/posts/' },
+            { id: 'newthreads', widget: 'vx_newthreads', title: 'Yeni Konular', href: '/whats-new/' },
+            { id: 'toptraders', widget: 'vx_toptraders', title: 'En İyi Satıcılar', href: '/members/?key=top_traders' },
+            { id: 'mostmessages', widget: 'vx_mostmessages', title: 'En Çok Mesaj', href: '/members/?key=most_messages' },
+            { id: 'highreactions', widget: 'vx_highreactions', title: 'En Yüksek Tepkime', href: '/members/?key=highest_reaction_score' },
+            { id: 'online', widget: 'vx_online', title: 'Online İstatistik', href: '/online/' }
+        ];
+        let prev = anchor;
+        for (const def of defs) {
+            const block = document.createElement('div');
+            block.className = 'block vx-detail-block';
+            block.setAttribute('data-vx-widget', 'vx-' + def.id);
+            block.setAttribute('data-widget-key', def.widget);
+            block.innerHTML = `
+                <div class="block-container">
+                    <h3 class="block-minorHeader"><a href="${def.href}">${def.title}</a></h3>
+                    <div class="block-body vx-detail-body">
+                        <div class="vx-detail-loading"><span class="vx-spinner"></span>Yükleniyor…</div>
+                    </div>
+                </div>`;
+            prev.insertAdjacentElement('afterend', block);
+            prev = block;
+        }
+        initCollapsibleSidebar();
+        vxSetupDetailLazyLoad();
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
