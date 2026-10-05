@@ -4655,6 +4655,42 @@
         await vxLoadOnlineStats(force);
     }
 
+    async function vxRefreshAllDetails(btn) {
+        if (btn) btn.classList.add('is-spinning');
+        vxDetailCache.clear();
+        if (vxDetailObserver) vxDetailObserver.disconnect();
+        document.querySelectorAll('.vx-detail-block').forEach((b) => {
+            b.dataset.vxLazyStarted = '1';
+        });
+        vxJobReset('profiles');
+        vxJobReset('banned');
+        try {
+            await vxCheckAdminOnline({ force: true, notify: false });
+            if (document.querySelector('[data-vx-widget="vx-profiles"]')) {
+                await vxLoadAllDetails(true);
+            }
+        } finally {
+            if (btn) btn.classList.remove('is-spinning');
+        }
+    }
+
+    // -------------------------------------------------------------
+    // Sağ veri paneli — sekmeler, rozetler, tembel yükleme, iş kalıcılığı
+    // -------------------------------------------------------------
+    const VX_PANEL_TAB_KEY = 'roketatar-data-tab-v1';
+    const VX_PANEL_TABS = [
+        { id: 'overview', label: 'Genel' },
+        { id: 'profiles', label: 'Profiller' },
+        { id: 'staff', label: 'Yetkili Aktivite' },
+        { id: 'banned', label: 'Yasaklılar' },
+        { id: 'trades', label: 'Ticaretler' },
+        { id: 'posts', label: 'Mesajlar' },
+        { id: 'threads', label: 'Konular' },
+        { id: 'leaders', label: 'Liderler' }
+    ];
+    let vxPanelTab = loadPref(VX_PANEL_TAB_KEY, 'overview');
+    let vxPanelDocBound = false;
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
