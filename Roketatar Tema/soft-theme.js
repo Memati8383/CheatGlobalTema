@@ -4633,6 +4633,28 @@
         vxSetupDetailLazyLoad();
     }
 
+    async function vxLoadAllDetails(force = false) {
+        await vxLoadProfiles(force, force);
+        await vxSleep(170);
+        await vxLoadStaff(force);
+        await vxSleep(170);
+        await vxLoadBanned(force, force);
+        await vxSleep(170);
+        await vxLoadTrades(force);
+        await vxSleep(170);
+        await vxLoadNewPosts(force);
+        await vxSleep(170);
+        await vxLoadNewThreads(force);
+        await vxSleep(170);
+        await vxLoadLeaderboard('vx-toptraders', force);
+        await vxSleep(170);
+        await vxLoadLeaderboard('vx-mostmessages', force);
+        await vxSleep(170);
+        await vxLoadLeaderboard('vx-highreactions', force);
+        await vxSleep(170);
+        await vxLoadOnlineStats(force);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
