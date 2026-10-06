@@ -4712,6 +4712,15 @@
         return pairs;
     }
 
+    function vxParseForumStatsDoc(doc) {
+        const block = [...doc.querySelectorAll('.p-body-sidebar .block, .block')].find(
+            (b) =>
+                b.getAttribute('data-widget-key') === 'forum_overview_forum_statistics' ||
+                /Forum istatistikleri/i.test(vxClean(b.querySelector('.block-minorHeader, .block-header')?.textContent || ''))
+        );
+        return block ? vxPanelPairStats(block) : [];
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
