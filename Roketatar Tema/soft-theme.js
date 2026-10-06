@@ -4700,6 +4700,18 @@
         pane.querySelector('.vx-retry-btn')?.addEventListener('click', retry);
     }
 
+    function vxPanelPairStats(block) {
+        const pairs = [];
+        if (!block) return pairs;
+        block.querySelectorAll('dl.pairs').forEach((dl) => {
+            const dt = vxClean(dl.querySelector('dt')?.textContent || '');
+            const ddEl = dl.querySelector('dd');
+            const dd = vxClean(ddEl?.textContent || '');
+            if (dt && dd) pairs.push({ label: dt, value: dd, href: ddEl?.querySelector('a')?.getAttribute('href') || '' });
+        });
+        return pairs;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
