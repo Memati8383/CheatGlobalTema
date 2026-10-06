@@ -4695,6 +4695,11 @@
         pane.innerHTML = `<div class="vx-detail-loading"><span class="vx-spinner"></span>${vxEsc(text)}</div>`;
     }
 
+    function vxPanelError(pane, msg, retry) {
+        pane.innerHTML = `<div class="vx-detail-error"><span>${vxEsc(msg)}</span><button type="button" class="vx-retry-btn">Tekrar dene</button></div>`;
+        pane.querySelector('.vx-retry-btn')?.addEventListener('click', retry);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
