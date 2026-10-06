@@ -4729,6 +4729,10 @@
         return block ? vxPanelPairStats(block) : [];
     }
 
+    function vxPanelAvatarSmall(row, name) {
+        return vxAvatarHtml(row, name);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
