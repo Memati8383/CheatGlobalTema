@@ -4721,6 +4721,14 @@
         return block ? vxPanelPairStats(block) : [];
     }
 
+    function vxParseOnlineStatsDoc(doc) {
+        const block = [...doc.querySelectorAll('.block')].find(
+            (b) =>
+                b.getAttribute('data-widget-key') === 'online_list_online_statistics' || /Online istatistikleri/i.test(vxClean(b.querySelector('.block-minorHeader, .block-header')?.textContent || ''))
+        );
+        return block ? vxPanelPairStats(block) : [];
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
