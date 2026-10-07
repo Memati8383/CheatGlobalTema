@@ -4863,6 +4863,88 @@
         }
     }
 
+    function vxPanelStaffLoader(pane, force) {
+        const load = async () => {
+            vxPanelLoading(pane, 'Yetkililer yükleniyor…');
+            try {
+                const staffDoc = await vxFetchHtml('/members/?key=staff_members', force);
+                await vxSleep(140);
+                const homeDoc = await vxFetchHtml('/', force);
+                const items = vxParseStaffRows(staffDoc);
+                if (!items.length) throw new Error('Kadro yok');
+                const online = vxParseOnlineStaff(homeDoc);
+                const onlineSet = new Set((online || []).map((x) => x.name.toLowerCase()));
+                for (const it of items) it.online = onlineSet.has(it.name.toLowerCase());
+                items.sort((a, b) => {
+                    if (a.online !== b.online) return a.online ? -1 : 1;
+                    if (a.role.label !== b.role.label) return a.role.label === 'Admin' ? -1 : 1;
+                    return a.name.localeCompare(b.name, 'tr');
+                });
+                const onlineCount = items.filter((x) => x.online).length;
+                vxSetPanelBadge('staff', String(items.length), `${items.length} yetkili`);
+                const forumPairs = vxParseForumStatsDoc(homeDoc);
+                const bannedStat = forumPairs.find((x) => /yasak/i.test(x.label));
+                if (bannedStat) vxSetPanelBadge('banned', bannedStat.value, `${bannedStat.value} yasaklı`);
+                pane.innerHTML = `
+                    <div class="vx-act-head"><span class="vx-act-dot"></span><span class="vx-act-title">Yetkili Aktivite</span><span class="vx-act-count">${items.length}</span></div>
+                    <div data-vxp-staff-summary></div>
+                    <div class="vx-act-ranks" data-vxp-staff-ranks></div>
+                    <div class="vx-panel-filterbar">
+                        <input type="search" class="vx-panel-input" data-vxp-staff-search placeholder="Yetkili ara: ad, rütbe, konum…">
+                        <label class="vx-panel-check"><input type="checkbox" data-vxp-staff-online> Sadece çevrimiçi</label>
+                    </div>
+                    <div data-vxp-staff-list></div>
+                    <div data-vxp-staff-footer></div>`;
+                const summaryEl = pane.querySelector('[data-vxp-staff-summary]');
+                const listEl = pane.querySelector('[data-vxp-staff-list]');
+                const footerEl = pane.querySelector('[data-vxp-staff-footer]');
+                const searchEl = pane.querySelector('[data-vxp-staff-search]');
+                const checkEl = pane.querySelector('[data-vxp-staff-online]');
+                const ranksEl = pane.querySelector('[data-vxp-staff-ranks]');
+                let activeRank = '';
+                const rankIds = [...new Set(items.map((it) => it.rank.id))];
+                // eslint-disable-next-line no-restricted-syntax -- değerler vxEsc ile kaçırılıyor
+                ranksEl.innerHTML = rankIds
+                    .map((rid) => {
+                        const it = items.find((x) => x.rank.id === rid);
+                        return `<button type="button" class="vx-act-chip rk-rank rk-rank-${rid}" data-rank-filter="${vxEsc(rid)}">${vxEsc(it.rank.label)}</button>`;
+                    })
+                    .join('');
+                ranksEl.addEventListener('click', (e) => {
+                    const chip = e.target.closest('[data-rank-filter]');
+                    if (!chip) return;
+                    activeRank = activeRank === chip.getAttribute('data-rank-filter') ? '' : chip.getAttribute('data-rank-filter');
+                    ranksEl.querySelectorAll('.vx-act-chip').forEach((c) => c.classList.toggle('is-active', c.getAttribute('data-rank-filter') === activeRank));
+                    draw();
+                });
+                footerEl.innerHTML = vxDetailFooter(`${items.length} yetkili`, '/members/?key=staff_members', 'Yönetim kadrosu');
+                const draw = () => {
+                    const needle = vxClean(searchEl.value).toLowerCase();
+                    const onlyOnline = checkEl.checked;
+                    const filtered = items.filter((it) => {
+                        if (activeRank && it.rank.id !== activeRank) return false;
+                        if (onlyOnline && !it.online) return false;
+                        if (!needle) return true;
+                        return `${it.name} ${it.titleText} ${it.role.label} ${it.rank.label} ${it.loc}`.toLowerCase().includes(needle);
+                    });
+                    const rowsHtml = filtered.map((it) => vxStaffFeedRow(it)).join('');
+                    summaryEl.innerHTML = vxDetailSummary(`<span><b>${filtered.length}</b> / ${items.length} yetkili</span><span><b>${onlineCount}</b> çevrimiçi</span>`);
+                    // eslint-disable-next-line no-restricted-syntax -- vxStaffFeedRow tüm değerleri vxEsc ile basar
+                    listEl.innerHTML = filtered.length ? `<div class="vx-detail-list vx-act-feed">${rowsHtml}</div>` : `<div class="vx-detail-empty">Aramaya uyan yetkili yok.</div>`;
+                };
+                searchEl.addEventListener('input', draw);
+                checkEl.addEventListener('change', draw);
+                draw();
+                vxEnrichStaffActivities(items, online).then((changed) => {
+                    if (changed && pane.querySelector('[data-vxp-staff-search]')) draw();
+                });
+            } catch (err) {
+                vxPanelError(pane, 'Yetkililer yüklenemedi.', () => vxLoadPanelTab('staff', true));
+            }
+        };
+        load();
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
