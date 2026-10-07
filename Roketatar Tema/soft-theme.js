@@ -4733,6 +4733,136 @@
         return vxAvatarHtml(row, name);
     }
 
+    function vxPanelProfilesLoader(pane, force) {
+        const job = vxJobs.profiles;
+        const state = { page: 0, totalPages: 1, items: [], loading: false, loadingAll: false, allProgress: null };
+        let subscribed = false;
+        const syncFromJob = (j) => {
+            state.items = j.items;
+            state.page = j.page || 0;
+            state.totalPages = j.totalPages || 1;
+            state.loadingAll = j.active;
+            state.allProgress = j.progress || null;
+        };
+        const showProgress = (info) => {
+            const el = pane.querySelector('[data-vxp-all-status]');
+            if (el && info) {
+                const wait = info.waitingMs ? ` · ${Math.ceil(info.waitingMs / 1000)} sn bekleniyor…` : '';
+                el.textContent = `Tümü yükleniyor… (${info.page || state.page}/${info.totalPages || state.totalPages})${wait}`;
+            }
+        };
+        const render = () => {
+            const rowsHtml = state.items
+                .map(
+                    (it) => `
+                <div class="vx-detail-row vx-profile-row">
+                    <a class="vx-avatar" href="${vxEsc(it.href)}">${it.avatarHtml}</a>
+                    <div class="vx-row-main">
+                        <div class="vx-row-top">
+                            <a class="vx-row-name" href="${vxEsc(it.href)}">${vxEsc(it.name)}</a>
+                            ${it.role ? `<span class="vx-role ${it.role.cls}">${vxEsc(it.role.label)}</span>` : ''}
+                        </div>
+                        ${it.titleText && it.titleText !== it.name ? `<div class="vx-row-title">${vxEsc(it.titleText)}</div>` : ''}
+                        ${it.activityText ? `<div class="vx-row-activity">${it.activityHref ? `<a href="${vxEsc(it.activityHref)}">${vxEsc(it.activityText)}</a>` : vxEsc(it.activityText)}</div>` : ''}
+                        ${it.timeText ? `<div class="vx-row-meta"${it.timeTitle ? ` title="${vxEsc(it.timeTitle)}"` : ''}>${vxEsc(it.timeText)}</div>` : ''}
+                    </div>
+                </div>`
+                )
+                .join('');
+            const hasMore = state.page < state.totalPages;
+            let controls = '';
+            if (state.loadingAll) {
+                const info = state.allProgress || {};
+                const wait = info.waitingMs ? ` · ${Math.ceil(info.waitingMs / 1000)} sn bekleniyor…` : '';
+                controls =
+                    `<div class="vx-more-btn vx-all-status" data-vxp-all-status>Tümü yükleniyor… (${info.page || state.page}/${info.totalPages || state.totalPages})${wait}</div>` +
+                    `<button type="button" class="vx-more-btn" data-vxp-cancel>Durdur</button>`;
+            } else if (hasMore) {
+                controls =
+                    `<button type="button" class="vx-more-btn" data-vxp-more${state.loading ? ' disabled' : ''}>${state.loading ? 'Yükleniyor…' : `Sonraki sayfa (${state.page + 1}/${state.totalPages})`}</button>` +
+                    `<button type="button" class="vx-more-btn vx-more-all" data-vxp-all>Tümünü Yükle (${state.totalPages - state.page} sayfa)</button>`;
+            }
+            pane.innerHTML =
+                vxDetailSummary(`<span><b>${state.items.length}</b> çevrimiçi profil</span><span>Sayfa ${state.page}/${state.totalPages}</span>`) +
+                (state.items.length ? `<div class="vx-detail-list">${rowsHtml}</div>` : `<div class="vx-detail-empty">Şu anda çevrimiçi üye yok.</div>`) +
+                controls +
+                vxDetailFooter(`${state.items.length} kayıt`, '/online/?type=member', 'Tüm çevrimiçi üyeler');
+            pane.querySelector('[data-vxp-more]')?.addEventListener('click', loadPage);
+            pane.querySelector('[data-vxp-all]')?.addEventListener('click', loadAll);
+            pane.querySelector('[data-vxp-cancel]')?.addEventListener('click', () => {
+                vxJobCancel('profiles');
+                const st = pane.querySelector('[data-vxp-all-status]');
+                if (st) st.textContent = 'Durduruluyor…';
+            });
+            if (!state.loadingAll && state.page >= state.totalPages && state.items.length) {
+                vxSetPanelBadge('profiles', String(state.items.length), `${state.items.length} çevrimiçi profil`);
+            }
+        };
+        const subscribeJob = () => {
+            if (subscribed) return;
+            subscribed = true;
+            vxJobSubscribe('profiles', (j) => {
+                if (j.active) {
+                    const wasLoading = state.loadingAll;
+                    state.loadingAll = true;
+                    state.allProgress = j.progress || null;
+                    state.items = j.items;
+                    state.page = j.page || state.page;
+                    state.totalPages = j.totalPages || state.totalPages;
+                    if (!wasLoading || !pane.querySelector('[data-vxp-all-status]')) render();
+                    else showProgress(j.progress || { page: j.page, totalPages: j.totalPages });
+                    return;
+                }
+                syncFromJob(j);
+                render();
+            });
+        };
+        const loadPage = async () => {
+            if (state.loading || job.active) return;
+            state.loading = true;
+            if (!state.items.length) vxPanelLoading(pane, 'Profiller yükleniyor…');
+            else render();
+            try {
+                const data = await vxFetchOnlineMembers(state.page + 1, force);
+                state.totalPages = data.totalPages;
+                state.page += 1;
+                const seen = new Set(state.items.map((x) => (x.href || x.name).toLowerCase()));
+                for (const it of data.items) {
+                    const key = (it.href || it.name).toLowerCase();
+                    if (seen.has(key)) continue;
+                    seen.add(key);
+                    state.items.push(it);
+                }
+                state.loading = false;
+                render();
+            } catch (err) {
+                state.loading = false;
+                vxPanelError(pane, 'Profiller yüklenemedi.', () => vxLoadPanelTab('profiles', true));
+            }
+        };
+        const loadAll = async () => {
+            if (job.active) return;
+            if (!job.done && (job.page < state.page || job.items.length < state.items.length)) {
+                job.items = state.items.slice();
+                job.page = state.page;
+                job.totalPages = state.totalPages;
+            }
+            syncFromJob(job);
+            state.loadingAll = true;
+            subscribeJob();
+            render();
+            vxJobRun('profiles');
+        };
+        if (job.active || job.done) {
+            syncFromJob(job);
+            subscribeJob();
+            render();
+        } else {
+            subscribeJob();
+            loadPage();
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
