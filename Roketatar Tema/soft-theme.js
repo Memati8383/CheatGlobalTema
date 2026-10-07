@@ -4945,6 +4945,107 @@
         load();
     }
 
+    function vxPanelBannedLoader(pane, force) {
+        const job = vxJobs.banned;
+        const state = { page: 0, totalPages: 1, rows: [], loading: false, loadingAll: false, allProgress: null };
+        let subscribed = false;
+        const syncFromJob = (j) => {
+            state.rows = j.items;
+            state.page = j.page || 0;
+            state.totalPages = j.totalPages || 1;
+            state.loadingAll = j.active;
+            state.allProgress = j.progress || null;
+        };
+        const showProgress = (info) => {
+            const el = pane.querySelector('[data-vxp-all-status]');
+            if (el && info) {
+                const wait = info.waitingMs ? ` · ${Math.ceil(info.waitingMs / 1000)} sn bekleniyor…` : '';
+                el.textContent = `Tüm sayfalar yükleniyor… (${info.page || state.page}/${info.totalPages || state.totalPages})${wait}`;
+            }
+        };
+        const render = () => {
+            const rowsHtml = state.rows.map((it) => vxBannedRowHtml(it)).join('');
+            const canPage = state.page < state.totalPages;
+            let controls = '';
+            if (state.loadingAll) {
+                const info = state.allProgress || {};
+                const wait = info.waitingMs ? ` · ${Math.ceil(info.waitingMs / 1000)} sn bekleniyor…` : '';
+                controls =
+                    `<div class="vx-more-btn vx-all-status" data-vxp-all-status>Tüm sayfalar yükleniyor… (${info.page || state.page}/${info.totalPages || state.totalPages})${wait}</div>` +
+                    `<button type="button" class="vx-more-btn" data-vxp-cancel>Durdur</button>`;
+            } else if (canPage) {
+                controls = `<button type="button" class="vx-more-btn vx-more-all" data-vxp-all>Tüm sayfaları yükle (${state.totalPages - state.page} sayfa kaldı)</button>`;
+            }
+            pane.innerHTML =
+                vxDetailSummary(`<span><b>${state.rows.length}</b> yasak gösteriliyor</span><span>Sayfa ${state.page}/${state.totalPages}</span>`) +
+                (state.rows.length ? `<div class="vx-detail-list vx-ban-list">${rowsHtml}</div>` : `<div class="vx-detail-empty">Yasaklı kayıt yok.</div>`) +
+                controls +
+                vxDetailFooter(`${state.rows.length} kayıt`, '/banned-users-list/', 'Tüm yasaklılar');
+            pane.querySelector('[data-vxp-all]')?.addEventListener('click', loadAll);
+            pane.querySelector('[data-vxp-cancel]')?.addEventListener('click', () => {
+                vxJobCancel('banned');
+                const st = pane.querySelector('[data-vxp-all-status]');
+                if (st) st.textContent = 'Durduruluyor…';
+            });
+            if (!state.loadingAll && state.page >= state.totalPages && state.rows.length) {
+                vxSetPanelBadge('banned', String(state.rows.length), `${state.rows.length} yasak kaydı`);
+            }
+        };
+        const subscribeJob = () => {
+            if (subscribed) return;
+            subscribed = true;
+            vxJobSubscribe('banned', (j) => {
+                if (j.active) {
+                    const wasLoading = state.loadingAll;
+                    state.loadingAll = true;
+                    state.allProgress = j.progress || null;
+                    state.rows = j.items;
+                    state.page = j.page || state.page;
+                    state.totalPages = j.totalPages || state.totalPages;
+                    if (!wasLoading || !pane.querySelector('[data-vxp-all-status]')) render();
+                    else showProgress(j.progress || { page: j.page, totalPages: j.totalPages });
+                    return;
+                }
+                syncFromJob(j);
+                render();
+            });
+        };
+        const loadAll = async () => {
+            if (job.active) return;
+            if (!job.done && (job.page < state.page || job.items.length < state.rows.length)) {
+                job.items = state.rows.slice();
+                job.page = state.page;
+                job.totalPages = state.totalPages;
+            }
+            if (job.page >= job.totalPages) return;
+            syncFromJob(job);
+            state.loadingAll = true;
+            subscribeJob();
+            render();
+            vxJobRun('banned');
+        };
+        const init = async () => {
+            if (job.active || job.done) {
+                syncFromJob(job);
+                subscribeJob();
+                render();
+                return;
+            }
+            subscribeJob();
+            vxPanelLoading(pane, 'Yasaklılar yükleniyor…');
+            try {
+                const data = await vxFetchBannedPage(1, force);
+                state.page = 1;
+                state.totalPages = data.totalPages;
+                state.rows = data.rows;
+                render();
+            } catch (err) {
+                vxPanelError(pane, 'Yasaklılar yüklenemedi.', () => vxLoadPanelTab('banned', true));
+            }
+        };
+        init();
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
