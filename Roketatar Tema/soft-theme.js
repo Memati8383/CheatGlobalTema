@@ -5046,6 +5046,60 @@
         init();
     }
 
+    function vxPanelTradesLoader(pane, force) {
+        const state = { rows: [], filter: 'all' };
+        const render = () => {
+            const filtered = state.rows.filter((it) => (state.filter === 'all' ? true : state.filter === 'pos' ? it.positive : !it.positive));
+            const rowsHtml = filtered
+                .map(
+                    (it) => `
+                <div class="vx-detail-row vx-trade-row">
+                    <div class="vx-trade-head">
+                        <span class="vx-trade-rating ${it.positive ? 'is-pos' : 'is-neg'}">${it.positive ? '👍' : '👎'}</span>
+                        <a class="vx-trade-comment" href="${vxEsc(it.feedbackHref)}">${vxEsc(it.comment)}</a>
+                    </div>
+                    <div class="vx-trade-people">
+                        ${it.buyer ? `<span class="vx-trade-party"><em>Kime:</em> ${it.buyerHref ? `<a href="${vxEsc(it.buyerHref)}">${vxEsc(it.buyer)}</a>` : vxEsc(it.buyer)}</span>` : ''}
+                        ${it.seller ? `<span class="vx-trade-party"><em>Gönderen:</em> ${it.sellerHref ? `<a href="${vxEsc(it.sellerHref)}">${vxEsc(it.seller)}</a>` : vxEsc(it.seller)}</span>` : ''}
+                    </div>
+                    <div class="vx-trade-meta">
+                        ${it.timeText ? `<span class="vx-trade-time"${it.timeTitle ? ` title="${vxEsc(it.timeTitle)}"` : ''}>${vxEsc(it.timeText)}</span>` : ''}
+                        ${it.threadHref ? `<a class="vx-trade-thread" href="${vxEsc(it.threadHref)}" target="_blank" rel="noopener">Ticaret konusu →</a>` : ''}
+                    </div>
+                </div>`
+                )
+                .join('');
+            pane.innerHTML =
+                vxDetailSummary(`<span><b>${filtered.length}</b> / ${state.rows.length} ticaret</span><span>Tüm kayıtlar</span>`) +
+                `<div class="vx-panel-filterbar">
+                    <div class="vx-panel-chips">
+                        <button type="button" class="vx-panel-chip${state.filter === 'all' ? ' is-active' : ''}" data-vxp-trade-filter="all">Tümü</button>
+                        <button type="button" class="vx-panel-chip${state.filter === 'pos' ? ' is-active' : ''}" data-vxp-trade-filter="pos">Pozitif</button>
+                        <button type="button" class="vx-panel-chip${state.filter === 'neg' ? ' is-active' : ''}" data-vxp-trade-filter="neg">Negatif</button>
+                    </div>
+                </div>` +
+                (filtered.length ? `<div class="vx-detail-list">${rowsHtml}</div>` : `<div class="vx-detail-empty">Bu filtrede ticaret yok.</div>`) +
+                vxDetailFooter(`${state.rows.length} kayıt`, '/feedback/', 'Ticaret istatistikleri');
+            pane.querySelectorAll('[data-vxp-trade-filter]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    state.filter = btn.dataset.vxpTradeFilter;
+                    render();
+                });
+            });
+        };
+        const init = async () => {
+            vxPanelLoading(pane, 'Ticaretler yükleniyor…');
+            try {
+                state.rows = await vxFetchTrades(force);
+                vxSetPanelBadge('trades', String(state.rows.length), `${state.rows.length} ticaret`);
+                render();
+            } catch (err) {
+                vxPanelError(pane, 'Ticaretler yüklenemedi.', () => vxLoadPanelTab('trades', true));
+            }
+        };
+        init();
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
