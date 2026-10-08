@@ -5241,6 +5241,82 @@
         openLeader(active);
     }
 
+    function vxPanelOverviewLoader(pane, force) {
+        const init = async () => {
+            vxPanelLoading(pane, 'Genel bakış yükleniyor…');
+            try {
+                const onlineDoc = await vxFetchHtml('/online/', force);
+                await vxSleep(140);
+                const homeDoc = await vxFetchHtml('/', force);
+                await vxSleep(140);
+                const staffDoc = await vxFetchHtml('/members/?key=staff_members', force);
+                const onlineStats = vxParseOnlineStatsDoc(onlineDoc);
+                const forumStats = vxParseForumStatsDoc(homeDoc);
+                const onlineStaff = vxParseOnlineStaff(homeDoc) || [];
+                const staffRows = vxParseStaffRows(staffDoc);
+                const usersStat = onlineStats.find((x) => /kullanıcı/i.test(x.label));
+                if (usersStat) vxSetPanelBadge('profiles', usersStat.value, `${usersStat.value} çevrimiçi kullanıcı`);
+                const bannedStat = forumStats.find((x) => /yasak/i.test(x.label));
+                if (bannedStat) vxSetPanelBadge('banned', bannedStat.value, `${bannedStat.value} yasaklı`);
+                if (staffRows.length) vxSetPanelBadge('staff', String(staffRows.length), `${staffRows.length} yetkili`);
+                const cards = [...onlineStats.map((s) => ({ label: s.label, value: s.value })), ...forumStats.map((s) => ({ label: s.label, value: s.value }))];
+                // Online blok misafire boş döner; kadro listesini göster, online'ları işaretle.
+                const onlineNames = new Set(onlineStaff.map((x) => String(x.name || '').toLowerCase()));
+                for (const it of staffRows) it.online = onlineNames.has(String(it.name || '').toLowerCase());
+                staffRows.sort((a, b) => (a.online !== b.online ? (a.online ? -1 : 1) : a.name.localeCompare(b.name, 'tr')));
+                const displayStaff = staffRows.length ? staffRows : onlineStaff;
+                const renderOnlineStaff = () =>
+                    displayStaff.length
+                        ? displayStaff
+                              .map((it) => {
+                                  const rank = it.rank || { id: 'staff', label: it.role, cls: 'rk-rank rk-rank-staff' };
+                                  return vxStaffFeedRow({ ...it, rank });
+                              })
+                              .join('')
+                        : `<div class="vx-detail-empty">Yetkili bulunamadı.</div>`;
+                pane.innerHTML =
+                    vxDetailSummary(`<span><b>${staffRows.length}</b> yetkili · <b>${onlineStaff.length}</b> çevrimiçi</span><span>Canlı özet</span>`) +
+                    `<div class="vx-stat-grid">${cards.map((c) => `<div class="vx-stat-card"><b>${vxEsc(c.value)}</b><span>${vxEsc(c.label)}</span></div>`).join('')}</div>` +
+                    `<div class="vx-panel-subhead">Aktif yetkililer <span class="vx-panel-subcount">${displayStaff.length}</span></div>` +
+                    `<div class="vx-detail-list vx-act-feed" data-vxp-overview-staff>${renderOnlineStaff()}</div>` +
+                    `<div class="vx-panel-goto-row">
+                        <button type="button" class="vx-panel-goto" data-vxp-goto="profiles">Son Profiller →</button>
+                        <button type="button" class="vx-panel-goto" data-vxp-goto="staff">Yetkililer →</button>
+                        <button type="button" class="vx-panel-goto" data-vxp-goto="banned">Yasaklılar →</button>
+                        <button type="button" class="vx-panel-goto" data-vxp-goto="trades">Ticaretler →</button>
+                        <button type="button" class="vx-panel-goto" data-vxp-goto="posts">Son Mesajlar →</button>
+                        <button type="button" class="vx-panel-goto" data-vxp-goto="leaders">Liderler →</button>
+                    </div>`;
+                pane.querySelectorAll('[data-vxp-goto]').forEach((btn) => {
+                    btn.addEventListener('click', () => vxActivatePanelTab(btn.dataset.vxpGoto));
+                });
+                if (displayStaff.length) {
+                    vxEnrichStaffActivities(displayStaff, displayStaff).then((changed) => {
+                        if (!changed) return;
+                        const container = pane.querySelector('[data-vxp-overview-staff]');
+                        // eslint-disable-next-line no-restricted-syntax -- vxStaffFeedRow değerleri vxEsc ile basar
+                        if (container) container.innerHTML = renderOnlineStaff();
+                    });
+                }
+            } catch (err) {
+                vxPanelError(pane, 'Genel bakış yüklenemedi.', () => vxLoadPanelTab('overview', true));
+            }
+        };
+        init();
+    }
+
+    const VX_PANEL_BADGE_KEY = 'roketatar-panel-badges-v1';
+    const vxPanelBadgeState = (() => {
+        try {
+            const d = JSON.parse(loadPref(VX_PANEL_BADGE_KEY, '{}'));
+            return d && typeof d === 'object' ? d : {};
+        } catch (_) {
+            return {};
+        }
+    })();
+    let vxPanelBadgeFetchedAt = 0;
+    let vxPanelBadgePrefetch = null;
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
