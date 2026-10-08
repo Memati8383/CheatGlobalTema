@@ -5337,6 +5337,18 @@
         if (title) el.title = title;
     }
 
+    function vxApplyPanelBadges() {
+        for (const tabId of ['profiles', 'staff', 'banned', 'trades', 'posts', 'threads', 'leaders']) {
+            const text = vxPanelBadgeState[tabId];
+            const title = vxPanelBadgeState[tabId + ':title'] || '';
+            const el = document.querySelector(`.vx-panel-tabs [data-vxp-badge="${tabId}"]`);
+            if (!el) continue;
+            el.textContent = text || '';
+            el.style.display = text ? '' : 'none';
+            el.title = title;
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
