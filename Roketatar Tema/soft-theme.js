@@ -5317,6 +5317,26 @@
     let vxPanelBadgeFetchedAt = 0;
     let vxPanelBadgePrefetch = null;
 
+    function vxSetPanelBadge(tabId, text, title = '') {
+        if (text === null || text === undefined || text === '') {
+            delete vxPanelBadgeState[tabId];
+            delete vxPanelBadgeState[tabId + ':title'];
+        } else {
+            vxPanelBadgeState[tabId] = String(text);
+            vxPanelBadgeState[tabId + ':title'] = title || '';
+        }
+        try {
+            localStorage.setItem(VX_PANEL_BADGE_KEY, JSON.stringify(vxPanelBadgeState));
+        } catch (_) {
+            console.warn('[Roketatar] storage hatası:', _);
+        }
+        const el = document.querySelector(`.vx-panel-tabs [data-vxp-badge="${tabId}"]`);
+        if (!el) return;
+        el.textContent = text ? String(text) : '';
+        el.style.display = text ? '' : 'none';
+        if (title) el.title = title;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
