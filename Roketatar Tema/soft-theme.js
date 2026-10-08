@@ -5100,6 +5100,52 @@
         init();
     }
 
+    function vxPanelStructLoader(pane, url, cfg, force) {
+        const state = { rows: [] };
+        const render = () => {
+            const rowsHtml = state.rows
+                .map(
+                    (it) => `
+                <div class="vx-detail-row vx-struct-row">
+                    <a class="vx-avatar" href="${vxEsc(it.authorHref || '#')}">${it.avatarHtml}</a>
+                    <div class="vx-row-main">
+                        <div class="vx-row-top">
+                            <a class="vx-row-name vx-struct-title" href="${vxEsc(it.href)}">${vxEsc(it.title)}</a>
+                        </div>
+                        <div class="vx-struct-tags">
+                            ${it.label ? `<span class="vx-role vx-role-label">${vxEsc(it.label)}</span>` : ''}
+                            ${it.category ? `<a class="vx-cat-link" href="${vxEsc(it.categoryHref)}">${vxEsc(it.category)}</a>` : ''}
+                            ${it.viewers ? `<span class="vx-viewer-pill">${vxEsc(it.viewers)}</span>` : ''}
+                        </div>
+                        ${it.author || it.startText ? `<div class="vx-row-meta">${it.author ? `<a href="${vxEsc(it.authorHref || '#')}">${vxEsc(it.author)}</a>` : ''}${it.author && it.startText ? ' · ' : ''}${it.startText ? `<span${it.startTitle ? ` title="${vxEsc(it.startTitle)}"` : ''}>${vxEsc(it.startText)}</span>` : ''}</div>` : ''}
+                        <div class="vx-metrics">${Object.entries(it.meta)
+                            .map(([k, v]) => `<span class="vx-metric"><b>${vxEsc(v)}</b><span>${vxEsc(k.toLowerCase())}</span></span>`)
+                            .join('')}</div>
+                        ${it.latestAuthor || it.latestText ? `<div class="vx-row-meta vx-struct-latest">Son: ${it.latestAuthor ? `<a href="${vxEsc(it.latestHref || '#')}">${vxEsc(it.latestAuthor)}</a>` : ''}${it.latestText ? ` · ${vxEsc(it.latestText)}` : ''}</div>` : ''}
+                    </div>
+                </div>`
+                )
+                .join('');
+            pane.innerHTML =
+                vxDetailSummary(`<span><b>${state.rows.length}</b> ${vxEsc(cfg.unit)}</span><span>${vxEsc(cfg.subtitle)}</span>`) +
+                (state.rows.length ? `<div class="vx-detail-list">${rowsHtml}</div>` : `<div class="vx-detail-empty">Kayıt yok.</div>`) +
+                vxDetailFooter(`${state.rows.length} kayıt`, cfg.href, cfg.footer);
+        };
+        const init = async () => {
+            vxPanelLoading(pane, `${cfg.title} yükleniyor…`);
+            try {
+                const doc = await vxFetchHtml(url, force);
+                state.rows = vxParseStructItems(doc);
+                if (!state.rows.length) throw new Error('Kayıt yok');
+                vxSetPanelBadge(cfg.tab, String(state.rows.length), `${state.rows.length} konu`);
+                render();
+            } catch (err) {
+                vxPanelError(pane, `${cfg.title} yüklenemedi.`, () => vxLoadPanelTab(cfg.tab, true));
+            }
+        };
+        init();
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
