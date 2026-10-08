@@ -5146,6 +5146,101 @@
         init();
     }
 
+    function vxPanelLeadersLoader(pane, force) {
+        const configs = {
+            'vx-toptraders': {
+                label: 'En İyi Satıcılar',
+                key: 'top_traders',
+                extraLabel: 'ticaret puanı',
+                href: '/members/?key=top_traders',
+                footer: 'En iyi satıcılar',
+                subtitle: 'Ticaret puanına göre'
+            },
+            'vx-mostmessages': { label: 'En Çok Mesaj', key: 'most_messages', extraLabel: 'mesaj', href: '/members/?key=most_messages', footer: 'En çok mesaj', subtitle: 'Mesaj sayısına göre' },
+            'vx-highreactions': {
+                label: 'En Yüksek Tepkime',
+                key: 'highest_reaction_score',
+                extraLabel: 'tepki',
+                href: '/members/?key=highest_reaction_score',
+                footer: 'Tepki liderleri',
+                subtitle: 'Tepki puanına göre'
+            }
+        };
+        let active = 'vx-toptraders';
+        const states = {};
+        pane.innerHTML = `<div class="vx-panel-filterbar"><div class="vx-panel-chips" data-vxp-leader-tabs>
+            ${Object.entries(configs)
+                .map(([k, c]) => `<button type="button" class="vx-panel-chip${k === active ? ' is-active' : ''}" data-vxp-leader="${k}">${vxEsc(c.label)}</button>`)
+                .join('')}
+        </div></div><div data-vxp-leader-pane></div>`;
+        const subPane = pane.querySelector('[data-vxp-leader-pane]');
+        const bindTabs = () => {
+            pane.querySelectorAll('[data-vxp-leader]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    active = btn.dataset.vxpLeader;
+                    pane.querySelectorAll('[data-vxp-leader]').forEach((b) => b.classList.toggle('is-active', b.dataset.vxpLeader === active));
+                    openLeader(active);
+                });
+            });
+        };
+        const drawLeader = (key) => {
+            const cfg = configs[key];
+            const st = states[key];
+            const rowsHtml = st.rows
+                .map((it, idx) => {
+                    const rank = idx + 1;
+                    const metrics = Object.entries(it.stats)
+                        .map(([label, val]) => `<span class="vx-metric"><b>${vxEsc(val)}</b><span>${vxEsc(label.toLowerCase())}</span></span>`)
+                        .join('');
+                    return `
+                    <div class="vx-detail-row vx-leader-row">
+                        <span class="vx-rank${rank <= 3 ? ' vx-rank--top' : ''}">#${rank}</span>
+                        <a class="vx-avatar" href="${vxEsc(it.href)}">${it.avatarHtml}</a>
+                        <div class="vx-row-main">
+                            <div class="vx-row-top">
+                                <a class="vx-row-name" href="${vxEsc(it.href)}">${vxEsc(it.name)}</a>
+                                ${it.role ? `<span class="vx-role ${it.role.cls}">${vxEsc(it.role.label)}</span>` : ''}
+                                ${it.extra ? `<span class="vx-leader-score">${vxEsc(it.extra)} <small>${vxEsc(cfg.extraLabel)}</small></span>` : ''}
+                            </div>
+                            ${it.title ? `<div class="vx-row-title">${vxEsc(it.title)}</div>` : ''}
+                            ${metrics ? `<div class="vx-metrics">${metrics}</div>` : ''}
+                        </div>
+                    </div>`;
+                })
+                .join('');
+            subPane.innerHTML =
+                vxDetailSummary(`<span><b>${st.rows.length}</b> üye</span><span>${vxEsc(cfg.subtitle)}</span>`) +
+                `<div class="vx-detail-list">${rowsHtml}</div>` +
+                vxDetailFooter(`${st.rows.length} üye`, cfg.href, cfg.footer);
+        };
+        const openLeader = async (key) => {
+            const cfg = configs[key];
+            if (states[key]?.rows?.length) {
+                vxSetPanelBadge('leaders', String(states[key].rows.length), `${cfg.label}: ${states[key].rows.length} üye`);
+                drawLeader(key);
+                return;
+            }
+            subPane.innerHTML = `<div class="vx-detail-loading"><span class="vx-spinner"></span>${vxEsc(cfg.label)} yükleniyor…</div>`;
+            try {
+                const doc = await vxFetchHtml(cfg.href, force);
+                const rows = vxParseLeaderboardRows(doc);
+                if (!rows.length) throw new Error('Kayıt yok');
+                states[key] = { rows };
+                if (active === key) {
+                    vxSetPanelBadge('leaders', String(rows.length), `${cfg.label}: ${rows.length} üye`);
+                    drawLeader(key);
+                }
+            } catch (err) {
+                if (active === key) {
+                    subPane.innerHTML = `<div class="vx-detail-error"><span>${vxEsc(cfg.label)} yüklenemedi.</span><button type="button" class="vx-retry-btn">Tekrar dene</button></div>`;
+                    subPane.querySelector('.vx-retry-btn')?.addEventListener('click', () => openLeader(key));
+                }
+            }
+        };
+        bindTabs();
+        openLeader(active);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
