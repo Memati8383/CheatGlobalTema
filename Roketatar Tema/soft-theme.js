@@ -5425,6 +5425,80 @@
         vxLoadPanelTab(vxPanelTab, false);
     }
 
+    function mountRoketatarDataPanel() {
+        if (!document.body) return;
+        let panel = document.getElementById('roketatar-data-flyout');
+        if (!panel) {
+            panel = document.createElement('div');
+            panel.id = 'roketatar-data-flyout';
+            panel.className = 'soft-dock-theme-flyout roketatar-data-flyout';
+            panel.setAttribute('role', 'dialog');
+            panel.setAttribute('aria-label', 'Roketatar Veri Paneli');
+            panel.innerHTML = `
+                <div class="theme-flyout-header">
+                    <div class="theme-modal-title-group">
+                        <span class="theme-modal-gem"></span>
+                        <h3 class="theme-modal-title">Roketatar Veri Paneli</h3>
+                    </div>
+                    <div class="vx-panel-actions">
+                        <button type="button" class="theme-flyout-close" id="roketatar-panel-refresh" aria-label="Verileri yenile" title="Verileri yenile">↻</button>
+                        <button type="button" class="theme-flyout-close" id="roketatar-panel-close" aria-label="Kapat" title="Kapat">✕</button>
+                    </div>
+                </div>
+                <div class="vx-panel-tabs" role="tablist">
+                    ${VX_PANEL_TABS.map((t) => `<button type="button" class="vx-panel-tab" data-vxp-tab="${t.id}" role="tab" aria-selected="false">${vxEsc(t.label)}${t.id === 'overview' ? '' : `<span class="vx-panel-tab-badge" data-vxp-badge="${t.id}"></span>`}</button>`).join('')}
+                </div>
+                <div class="vx-panel-body">
+                    ${VX_PANEL_TABS.map((t) => `<div class="vxp-pane" data-vxp-pane="${t.id}" role="tabpanel"></div>`).join('')}
+                </div>`;
+            document.body.appendChild(panel);
+            vxApplyPanelBadges();
+
+            panel.querySelector('#roketatar-panel-close')?.addEventListener('click', hideRoketatarDataPanel);
+            panel.querySelector('#roketatar-panel-refresh')?.addEventListener('click', async (e) => {
+                const btn = e.currentTarget;
+                btn.classList.add('is-spinning');
+                vxDetailCache.clear();
+                vxJobReset('profiles');
+                vxJobReset('banned');
+                vxPanelBadgeFetchedAt = 0;
+                vxPrefetchPanelBadges(true);
+                const pane = panel.querySelector(`[data-vxp-pane="${vxPanelTab}"]`);
+                if (pane) {
+                    pane.dataset.loaded = '';
+                    pane.innerHTML = '';
+                }
+                try {
+                    await vxCheckAdminOnline({ force: true, notify: false });
+                    await vxLoadPanelTab(vxPanelTab, true);
+                } finally {
+                    setTimeout(() => btn.classList.remove('is-spinning'), 350);
+                }
+            });
+            panel.querySelectorAll('[data-vxp-tab]').forEach((btn) => {
+                btn.addEventListener('click', () => vxActivatePanelTab(btn.dataset.vxpTab));
+            });
+        }
+        if (!vxPanelDocBound) {
+            vxPanelDocBound = true;
+            document.addEventListener(
+                'click',
+                (e) => {
+                    const p = document.getElementById('roketatar-data-flyout');
+                    if (!p || !p.classList.contains('is-visible')) return;
+                    const btn = document.getElementById('dock-data-btn');
+                    if (p.contains(e.target)) return;
+                    if (btn && btn.contains(e.target)) return;
+                    hideRoketatarDataPanel();
+                },
+                { passive: true }
+            );
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') hideRoketatarDataPanel();
+            });
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
