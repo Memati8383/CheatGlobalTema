@@ -5349,6 +5349,10 @@
         }
     }
 
+    async function vxPrefetchPanelBadges() {
+        vxApplyPanelBadges();
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
