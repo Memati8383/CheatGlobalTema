@@ -5410,6 +5410,21 @@
         return Promise.resolve();
     }
 
+    function vxActivatePanelTab(tabId) {
+        const panel = document.getElementById('roketatar-data-flyout');
+        if (!panel) return;
+        if (!VX_PANEL_TABS.some((t) => t.id === tabId)) tabId = 'overview';
+        vxPanelTab = tabId;
+        savePref(VX_PANEL_TAB_KEY, vxPanelTab);
+        panel.querySelectorAll('[data-vxp-tab]').forEach((btn) => {
+            const on = btn.dataset.vxpTab === vxPanelTab;
+            btn.classList.toggle('is-active', on);
+            btn.setAttribute('aria-selected', String(on));
+        });
+        panel.querySelectorAll('[data-vxp-pane]').forEach((p) => p.classList.toggle('is-active', p.dataset.vxpPane === vxPanelTab));
+        vxLoadPanelTab(vxPanelTab, false);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
