@@ -5353,6 +5353,63 @@
         vxApplyPanelBadges();
     }
 
+    function vxLoadPanelTab(tabId, force = false) {
+        const panel = document.getElementById('roketatar-data-flyout');
+        if (!panel) return Promise.resolve();
+        const pane = panel.querySelector(`[data-vxp-pane="${tabId}"]`);
+        if (!pane) return Promise.resolve();
+        if (!force && pane.dataset.loaded === '1') return Promise.resolve();
+        if (force) {
+            pane.dataset.loaded = '';
+            pane.innerHTML = '';
+        }
+        const markLoaded = () => {
+            pane.dataset.loaded = '1';
+        };
+        const wrap = () => {
+            markLoaded();
+            return Promise.resolve();
+        };
+        if (tabId === 'overview') {
+            vxPanelOverviewLoader(pane, force);
+            return Promise.resolve();
+        }
+        if (tabId === 'profiles') {
+            vxPanelProfilesLoader(pane, force);
+            return Promise.resolve();
+        }
+        if (tabId === 'staff') {
+            vxPanelStaffLoader(pane, force);
+            return Promise.resolve();
+        }
+        if (tabId === 'banned') {
+            vxPanelBannedLoader(pane, force);
+            return Promise.resolve();
+        }
+        if (tabId === 'trades') {
+            vxPanelTradesLoader(pane, force);
+            return Promise.resolve();
+        }
+        if (tabId === 'posts') {
+            vxPanelStructLoader(
+                pane,
+                '/whats-new/posts/',
+                { tab: 'posts', title: 'Son Mesajlar', unit: 'konu', subtitle: 'Son güncellenen konular', href: '/whats-new/posts/', footer: 'Yeni mesajlar' },
+                force
+            );
+            return Promise.resolve();
+        }
+        if (tabId === 'threads') {
+            vxPanelStructLoader(pane, '/whats-new/', { tab: 'threads', title: 'Yeni Konular', unit: 'konu', subtitle: 'En son açılan konular', href: '/whats-new/', footer: 'Yeni konular' }, force);
+            return Promise.resolve();
+        }
+        if (tabId === 'leaders') {
+            vxPanelLeadersLoader(pane, force);
+            return Promise.resolve();
+        }
+        return Promise.resolve();
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
