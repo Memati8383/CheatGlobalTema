@@ -5591,6 +5591,10 @@
     let vxRvGridPage = 0;
     const VX_RV_PAGE_SIZE = 120;
 
+    function vxRvDefaultState() {
+        return { self: { rank: '', tick: true }, bulk: { rank: '', tick: true }, users: {} };
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
