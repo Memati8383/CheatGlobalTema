@@ -5513,6 +5513,13 @@
         vxActivatePanelTab(vxPanelTab);
     }
 
+    function hideRoketatarDataPanel() {
+        const panel = document.getElementById('roketatar-data-flyout');
+        if (panel) panel.classList.remove('is-visible');
+        document.getElementById('dock-data-btn')?.classList.remove('is-active');
+        vxFxResume();
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
