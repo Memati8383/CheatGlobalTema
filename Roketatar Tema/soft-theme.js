@@ -5499,6 +5499,20 @@
         }
     }
 
+    function openRoketatarDataPanel() {
+        mountRoketatarDataPanel();
+        const panel = document.getElementById('roketatar-data-flyout');
+        if (!panel) return;
+        hideThemeFlyout();
+        if (typeof hideCategoryFlyout === 'function') hideCategoryFlyout();
+        panel.classList.add('is-visible');
+        document.getElementById('dock-data-btn')?.classList.add('is-active');
+        vxFxPause();
+        vxApplyPanelBadges();
+        vxPrefetchPanelBadges(false);
+        vxActivatePanelTab(vxPanelTab);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
