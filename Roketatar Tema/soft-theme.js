@@ -5631,6 +5631,10 @@
         return VX_RV_RANKS.find((r) => r.id === id) || null;
     }
 
+    function vxRvTickHtml() {
+        return `<i class="fa--xf fa-fw far fa-badge-check vx-rv-tick" aria-hidden="true"><svg viewBox="0 0 512 512" role="img"><path d="${VX_RV_TICK_PATH}"></path></svg></i>`;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
