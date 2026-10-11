@@ -5595,6 +5595,34 @@
         return { self: { rank: '', tick: true }, bulk: { rank: '', tick: true }, users: {} };
     }
 
+    function vxRvState() {
+        try {
+            const raw = JSON.parse(loadPref(VX_RV_KEY, 'null'));
+            if (!raw || typeof raw !== 'object') return vxRvDefaultState();
+            const st = vxRvDefaultState();
+            if (raw.self && typeof raw.self === 'object') {
+                st.self.rank = vxRvRank(raw.self.rank) ? raw.self.rank : '';
+                st.self.tick = raw.self.tick !== false;
+            }
+            if (raw.bulk && typeof raw.bulk === 'object') {
+                st.bulk.rank = vxRvRank(raw.bulk.rank) ? raw.bulk.rank : '';
+                st.bulk.tick = raw.bulk.tick !== false;
+            }
+            if (raw.users && typeof raw.users === 'object') {
+                for (const [name, val] of Object.entries(raw.users)) {
+                    if (!val || typeof val !== 'object') continue;
+                    st.users[name.toLowerCase()] = {
+                        rank: vxRvRank(val.rank) ? val.rank : '',
+                        tick: val.tick !== false
+                    };
+                }
+            }
+            return st;
+        } catch (_) {
+            return vxRvDefaultState();
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
