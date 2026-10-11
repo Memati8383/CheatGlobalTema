@@ -5635,6 +5635,13 @@
         return `<i class="fa--xf fa-fw far fa-badge-check vx-rv-tick" aria-hidden="true"><svg viewBox="0 0 512 512" role="img"><path d="${VX_RV_TICK_PATH}"></path></svg></i>`;
     }
 
+    function vxRvCleanName(el) {
+        if (!el) return '';
+        const clone = el.cloneNode(true);
+        clone.querySelectorAll('i, svg, .vx-rv-tick').forEach((n) => n.remove());
+        return vxClean(clone.textContent);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
