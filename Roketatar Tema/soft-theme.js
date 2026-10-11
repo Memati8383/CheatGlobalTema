@@ -5627,6 +5627,10 @@
         savePref(VX_RV_KEY, JSON.stringify(st));
     }
 
+    function vxRvRank(id) {
+        return VX_RV_RANKS.find((r) => r.id === id) || null;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
