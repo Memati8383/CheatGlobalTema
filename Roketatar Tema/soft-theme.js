@@ -5623,6 +5623,10 @@
         }
     }
 
+    function vxRvSaveState(st) {
+        savePref(VX_RV_KEY, JSON.stringify(st));
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
