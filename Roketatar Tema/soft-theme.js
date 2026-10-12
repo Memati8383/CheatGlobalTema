@@ -5642,6 +5642,10 @@
         return vxClean(clone.textContent);
     }
 
+    function vxRvAnchorName(anchor) {
+        return vxRvCleanName(anchor);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
