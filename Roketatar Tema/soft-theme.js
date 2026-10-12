@@ -5651,6 +5651,16 @@
         return anchor.querySelector('span.username--style, span[class*="username--"]') || anchor.querySelector('span') || anchor;
     }
 
+    function vxRvOwnerEl(banner) {
+        let node = banner.parentElement;
+        for (let depth = 0; node && depth < 8; depth++, node = node.parentElement) {
+            if (node === document.body) break;
+            const u = node.querySelector('.username, .memberHeader-name a, .memberHeader-name');
+            if (u && u !== banner) return u;
+        }
+        return null;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
