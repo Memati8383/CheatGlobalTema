@@ -5646,6 +5646,11 @@
         return vxRvCleanName(anchor);
     }
 
+    function vxRvNameTarget(anchor) {
+        if (!anchor) return null;
+        return anchor.querySelector('span.username--style, span[class*="username--"]') || anchor.querySelector('span') || anchor;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
