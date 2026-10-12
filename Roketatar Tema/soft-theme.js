@@ -5661,6 +5661,14 @@
         return null;
     }
 
+    function vxRvMe() {
+        let name = vxCurrentUsername();
+        if (name) return name;
+        const el = document.querySelector('.p-navgroup-link--user .p-navgroup-linkText, .p-navgroup-link--user');
+        if (!el) return '';
+        return vxRvCleanName(el).toLowerCase();
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
