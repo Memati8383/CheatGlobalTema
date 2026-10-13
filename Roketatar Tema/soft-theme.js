@@ -5686,6 +5686,15 @@
         return st.bulk.tick !== false;
     }
 
+    function vxRvRestoreBanner(banner) {
+        if (!banner || !banner.hasAttribute('data-vx-rv-orig-class')) return;
+        banner.className = banner.getAttribute('data-vx-rv-orig-class');
+        banner.innerHTML = banner.getAttribute('data-vx-rv-orig-html') || '';
+        banner.removeAttribute('data-vx-rv-orig-class');
+        banner.removeAttribute('data-vx-rv-orig-html');
+        banner.removeAttribute('data-vx-rv-rank');
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
