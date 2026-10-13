@@ -5669,6 +5669,15 @@
         return vxRvCleanName(el).toLowerCase();
     }
 
+    function vxRvRankFor(st, name, me) {
+        if (!name) return null;
+        if (me && name === me) return vxRvRank(st.self.rank);
+        const u = st.users[name];
+        if (u && u.rank) return vxRvRank(u.rank);
+        if (st.bulk.rank) return vxRvRank(st.bulk.rank);
+        return null;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
