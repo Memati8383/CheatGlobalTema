@@ -5678,6 +5678,14 @@
         return null;
     }
 
+    function vxRvTickFor(st, name, me) {
+        if (!name) return false;
+        if (me && name === me) return st.self.tick !== false;
+        const u = st.users[name];
+        if (u && typeof u.tick === 'boolean') return u.tick;
+        return st.bulk.tick !== false;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
