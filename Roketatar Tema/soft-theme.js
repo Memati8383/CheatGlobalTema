@@ -5704,6 +5704,21 @@
         el.removeAttribute('data-vx-rv-rank');
     }
 
+    function vxRvStyleName(anchor, rank) {
+        const target = vxRvNameTarget(anchor);
+        if (!target) return;
+        const mapped = VX_RV_NAME_STYLES[rank.id];
+        if (!mapped) {
+            vxRvRestoreName(target);
+            return;
+        }
+        if (!target.hasAttribute('data-vx-rv-name-orig-class')) {
+            target.setAttribute('data-vx-rv-name-orig-class', target.className);
+        }
+        if (target.className !== mapped) target.className = mapped;
+        target.setAttribute('data-vx-rv-rank', rank.id);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
