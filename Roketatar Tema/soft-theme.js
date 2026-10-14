@@ -5777,6 +5777,14 @@
         });
     }
 
+    function vxRvScheduleApply() {
+        if (vxRvApplyTimer) return;
+        vxRvApplyTimer = setTimeout(() => {
+            vxRvApplyTimer = null;
+            vxRvApply();
+        }, 80);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
