@@ -5728,6 +5728,14 @@
         target.insertAdjacentHTML('beforeend', vxRvTickHtml());
     }
 
+    function vxRvRemoveTick(anchor) {
+        if (!anchor) return;
+        anchor.querySelectorAll('.vx-rv-tick').forEach((n) => n.remove());
+        const target = vxRvNameTarget(anchor);
+        if (target && target !== anchor) target.querySelectorAll('.vx-rv-tick').forEach((n) => n.remove());
+    }
+
+    // Kayıtlı rank/tik seçimlerini sayfadaki .userBanner ve .username düğümlerine uygular.
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
