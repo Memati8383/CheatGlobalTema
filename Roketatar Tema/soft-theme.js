@@ -5736,6 +5736,47 @@
     }
 
     // Kayıtlı rank/tik seçimlerini sayfadaki .userBanner ve .username düğümlerine uygular.
+    function vxRvApply() {
+        const st = vxRvState();
+        const me = vxRvMe();
+
+        document.querySelectorAll('.userBanner').forEach((banner) => {
+            if (banner.closest('#vx-rankview-panel')) return;
+            const ownerEl = vxRvOwnerEl(banner);
+            const name = ownerEl ? vxRvAnchorName(ownerEl).toLowerCase() : '';
+            const rank = vxRvRankFor(st, name, me);
+            if (!rank) {
+                if (banner.hasAttribute('data-vx-rv-orig-class')) vxRvRestoreBanner(banner);
+                return;
+            }
+            if (!banner.hasAttribute('data-vx-rv-orig-class')) {
+                banner.setAttribute('data-vx-rv-orig-class', banner.className);
+                banner.setAttribute('data-vx-rv-orig-html', banner.innerHTML);
+            }
+            const cls = `userBanner cg-rank cg-${rank.id} message-userBanner`;
+            if (banner.className !== cls || banner.getAttribute('data-vx-rv-rank') !== rank.id) {
+                banner.className = cls;
+                banner.setAttribute('data-vx-rv-rank', rank.id);
+                banner.innerHTML = `<span class="userBanner-before"></span><strong>${vxEsc(rank.label)}</strong><span class="userBanner-after"></span>`;
+            }
+        });
+
+        document.querySelectorAll('.username').forEach((anchor) => {
+            if (anchor.closest('#vx-rankview-panel')) return;
+            const name = vxRvAnchorName(anchor).toLowerCase();
+            const rank = vxRvRankFor(st, name, me);
+            if (!rank) {
+                const target = vxRvNameTarget(anchor);
+                if (target) vxRvRestoreName(target);
+                anchor.querySelectorAll('.vx-rv-tick').forEach((n) => n.remove());
+                return;
+            }
+            vxRvStyleName(anchor, rank);
+            if (vxRvTickFor(st, name, me)) vxRvAddTick(anchor);
+            else vxRvRemoveTick(anchor);
+        });
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
