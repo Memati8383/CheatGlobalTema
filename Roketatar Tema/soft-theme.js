@@ -5719,6 +5719,15 @@
         target.setAttribute('data-vx-rv-rank', rank.id);
     }
 
+    function vxRvAddTick(anchor) {
+        const target = vxRvNameTarget(anchor);
+        if (!target) return;
+        const existing = target.querySelector('.vx-rv-tick');
+        if (existing && existing === target.lastElementChild) return;
+        target.querySelectorAll('.vx-rv-tick').forEach((n) => n.remove());
+        target.insertAdjacentHTML('beforeend', vxRvTickHtml());
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
