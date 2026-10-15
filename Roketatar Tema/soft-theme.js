@@ -5844,6 +5844,22 @@
 
     const vxRvSleep = (ms) => new Promise((res) => setTimeout(res, ms));
 
+    async function vxRvFetchMemberPages(count) {
+        const pages = [];
+        for (let i = 0; i < count; i++) pages.push(vxRvNextPage + i);
+        return Promise.all(
+            pages.map(async (page) => {
+                try {
+                    const res = await fetch('/members/list/?page=' + page, { credentials: 'include' });
+                    if (!res.ok) return null;
+                    return new DOMParser().parseFromString(await res.text(), 'text/html');
+                } catch (_) {
+                    return null;
+                }
+            })
+        );
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
