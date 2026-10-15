@@ -5785,6 +5785,10 @@
         }, 80);
     }
 
+    function vxRvRankOptions(selected) {
+        return `<option value="">— Değiştirme —</option>` + VX_RV_RANKS.map((r) => `<option value="${r.id}"${r.id === selected ? ' selected' : ''}>${vxEsc(r.label)}</option>`).join('');
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
