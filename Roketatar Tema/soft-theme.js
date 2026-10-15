@@ -5800,6 +5800,20 @@
         return null;
     }
 
+    function vxRvRankFromMessages(count) {
+        const n = Number(count) || 0;
+        if (n >= 20000) return vxRvRank('kidemli');
+        if (n >= 5000) return vxRvRank('prime');
+        if (n >= 2000) return vxRvRank('efsane');
+        if (n >= 900) return vxRvRank('master');
+        if (n >= 500) return vxRvRank('diamond');
+        if (n >= 250) return vxRvRank('gold');
+        if (n >= 100) return vxRvRank('platinum');
+        if (n >= 50) return vxRvRank('silver');
+        if (n >= 20) return vxRvRank('bronz');
+        return vxRvRank('yeni');
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
