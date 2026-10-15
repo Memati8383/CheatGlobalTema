@@ -5789,6 +5789,17 @@
         return `<option value="">— Değiştirme —</option>` + VX_RV_RANKS.map((r) => `<option value="${r.id}"${r.id === selected ? ' selected' : ''}>${vxEsc(r.label)}</option>`).join('');
     }
 
+    function vxRvRankFromStyle(styleClass) {
+        const cls = (styleClass || '').trim();
+        if (!cls) return null;
+        for (const [rankId, mapped] of Object.entries(VX_RV_NAME_STYLES)) {
+            if (mapped.split(/\s+/)[0] === cls.split(/\s+/)[0]) return vxRvRank(rankId);
+        }
+        // Özel isim stili olmayan rütbeler (örn. staff sınıfı) için tahmin yapılmaz
+        if (/username--staff/.test(cls)) return null;
+        return null;
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
