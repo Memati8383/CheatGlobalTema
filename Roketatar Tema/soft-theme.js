@@ -5814,6 +5814,36 @@
         return vxRvRank('yeni');
     }
 
+    function vxRvParseMemberRows(doc) {
+        const found = [];
+        doc.querySelectorAll('.contentRow').forEach((row) => {
+            const userLink = row.querySelector('a.username[href^="/members/"], .contentRow-header a[href^="/members/"]');
+            if (!userLink) return;
+            const name = vxClean(userLink.textContent);
+            if (!name) return;
+            const key = name.toLowerCase();
+            const inner = userLink.querySelector('span');
+            const avatarImg = row.querySelector('.avatar img');
+            const avatarEl = row.querySelector('.avatar');
+            const msgDd = [...row.querySelectorAll('dl.pairs dt')].find((dt) => /Mesajlar/i.test(dt.textContent));
+            const messages = msgDd ? Number((msgDd.nextElementSibling?.textContent || '').replace(/[^0-9]/g, '')) || 0 : 0;
+            const avatar = avatarImg ? avatarImg.getAttribute('src') : '';
+            const defaultColor = avatarEl ? avatarEl.getAttribute('style') || '' : '';
+            found.push({
+                key,
+                name,
+                href: userLink.getAttribute('href'),
+                styleClass: inner ? inner.className : '',
+                messages,
+                avatar,
+                defaultColor
+            });
+        });
+        return found;
+    }
+
+    const vxRvSleep = (ms) => new Promise((res) => setTimeout(res, ms));
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
