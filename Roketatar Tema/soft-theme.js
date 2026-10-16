@@ -5860,6 +5860,28 @@
         );
     }
 
+    function vxRvParseProfile(doc) {
+        const userLink = doc.querySelector('.memberHeader-name a.username, .memberHeader-main a.username, .memberHeader-main .username, h1 .username');
+        const titleName = vxClean((doc.title || '').split('|')[0]);
+        const name = userLink ? vxRvCleanName(userLink) : titleName;
+        if (!name || /giriş yap|login/i.test(name)) return null;
+        const key = name.toLowerCase();
+        const inner = userLink ? userLink.querySelector('span') : null;
+        const banner = doc.querySelector('.memberHeader-banners .userBanner, .userBanner');
+        const bannerClass = banner ? [...banner.classList].find((c) => c.startsWith('cg-') && c !== 'cg-rank') || '' : '';
+        const avatarImg = doc.querySelector('.memberHeader-avatar img, .memberHeader-main .avatar img, .memberHeader .avatar img, .memberHeader-main img');
+        const href = (userLink && userLink.getAttribute('href')) || doc.querySelector('.memberHeader-avatar a[href^="/members/"], .memberHeader-main a[href^="/members/"]')?.getAttribute('href') || '';
+        return {
+            key,
+            name,
+            href,
+            styleClass: inner && inner.className ? inner.className : bannerClass ? 'rank:' + bannerClass : '',
+            messages: 0,
+            avatar: avatarImg ? avatarImg.getAttribute('src') : '',
+            defaultColor: ''
+        };
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
