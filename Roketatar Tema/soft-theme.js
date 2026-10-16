@@ -5882,6 +5882,32 @@
         };
     }
 
+    async function vxRvLookupUser(query) {
+        const q = vxClean(query);
+        if (q.length < 2) return null;
+        try {
+            const url = location.origin + '/members/?username=' + encodeURIComponent(q);
+            const res = await fetch(url, { credentials: 'include' });
+            if (!res.ok) return null;
+            const html = await res.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const profile = vxRvParseProfile(doc);
+            if (profile) {
+                vxRvMemberCache.set(profile.key, profile);
+                return profile;
+            }
+            const rows = vxRvParseMemberRows(doc);
+            let first = null;
+            for (const u of rows) {
+                if (!vxRvMemberCache.has(u.key)) vxRvMemberCache.set(u.key, u);
+                if (!first) first = u;
+            }
+            return first;
+        } catch (_) {
+            return null;
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
