@@ -5908,6 +5908,30 @@
         }
     }
 
+    async function vxRvLoadMembersBatch(count = 8, render = true) {
+        if (vxRvLoading) return;
+        vxRvLoading = true;
+        try {
+            const results = await vxRvFetchMemberPages(count);
+            for (const doc of results) {
+                if (!doc) continue;
+                const max = Math.max(0, ...[...doc.querySelectorAll('a[href*="page="]')].map((a) => Number((a.getAttribute('href').match(/page=(\d+)/) || [])[1] || 0)));
+                if (max > vxRvTotalPages) vxRvTotalPages = max;
+                for (const u of vxRvParseMemberRows(doc)) {
+                    if (!vxRvMemberCache.has(u.key)) vxRvMemberCache.set(u.key, u);
+                }
+            }
+            vxRvNextPage += count;
+            const countEl = document.getElementById('vx-rv-grid-count');
+            if (countEl) {
+                countEl.textContent = `${vxRvMemberCache.size.toLocaleString('tr-TR')} kullanıcı yüklendi${vxRvTotalPages ? ' / ~' + (vxRvTotalPages * 5).toLocaleString('tr-TR') : ''}`;
+            }
+            if (render) vxRvRenderGrid();
+        } finally {
+            vxRvLoading = false;
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
