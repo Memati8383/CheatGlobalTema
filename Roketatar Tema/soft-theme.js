@@ -5932,6 +5932,26 @@
         }
     }
 
+    async function vxRvAutoLoad() {
+        if (vxRvAutoLoading) return;
+        vxRvAutoLoading = true;
+        let batches = 0;
+        while (true) {
+            if (!document.getElementById('vx-rankview-panel')) break;
+            if (vxRvTotalPages && vxRvNextPage > vxRvTotalPages) break;
+            try {
+                await vxRvLoadMembersBatch(8, false);
+            } catch (_) {
+                await vxRvSleep(400);
+            }
+            batches++;
+            if (batches % 5 === 0) vxRvRenderGrid();
+            await vxRvSleep(80);
+        }
+        vxRvAutoLoading = false;
+        vxRvRenderGrid();
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
