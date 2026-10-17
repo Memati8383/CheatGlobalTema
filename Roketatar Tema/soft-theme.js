@@ -5959,6 +5959,43 @@
         return vxRvRankFromStyle(m.styleClass) || vxRvRankFromMessages(m.messages);
     }
 
+    function vxRvRenderGrid() {
+        const host = document.getElementById('vx-rv-grid');
+        if (!host) return;
+        const st = vxRvState();
+        const me = vxRvMe();
+        const q = vxRvSearch.toLowerCase();
+        const all = [...vxRvMemberCache.values()];
+        const pageItems = all.filter((u) => !q || u.name.toLowerCase().includes(q));
+
+        const countEl = document.getElementById('vx-rv-grid-count');
+        if (countEl) {
+            countEl.textContent = `${all.length.toLocaleString('tr-TR')} kullanıcı yüklendi${vxRvTotalPages ? ' / ~' + (vxRvTotalPages * 5).toLocaleString('tr-TR') : ''}`;
+        }
+
+        if (!pageItems.length) {
+            host.innerHTML = `<div class="vx-rv-empty">Kullanıcı bulunamadı.</div>`;
+            return;
+        }
+        host.innerHTML = pageItems
+            .map((u) => {
+                const rank = vxRvMemberRank(u, st);
+                const override = st.users[u.key]?.rank || '';
+                const isMe = me && u.key === me;
+                const avatarHtml = u.avatar
+                    ? `<img src="${vxEsc(u.avatar)}" alt="" loading="lazy">`
+                    : `<span class="vx-rv-avatar-letter" style="${vxEsc(u.defaultColor)}">${vxEsc((u.name[0] || '?').toUpperCase())}</span>`;
+                return `<div class="vx-rv-card${isMe ? ' is-me' : ''}" data-vx-card="${vxEsc(u.key)}">
+                <div class="vx-rv-card-avatar">${avatarHtml}</div>
+                <div class="vx-rv-card-name" title="${vxEsc(u.name)}">${vxEsc(u.name)}${isMe ? ' <em class="vx-rv-you">Sen</em>' : ''}</div>
+                <div class="vx-rv-card-rank">${rank ? `<span class="userBanner cg-rank cg-${rank.id} message-userBanner"><span class="userBanner-before"></span><strong>${vxEsc(rank.label)}</strong><span class="userBanner-after"></span></span>` : '<span class="vx-rv-empty">—</span>'}</div>
+                <select class="vx-rv-card-select" data-vx-user-select="${vxEsc(u.key)}" title="Bu kullanıcının rankını değiştir">${vxRvRankOptions(override)}</select>
+                <label class="vx-rv-card-tick" title="Güvenilir Üye tiki"><input type="checkbox" data-vx-user-tick="${vxEsc(u.key)}"${st.users[u.key]?.tick ? ' checked' : ''}><span>tik</span></label>
+            </div>`;
+            })
+            .join('');
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
