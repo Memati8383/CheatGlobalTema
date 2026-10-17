@@ -6016,6 +6016,180 @@
         }
     }
 
+    function mountRankViewPanel() {
+        if (!document.body) return;
+        const me = vxRvMe();
+        let panel = document.getElementById('vx-rankview-panel');
+        if (!panel) {
+            panel = document.createElement('div');
+            panel.id = 'vx-rankview-panel';
+            panel.className = 'vx-rv-panel vx-rv-panel--wide';
+            panel.setAttribute('role', 'dialog');
+            panel.setAttribute('aria-label', 'Rank Görünümü');
+            panel.innerHTML = `
+                <div class="vx-rv-head">
+                    <span class="vx-rv-title">Rank Görünümü</span>
+                    <button type="button" class="vx-rv-close" aria-label="Kapat">×</button>
+                </div>
+                <div class="vx-rv-body">
+                    <section class="vx-rv-section">
+                        <div class="vx-rv-section-title">Kendim${me ? ` <span class="vx-rv-me-name">${vxEsc(me)}</span>` : ''}</div>
+                        <label class="vx-rv-field">
+                            <span>Rank</span>
+                            <select id="vx-rv-self-rank">${vxRvRankOptions('')}</select>
+                        </label>
+                        <label class="vx-rv-check">
+                            <input type="checkbox" id="vx-rv-self-tick" checked>
+                            <span>Güvenilir Üye tiki</span>
+                        </label>
+                        <div class="vx-rv-preview-wrap">
+                            <span class="vx-rv-preview-label">Önizleme</span>
+                            <div id="vx-rv-preview" class="vx-rv-preview"></div>
+                        </div>
+                    </section>
+
+                    <section class="vx-rv-section">
+                        <div class="vx-rv-section-title">Tümüne Uygula</div>
+                        <label class="vx-rv-field">
+                            <span>Toplu rank</span>
+                            <select id="vx-rv-bulk-rank">${vxRvRankOptions('')}</select>
+                        </label>
+                        <label class="vx-rv-check">
+                            <input type="checkbox" id="vx-rv-bulk-tick" checked>
+                            <span>Herkese Güvenilir Üye tiki</span>
+                        </label>
+                        <button type="button" id="vx-rv-bulk-clear" class="vx-rv-btn">Toplu seçimi temizle</button>
+                    </section>
+
+                    <section class="vx-rv-section vx-rv-section--users">
+                        <div class="vx-rv-section-title vx-rv-section-title--row">
+                            <span>Forum Kullanıcıları</span>
+                            <span id="vx-rv-grid-count" class="vx-rv-grid-count"></span>
+                        </div>
+                        <input id="vx-rv-search" class="vx-rv-input" type="search" placeholder="Kullanıcı ara…">
+                        <div id="vx-rv-grid" class="vx-rv-grid"><div class="vx-rv-empty">Kullanıcılar yükleniyor…</div></div>
+                        <button type="button" id="vx-rv-loadmore" class="vx-rv-btn">Daha fazla (+20)</button>
+                    </section>
+
+                    <div class="vx-rv-actions">
+                        <button type="button" id="vx-rv-reset" class="vx-rv-btn">Tümünü Sıfırla</button>
+                    </div>
+                    <div class="vx-rv-note">Yalnızca senin ekranında görünür; sunucudaki rank ve yetkiler değişmez.</div>
+                </div>`;
+            document.body.appendChild(panel);
+
+            panel.addEventListener('click', (e) => e.stopPropagation());
+            panel.querySelector('.vx-rv-close')?.addEventListener('click', () => hideRankViewPanel());
+
+            panel.querySelector('#vx-rv-self-rank')?.addEventListener('change', (e) => {
+                const st = vxRvState();
+                st.self.rank = e.target.value || '';
+                vxRvSaveState(st);
+                vxRvSyncPanel();
+                vxRvApply();
+            });
+            panel.querySelector('#vx-rv-self-tick')?.addEventListener('change', (e) => {
+                const st = vxRvState();
+                st.self.tick = e.target.checked;
+                vxRvSaveState(st);
+                vxRvSyncPanel();
+                vxRvApply();
+            });
+            panel.querySelector('#vx-rv-bulk-rank')?.addEventListener('change', (e) => {
+                const st = vxRvState();
+                st.bulk.rank = e.target.value || '';
+                vxRvSaveState(st);
+                vxRvRenderGrid();
+                vxRvApply();
+            });
+            panel.querySelector('#vx-rv-bulk-tick')?.addEventListener('change', (e) => {
+                const st = vxRvState();
+                st.bulk.tick = e.target.checked;
+                vxRvSaveState(st);
+                vxRvApply();
+            });
+            panel.querySelector('#vx-rv-bulk-clear')?.addEventListener('click', () => {
+                const st = vxRvState();
+                st.bulk = { rank: '', tick: true };
+                vxRvSaveState(st);
+                vxRvSyncPanel();
+                vxRvRenderGrid();
+                vxRvApply();
+            });
+            panel.querySelector('#vx-rv-loadmore')?.addEventListener('click', async (e) => {
+                const btn = e.currentTarget;
+                if (btn.disabled) return;
+                btn.disabled = true;
+                btn.textContent = 'Yükleniyor…';
+                await vxRvLoadMembersBatch(4, false);
+                vxRvRenderGrid();
+                btn.disabled = false;
+                btn.textContent = 'Daha fazla (+20)';
+            });
+            let vxRvSearchTimer = null;
+            panel.querySelector('#vx-rv-search')?.addEventListener('input', (e) => {
+                const val = e.target.value || '';
+                vxRvSearch = val;
+                vxRvRenderGrid();
+                if (vxRvSearchTimer) clearTimeout(vxRvSearchTimer);
+                const q = vxClean(val);
+                if (q.length < 2) return;
+                vxRvSearchTimer = setTimeout(async () => {
+                    const found = await vxRvLookupUser(q);
+                    if (found && vxRvSearch === val) {
+                        vxRvGridPage = 0;
+                        vxRvRenderGrid();
+                    }
+                }, 260);
+            });
+            panel.querySelector('#vx-rv-reset')?.addEventListener('click', () => {
+                vxRvSaveState(vxRvDefaultState());
+                vxRvSyncPanel();
+                vxRvRenderGrid();
+                vxRvApply();
+            });
+
+            panel.addEventListener('change', (e) => {
+                const sel = e.target.closest?.('[data-vx-user-select]');
+                if (sel) {
+                    const key = sel.getAttribute('data-vx-user-select').toLowerCase();
+                    const st = vxRvState();
+                    const cur = st.users[key] || { rank: '', tick: true };
+                    cur.rank = sel.value || '';
+                    if (!cur.rank && cur.tick) delete st.users[key];
+                    else st.users[key] = cur;
+                    vxRvSaveState(st);
+                    vxRvRenderGrid();
+                    vxRvApply();
+                    return;
+                }
+                const tick = e.target.closest?.('[data-vx-user-tick]');
+                if (tick) {
+                    const key = tick.getAttribute('data-vx-user-tick').toLowerCase();
+                    const st = vxRvState();
+                    const cur = st.users[key] || { rank: '', tick: true };
+                    cur.tick = tick.checked;
+                    if (!cur.rank && cur.tick) delete st.users[key];
+                    else st.users[key] = cur;
+                    vxRvSaveState(st);
+                    vxRvRenderGrid();
+                    vxRvApply();
+                }
+            });
+        }
+        vxRvSyncPanel();
+        if (!vxRvMemberCache.size) {
+            vxRvLoadMembersBatch(4, true);
+        } else {
+            vxRvRenderGrid();
+        }
+        vxRvApply();
+        if (!vxRvObserver) {
+            vxRvObserver = new MutationObserver(() => vxRvScheduleApply());
+            vxRvObserver.observe(document.body, { childList: true, subtree: true });
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
