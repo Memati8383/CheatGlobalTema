@@ -5952,6 +5952,13 @@
         vxRvRenderGrid();
     }
 
+    function vxRvMemberRank(m, st) {
+        if (st.users[m.key]?.rank) return vxRvRank(st.users[m.key].rank);
+        if (st.bulk.rank) return vxRvRank(st.bulk.rank);
+        if (m.styleClass && m.styleClass.startsWith('rank:')) return vxRvRank(m.styleClass.slice(5));
+        return vxRvRankFromStyle(m.styleClass) || vxRvRankFromMessages(m.messages);
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
