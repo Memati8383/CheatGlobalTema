@@ -5996,6 +5996,26 @@
             .join('');
     }
 
+    function vxRvSyncPanel() {
+        const st = vxRvState();
+        const selfRank = document.getElementById('vx-rv-self-rank');
+        const selfTick = document.getElementById('vx-rv-self-tick');
+        const bulkRank = document.getElementById('vx-rv-bulk-rank');
+        const bulkTick = document.getElementById('vx-rv-bulk-tick');
+        if (selfRank) selfRank.value = st.self.rank || '';
+        if (selfTick) selfTick.checked = st.self.tick !== false;
+        if (bulkRank) bulkRank.value = st.bulk.rank || '';
+        if (bulkTick) bulkTick.checked = st.bulk.tick !== false;
+        const prev = document.getElementById('vx-rv-preview');
+        if (selfRank && prev) {
+            const rank = vxRvRank(selfRank.value);
+            prev.innerHTML = rank
+                ? `<span class="userBanner cg-rank cg-${vxEsc(rank.id)} message-userBanner"><span class="userBanner-before"></span><strong>${vxEsc(rank.label)}</strong><span class="userBanner-after"></span></span>` +
+                  (st.self.tick !== false ? `<span class="vx-rv-preview-tick">${vxRvTickHtml()}</span>` : '')
+                : `<span class="vx-rv-empty">Rank seçilmedi</span>`;
+        }
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
