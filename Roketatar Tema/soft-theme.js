@@ -6190,6 +6190,17 @@
         }
     }
 
+    function showRankViewPanel() {
+        mountRankViewPanel();
+        const panel = document.getElementById('vx-rankview-panel');
+        if (!panel) return;
+        hideThemeFlyout();
+        if (typeof hideCategoryFlyout === 'function') hideCategoryFlyout();
+        if (typeof hideRoketatarDataPanel === 'function') hideRoketatarDataPanel();
+        panel.classList.add('is-visible');
+        document.getElementById('dock-rank-btn')?.classList.add('is-active');
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
