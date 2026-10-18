@@ -6201,6 +6201,12 @@
         document.getElementById('dock-rank-btn')?.classList.add('is-active');
     }
 
+    function hideRankViewPanel() {
+        const panel = document.getElementById('vx-rankview-panel');
+        if (panel) panel.classList.remove('is-visible');
+        document.getElementById('dock-rank-btn')?.classList.remove('is-active');
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
