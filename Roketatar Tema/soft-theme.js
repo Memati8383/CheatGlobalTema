@@ -6215,6 +6215,25 @@
 
     // Üst menü yatay kaydırma okları (XenForo hScroller'ı devre dışı kaldığında kendi kaydırmamız)
     let vxNavArrowsBound = false;
+    function vxInitNavArrows() {
+        if (vxNavArrowsBound) return;
+        vxNavArrowsBound = true;
+        // Tekerlek dikey olsa bile üst menüde yatay kaydırmaya çevir; oklar kullanılmıyor.
+        document.addEventListener(
+            'wheel',
+            (e) => {
+                const scroller = e.target && e.target.closest ? e.target.closest('.p-nav-scroller .hScroller-scroll') : null;
+                if (!scroller) return;
+                if (scroller.scrollWidth <= scroller.clientWidth) return;
+                const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+                if (!delta) return;
+                e.preventDefault();
+                scroller.scrollLeft += delta;
+            },
+            { passive: false }
+        );
+    }
+
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
