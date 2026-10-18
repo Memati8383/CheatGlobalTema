@@ -6234,6 +6234,18 @@
         );
     }
 
+    function vxExtVersion() {
+        try {
+            if (typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.getManifest === 'function') {
+                return String(chrome.runtime.getManifest().version || '');
+            }
+        } catch (_) {
+            /* yut */
+        }
+        return '';
+    }
+
+    // Güncelleme bildirimi: eklenti sürümü değiştiyse kullanıcıya bir kez toast göster.
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
