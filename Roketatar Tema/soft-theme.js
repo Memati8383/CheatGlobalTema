@@ -6207,6 +6207,14 @@
         document.getElementById('dock-rank-btn')?.classList.remove('is-active');
     }
 
+    function toggleRankViewPanel() {
+        const panel = document.getElementById('vx-rankview-panel');
+        if (panel && panel.classList.contains('is-visible')) hideRankViewPanel();
+        else showRankViewPanel();
+    }
+
+    // Üst menü yatay kaydırma okları (XenForo hScroller'ı devre dışı kaldığında kendi kaydırmamız)
+    let vxNavArrowsBound = false;
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
