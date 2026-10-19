@@ -6386,6 +6386,15 @@
             .replace(/[^a-z0-9]+/g, '-')
             .replace(/^-+|-+$/g, '');
     }
+    function vxTagStatusLabels(root) {
+        const scope = root && root.querySelectorAll ? root : document;
+        scope.querySelectorAll('.label:not(.vx-tool-label)').forEach((el) => {
+            const slug = vxLabelSlug(el.textContent);
+            if (slug && el.getAttribute('data-vx-label') !== slug) {
+                el.setAttribute('data-vx-label', slug);
+            }
+        });
+    }
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
