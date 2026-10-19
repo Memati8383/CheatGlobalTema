@@ -6246,6 +6246,42 @@
     }
 
     // Güncelleme bildirimi: eklenti sürümü değiştiyse kullanıcıya bir kez toast göster.
+    function vxAnnounceVersionUpdate() {
+        try {
+            if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) return;
+            if (!chrome.runtime || typeof chrome.runtime.getManifest !== 'function') return;
+            const cur = String(chrome.runtime.getManifest().version || '');
+            if (!cur) return;
+            const k = 'rk_seen_version_tema';
+            chrome.storage.local.get(k, (g) => {
+                const seen = g && g[k];
+                if (seen && String(seen) !== cur) {
+                    try {
+                        vxPushToast({
+                            title: 'Roketatar Tema güncellendi',
+                            subtitle: `sürüm ${seen} → ${cur}`,
+                            badge: 'YENİ',
+                            kind: 'admin',
+                            urgent: true
+                        });
+                    } catch (_) {
+                        /* yut */
+                    }
+                }
+                if (String(seen || '') !== cur) {
+                    try {
+                        chrome.storage.local.set({ [k]: cur });
+                    } catch (_) {
+                        /* yut */
+                    }
+                }
+            });
+        } catch (_) {
+            /* yut */
+        }
+    }
+
+    // Tüm bileşenleri bağlar; gecikmeli init'leri planlar ve küresel dinleyicileri ekler.
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
