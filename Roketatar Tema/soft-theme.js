@@ -6282,6 +6282,101 @@
     }
 
     // Tüm bileşenleri bağlar; gecikmeli init'leri planlar ve küresel dinleyicileri ekler.
+    function finalizeBoot() {
+        vxAnnounceVersionUpdate();
+        syncRootAttrs();
+        ensureSvgDefs();
+        ensureFonts();
+        mountBodyLayers();
+        mountThemeFlyout();
+        mountSpatialDock();
+        setTimeout(mountRankViewPanel, 600);
+        initCollapsibleSidebar();
+        watchSidebarMutations();
+        initCollapsibleCategories();
+        watchCategoryMutations();
+        setTimeout(initCollapsibleSidebar, 400);
+        setTimeout(initCollapsibleSidebar, 1200);
+        setTimeout(initCollapsibleCategories, 400);
+        setTimeout(initCollapsibleCategories, 1200);
+        if (!vxJobFlushBound) {
+            vxJobFlushBound = true;
+            window.addEventListener('pagehide', vxJobFlushAll);
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) vxJobFlushAll();
+            });
+        }
+        vxResumePersistedJobs();
+        vxMountDetailSections();
+        mountRoketatarDataPanel();
+        initAdminOnlineWatcher();
+        initNewThreadWatcher();
+        initNewMessageWatcher();
+        setTimeout(vxUpdateNotifyToolbar, 500);
+        setTimeout(() => {
+            vxMountDetailSections();
+        }, 800);
+        mountTopNavControls();
+        vxInitNavArrows();
+        tagLayoutHooks();
+        syncHeaderInlineBg();
+
+        setTimeout(tagLayoutHooks, 400);
+        setTimeout(tagLayoutHooks, 1200);
+
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+
+        window.addEventListener('pointermove', onPointerMove, { passive: true });
+        document.addEventListener('pointerleave', onPointerLeave, { passive: true });
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && isEnabled && fxEnabled) {
+                if (currentEngine === 'aura') {
+                    wakeShaderLoop();
+                } else {
+                    startDustAnimation();
+                }
+            } else {
+                if (dustRaf) cancelAnimationFrame(dustRaf);
+                dustRaf = null;
+                glRunning = false;
+            }
+        });
+
+        if (!prefersReducedMotion) {
+            vxIdle(() => {
+                if (currentEngine === 'aura' && fxEnabled && isEnabled) wakeShaderLoop();
+                else if (currentEngine === 'soft' && fxEnabled && isEnabled) startDustAnimation();
+            }, 1200);
+        }
+
+        document.addEventListener(
+            'click',
+            (e) => {
+                const themeFly = document.getElementById('soft-dock-theme-flyout');
+                const drawerBtn = document.getElementById('dock-drawer-btn');
+                if (themeFly && themeFly.classList.contains('is-visible')) {
+                    if (!themeFly.contains(e.target) && (!drawerBtn || !drawerBtn.contains(e.target))) {
+                        hideThemeFlyout();
+                    }
+                }
+            },
+            { passive: true }
+        );
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                hideThemeFlyout();
+                hideCategoryFlyout();
+            } else if (e.altKey && (e.key === 't' || e.key === 'T')) {
+                e.preventDefault();
+                toggleThemeFlyout();
+            }
+        });
+    }
+
+    // Durum rozeti ayrimi: metne gore data-vx-label (orn. inceleniyor / satiyorum)
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
