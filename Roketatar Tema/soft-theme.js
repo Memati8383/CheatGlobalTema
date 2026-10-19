@@ -6377,6 +6377,15 @@
     }
 
     // Durum rozeti ayrimi: metne gore data-vx-label (orn. inceleniyor / satiyorum)
+    function vxLabelSlug(raw) {
+        const map = { İ: 'i', I: 'i', ı: 'i', Ş: 's', ş: 's', Ğ: 'g', ğ: 'g', Ü: 'u', ü: 'u', Ö: 'o', ö: 'o', Ç: 'c', ç: 'c' };
+        return String(raw || '')
+            .trim()
+            .replace(/[İIıŞşĞğÜüÖöÇç]/g, (ch) => map[ch] || ch)
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+    }
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
