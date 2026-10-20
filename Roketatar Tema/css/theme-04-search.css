@@ -1,0 +1,20 @@
+.soft-search-dropdown,
+#soft-single-search-form .soft-search-dropdown {
+    display: none;
+}
+#soft-single-search-form > :not(.soft-search-pill-box):not(.soft-search-dropdown) {
+    display: none;
+}
+#dock-to-forums,
+.dock-item#dock-to-forums {
+    display: none;
+}
+#soft-atmo canvas#bg-canvas,
+#soft-atmo canvas#soft-dust {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+}
