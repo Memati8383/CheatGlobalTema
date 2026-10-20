@@ -1,0 +1,80 @@
+html:not(#_):not(#_):not(#_):not(#_):not([data-soft-off='1']) .block--category > .block-container > .block-header::before {
+    content: '✦';
+    display: inline-block;
+    margin-right: 9px;
+    color: var(--glow-2);
+    font-size: 0.88em;
+}
+/* =========================================================================
+   ROKETATAR CATEGORY — ana içerik kategori blokları (katlanabilir)
+   ========================================================================= */
+html:not(#_):not(#_):not(#_):not(#_):not([data-soft-off='1']) .block--category[data-vx-cat-collapsible='1'] > .block-container > .block-header,
+html:not(#_):not(#_):not(#_):not(#_):not([data-soft-off='1']) .block--category[data-vx-cat-collapsible='1'] > .block-container > .block-minorHeader,
+html:not(#_):not(#_):not(#_):not(#_):not([data-soft-off='1']) .block--category[data-vx-cat-collapsible='1'] > .block-header,
+html:not(#_):not(#_):not(#_):not(#_):not([data-soft-off='1']) .block--category[data-vx-cat-collapsible='1'] > .block-minorHeader {
+    position: relative !important;
+    padding-right: 46px !important;
+    cursor: pointer !important;
+    user-select: none !important;
+}
+.block--category[data-vx-cat-collapsible='1'] .vx-collapsible-header {
+    position: relative !important;
+}
+.block--category[data-vx-cat-collapsible='1'] .vx-cat-collapse-btn {
+    right: 12px !important;
+    width: 24px !important;
+    height: 24px !important;
+    z-index: 2 !important;
+}
+.block--category[data-vx-cat-collapsible='1'] .vx-cat-collapse-btn svg {
+    transition: transform 0.18s ease !important;
+}
+.block--category[data-vx-cat-collapsible='1'].vx-cat-collapsed .vx-cat-collapse-btn svg {
+    transform: rotate(-90deg) !important;
+}
+html:not(#_):not(#_):not(#_):not(#_):not([data-soft-off='1']) .block--category[data-vx-cat-collapsible='1'].vx-cat-collapsed > .block-container > .block-header,
+html:not(#_):not(#_):not(#_):not(#_):not([data-soft-off='1']) .block--category[data-vx-cat-collapsible='1'].vx-cat-collapsed > .block-container > .block-minorHeader {
+    border-bottom: 0 !important;
+    margin-bottom: 0 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    .block--category[data-vx-cat-collapsible='1'] .vx-cat-collapse-btn svg {
+        transition: none !important;
+    }
+}
+
+/* ROKETATAR CATEGORY ORDER — sürükle-bırak tutamacı */
+.block--category .vx-cat-drag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 18px;
+    margin-right: 6px;
+    vertical-align: -3px;
+    color: var(--muted, rgba(235, 240, 250, 0.72));
+    opacity: 0.55;
+    cursor: grab;
+    touch-action: none;
+    transition:
+        opacity 0.15s ease,
+        color 0.15s ease;
+}
+.block--category .vx-cat-drag:hover {
+    opacity: 1;
+    color: #fff;
+}
+.block--category .vx-cat-drag:active {
+    cursor: grabbing;
+}
+.block--category .vx-cat-drag svg {
+    width: 14px;
+    height: 14px;
+    display: block;
+    fill: currentColor;
+}
+.block--category.vx-cat-dragging {
+    opacity: 0.55;
+    outline: 1px dashed var(--line-strong, rgba(255, 255, 255, 0.3));
+    outline-offset: 2px;
+}
