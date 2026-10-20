@@ -6395,6 +6395,59 @@
             }
         });
     }
+    function vxObserveStatusLabels() {
+        vxTagStatusLabels(document);
+        if (typeof MutationObserver === 'undefined') return;
+        let queued = false;
+        const mo = new MutationObserver((muts) => {
+            if (queued) return;
+            queued = true;
+            requestAnimationFrame(() => {
+                queued = false;
+                let dirty = false;
+                for (const m of muts) {
+                    if (m.type === 'childList' && m.addedNodes.length) {
+                        dirty = true;
+                        break;
+                    }
+                }
+                if (dirty) vxTagStatusLabels(document);
+            });
+        });
+        mo.observe(document.documentElement, { childList: true, subtree: true });
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', vxObserveStatusLabels, { once: true });
+    } else {
+        vxObserveStatusLabels();
+    }
+
+    syncRootAttrs();
+    ensureSvgDefs();
+    try {
+        window.__rkThemeNs && window.__rkThemeNs.vxInitAvatarDownload();
+    } catch (_) {
+        /* yut */
+    }
+
+    // Otomatik güncelleme: yeni sürüm yüklendiğinde sayfayı yenile
+    if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
+        chrome.runtime.onMessage.addListener((req) => {
+            if (req && req.type === 'RK_PAGE_RELOAD') {
+                try {
+                    location.reload();
+                } catch (_) {
+                    /* yut */
+                }
+            }
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', finalizeBoot, { once: true });
+    } else {
+        finalizeBoot();
+    }
 })();
 
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
