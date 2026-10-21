@@ -1,0 +1,55 @@
+/* --- Başlık şeridi (JS ekler) --- */
+html:not(#_):not(#_):not(#_):not(#_):not([data-soft-off='1']) .menu.menu--alerts .rk-alert-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 14px;
+    background: var(--surface-head, linear-gradient(90deg, rgba(255, 255, 255, 0.06), transparent));
+    border-bottom: 1px solid var(--line-soft, rgba(255, 255, 255, 0.1));
+    backdrop-filter: blur(14px);
+}
+html:not(#_):not(#_):not(#_):not(#_):not([data-soft-off='1']) .menu.menu--alerts .rk-alert-head-title {
+    font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: var(--text, #ffffff);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+html:not(#_):not(#_):not(#_):not(#_):not([data-soft-off='1']) .menu.menu--alerts .rk-alert-head-title::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent, #bfa8f0);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #bfa8f0) 25%, transparent);
+}
+html:not(#_):not(#_):not(#_):not(#_):not([data-soft-off='1']) .menu.menu--alerts .rk-alert-head-count {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #ffffff;
+    padding: 3px 9px;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--accent, #bfa8f0) 60%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent, #bfa8f0) 80%, transparent);
+    white-space: nowrap;
+}
+html:not(#_):not(#_):not(#_):not(#_):not([data-soft-off='1']) .menu.menu--alerts .contentRow.is-unread::after,
+html:not(#_):not(#_):not(#_):not(#_):not([data-soft-off='1']) .menu.menu--alerts .menu-row.is-unread::after {
+    content: '';
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent, #bfa8f0);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #bfa8f0) 22%, transparent);
+}
