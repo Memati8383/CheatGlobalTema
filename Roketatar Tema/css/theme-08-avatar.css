@@ -1,0 +1,78 @@
+.vx-avatar-dl-btn:hover {
+    transform: scale(1.12);
+    background: rgba(60, 44, 90, 0.95);
+}
+.vx-avatar-dl-btn svg {
+    width: 68%;
+    height: 68%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+/* Sürüklenebilir sağ dock */
+#soft-spatial-dock,
+.right-spatial-dock,
+.left-spatial-dock {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    transition:
+        box-shadow 0.15s ease,
+        opacity 0.15s ease;
+}
+/* Dock sürükleme tutamacı */
+#soft-spatial-dock .dock-grip,
+.right-spatial-dock .dock-grip,
+.left-spatial-dock .dock-grip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 14px;
+    font-size: 11px;
+    line-height: 1;
+    letter-spacing: 1px;
+    color: rgba(255, 255, 255, 0.5);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    border-radius: 6px;
+    transition:
+        color 0.15s ease,
+        background 0.15s ease;
+}
+#soft-spatial-dock .dock-grip:hover,
+.right-spatial-dock .dock-grip:hover,
+.left-spatial-dock .dock-grip:hover {
+    color: rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.08);
+}
+#soft-spatial-dock.is-dragging .dock-grip,
+.right-spatial-dock.is-dragging .dock-grip {
+    cursor: grabbing;
+}
+.vx-panel-tab {
+    padding: 5px 8px;
+    font-size: 10.5px;
+    letter-spacing: 0;
+}
+.vx-panel-tab-badge {
+    min-width: 15px;
+    height: 14px;
+    padding: 0 4px;
+    font-size: 8.5px;
+    margin-left: 3px;
+}
+@media (max-width: 860px) {
+    .vx-panel-tabs {
+        flex-wrap: wrap;
+        overflow-x: visible;
+    }
+}
+@media (max-width: 620px) {
+    .roketatar-data-flyout .vx-stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
