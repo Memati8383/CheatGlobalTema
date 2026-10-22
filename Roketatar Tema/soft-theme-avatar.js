@@ -48,4 +48,47 @@
         return '';
     }
 
+    async function vxDownloadAvatar(img) {
+        const src = img.currentSrc || img.src;
+        if (!src) return;
+        const cands = [];
+        const orig = vxAvatarOriginal(src);
+        if (orig) cands.push(orig);
+        cands.push(src);
+        let blob = null;
+        for (const c of cands) {
+            try {
+                const r = await fetch(c, { credentials: 'include' });
+                if (!r.ok) continue;
+                const b = await r.blob();
+                if (!b || b.size < 64) continue;
+                if (b.type && !/^image\//.test(b.type)) continue;
+                blob = b;
+                break;
+            } catch (_) {
+                console.warn('[Roketatar] fetch/parse hatası:', _);
+            }
+        }
+        if (!blob) {
+            try {
+                window.open(src, '_blank');
+            } catch (_) {
+                /* yut */
+            }
+            return;
+        }
+        const extMap = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+        const ext = extMap[blob.type] || 'jpg';
+        const name = vxAvatarFileName(src, vxGuessAvatarName(img)) + '.' + ext;
+        const obj = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = obj;
+        a.download = name;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(obj), 8000);
+    }
+
 })();
