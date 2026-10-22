@@ -32,4 +32,20 @@
         }
     }
 
+    function vxGuessAvatarName(img) {
+        try {
+            const alt = img.getAttribute('alt') || '';
+            if (alt && alt.length > 0 && alt.length < 40) return alt;
+            const link = img.closest('a');
+            const t = link && link.getAttribute('title');
+            if (t) return t;
+            const holder = img.closest('.memberHeader, .message, .vx-detail-row, li');
+            const nm = holder && holder.querySelector('.username');
+            if (nm) return (nm.textContent || '').trim();
+        } catch (_) {
+            /* yut */
+        }
+        return '';
+    }
+
 })();
