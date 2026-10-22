@@ -18,4 +18,18 @@
         }
     }
 
+    function vxAvatarFileName(url, hint) {
+        try {
+            const u = new URL(url, location.origin);
+            const base = (u.pathname.split('/').pop() || 'avatar').replace(/\.[a-z0-9]+$/i, '');
+            const cleanHint = (hint || '')
+                .trim()
+                .replace(/[^\p{L}\p{N}_-]+/gu, '_')
+                .slice(0, 40);
+            return cleanHint ? cleanHint + '_' + base : base;
+        } catch (_) {
+            return hint || 'avatar';
+        }
+    }
+
 })();
