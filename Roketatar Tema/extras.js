@@ -59,4 +59,9 @@
         onlyOp: false
     };
 
+    function opAuthor() {
+        const first = getPosts()[0];
+        return first ? getAuthor(first) : '';
+    }
+
 })();
