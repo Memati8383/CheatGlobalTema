@@ -91,4 +91,85 @@
         setTimeout(() => URL.revokeObjectURL(obj), 8000);
     }
 
+    function vxInitAvatarDownload() {
+        if (window.__vxAvatarDlInit) return;
+        window.__vxAvatarDlInit = true;
+        let btn = null;
+        let hoverImg = null;
+        let hideTimer = null;
+
+        const isAvatarImg = (img) => {
+            if (!img || img.tagName !== 'IMG') return false;
+            if (img.dataset && img.dataset.vxNoDl === '1') return false;
+            if (img.classList && img.classList.contains('vx-avatar-img')) return true;
+            if (img.closest && img.closest('.avatar')) return true;
+            if (/avatar/i.test((img.className || '') + '')) return true;
+            if (/\/data\/avatars\//.test(img.src || '')) return true;
+            return false;
+        };
+
+        const ensureBtn = () => {
+            if (btn) return btn;
+            btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'vx-avatar-dl-btn';
+            btn.title = 'Avatarı tam kalitede indir';
+            btn.setAttribute('aria-label', 'Avatarı tam kalitede indir');
+            btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>';
+            btn.style.display = 'none';
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (hoverImg) vxDownloadAvatar(hoverImg);
+            });
+            btn.addEventListener('mouseenter', () => clearTimeout(hideTimer));
+            btn.addEventListener('mouseleave', () => scheduleHide());
+            document.body.appendChild(btn);
+            return btn;
+        };
+
+        const position = (img) => {
+            const b = ensureBtn();
+            const r = img.getBoundingClientRect();
+            const size = Math.max(20, Math.min(28, Math.min(r.width, r.height) * 0.42));
+            b.style.display = 'flex';
+            b.style.position = 'fixed';
+            b.style.width = b.style.height = size + 'px';
+            b.style.top = r.top - 4 + 'px';
+            b.style.left = r.right - size + 4 + 'px';
+        };
+
+        const scheduleHide = () => {
+            clearTimeout(hideTimer);
+            hideTimer = setTimeout(() => {
+                if (btn) btn.style.display = 'none';
+                hoverImg = null;
+            }, 220);
+        };
+
+        document.addEventListener(
+            'mouseover',
+            (e) => {
+                const img = e.target;
+                if (!isAvatarImg(img)) return;
+                hoverImg = img;
+                clearTimeout(hideTimer);
+                position(img);
+            },
+            { passive: true }
+        );
+
+        document.addEventListener(
+            'mouseout',
+            (e) => {
+                if (!isAvatarImg(e.target)) return;
+                scheduleHide();
+            },
+            { passive: true }
+        );
+    }
+
+    // Paylaşılan namespace: soft-theme.js bu init'i çağırır.
+    window.__rkThemeNs = window.__rkThemeNs || {};
+    window.__rkThemeNs.vxInitAvatarDownload = vxInitAvatarDownload;
 })();
