@@ -1,0 +1,496 @@
+/* Roketatar Tema — ek özellik arayüzü (konu araçları, galeri, taslak, şablon) */
+
+.rk-extra-toolbar {
+    display: block;
+    width: 100%;
+    flex: 0 0 100%;
+    margin: 0 0 8px;
+    clear: both;
+}
+.rk-extra-tool-row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 5px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 5px 8px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.rk-extra-tool-row::-webkit-scrollbar {
+    display: none;
+}
+.rk-extra-search {
+    flex: 0 1 170px;
+    min-width: 120px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(0, 0, 0, 0.25);
+    color: #fff;
+    font-size: 11.5px;
+    outline: none;
+}
+.rk-extra-search:focus {
+    border-color: var(--accent, #9eabc2);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #9eabc2) 30%, transparent);
+}
+.rk-extra-btn {
+    height: 28px;
+    padding: 0 9px;
+    border-radius: 8px;
+    flex: 0 0 auto;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: #e8edf6;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease;
+}
+.rk-extra-btn:hover {
+    background: rgba(255, 255, 255, 0.11);
+    color: #fff;
+}
+.rk-extra-btn.is-active {
+    background: color-mix(in srgb, var(--accent, #9eabc2) 22%, transparent);
+    border-color: color-mix(in srgb, var(--accent, #9eabc2) 55%, transparent);
+    color: #fff;
+}
+.rk-extra-count {
+    font-size: 11px;
+    color: #9aa7ba;
+    margin-left: auto;
+}
+/* canlı konu ile gelen yeni mesajlar */
+article.message.rk-extra-new {
+    animation: rk-extra-flash 2.4s ease;
+}
+@keyframes rk-extra-flash {
+    0% {
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #9eabc2) 80%, transparent);
+    }
+    100% {
+        box-shadow: 0 0 0 2px transparent;
+    }
+}
+.rk-extra-live-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translate(-50%, 20px);
+    padding: 10px 16px;
+    border-radius: 99px;
+    background: rgba(18, 14, 26, 0.94);
+    border: 1px solid color-mix(in srgb, var(--accent, #9eabc2) 50%, transparent);
+    color: #fff;
+    font-size: 12px;
+    z-index: 2147483002;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        opacity 0.2s ease,
+        transform 0.2s ease;
+}
+.rk-extra-live-toast.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+/* medya galerisi / lightbox */
+body.rk-extra-lb-locked {
+    overflow: hidden;
+}
+.rk-extra-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(4, 3, 8, 0.92);
+    backdrop-filter: blur(8px);
+}
+.rk-extra-lightbox.is-open {
+    display: flex;
+}
+.rk-extra-lb-img {
+    max-width: 92vw;
+    max-height: 86vh;
+    border-radius: 10px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+    user-select: none;
+}
+.rk-extra-lb-close,
+.rk-extra-lb-prev,
+.rk-extra-lb-next {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(20, 16, 28, 0.75);
+    color: #fff;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+.rk-extra-lb-close {
+    top: 16px;
+    right: 16px;
+}
+.rk-extra-lb-prev {
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+.rk-extra-lb-next {
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+.rk-extra-lb-close:hover,
+.rk-extra-lb-prev:hover,
+.rk-extra-lb-next:hover {
+    background: rgba(255, 255, 255, 0.18);
+}
+.rk-extra-lb-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 92vw;
+    max-height: 84vh;
+}
+.rk-extra-lb-video {
+    max-width: 92vw;
+    max-height: 84vh;
+    border-radius: 10px;
+    background: #000;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+}
+.rk-extra-lb-embed {
+    position: relative;
+    display: block;
+    width: min(720px, 88vw);
+    aspect-ratio: 16 / 9;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #0a0a10;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+    text-decoration: none;
+}
+.rk-extra-lb-embed img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    opacity: 0.85;
+}
+.rk-extra-lb-embed-play {
+    position: absolute;
+    inset: auto 12px 12px 12px;
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 8px 14px;
+    border-radius: 99px;
+    background: rgba(10, 8, 16, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    width: fit-content;
+}
+.rk-extra-lb-bar {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 92vw;
+    padding: 6px 8px 6px 14px;
+    border-radius: 99px;
+    background: rgba(20, 16, 28, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #cfd8e6;
+    font-size: 12px;
+    z-index: 1;
+}
+.rk-extra-lb-note {
+    max-width: 42vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #9fb4d0;
+}
+.rk-extra-lb-note:empty {
+    display: none;
+}
+.rk-extra-lb-download {
+    flex: 0 0 auto;
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 99px;
+    border: 1px solid color-mix(in srgb, var(--accent, #9eabc2) 55%, transparent);
+    background: color-mix(in srgb, var(--accent, #9eabc2) 22%, transparent);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.rk-extra-lb-download:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent, #9eabc2) 38%, transparent);
+}
+.rk-extra-lb-download:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+/* taslak çubuğu */
+.rk-extra-draft-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 12px;
+    color: #dfe6f1;
+}
+/* şablon menüsü */
+.rk-extra-tpl-wrap {
+    position: relative;
+    display: flex;
+    justify-content: flex-end;
+    margin: 4px 0;
+}
+.rk-extra-tpl-menu {
+    position: fixed;
+    z-index: 2147483000;
+    min-width: 220px;
+    max-width: 320px;
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 8px;
+    border-radius: 16px;
+    background: var(--surface-card, linear-gradient(160deg, rgba(40, 44, 58, 0.95), rgba(18, 20, 30, 0.94)));
+    background-color: rgba(18, 20, 30, 0.94);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid var(--line, rgba(255, 255, 255, 0.16));
+    box-shadow:
+        0 16px 40px rgba(0, 0, 0, 0.6),
+        0 0 18px -6px color-mix(in srgb, var(--glow, var(--accent, #bfa8f0)) 28%, transparent);
+    color: var(--text, #f4f6fb);
+    font-family:
+        'Outfit',
+        'Inter',
+        system-ui,
+        -apple-system,
+        'Segoe UI',
+        Roboto,
+        sans-serif;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--accent, #bfa8f0) 40%, transparent) transparent;
+}
+.rk-extra-tpl-menu::-webkit-scrollbar {
+    width: 6px;
+}
+.rk-extra-tpl-menu::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--accent, #bfa8f0) 40%, transparent);
+    border-radius: 99px;
+}
+.rk-extra-tpl-menu[hidden] {
+    display: none;
+}
+.rk-extra-tpl-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    padding: 9px 11px;
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--text, #eef1f8);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition:
+        background 0.15s ease,
+        color 0.15s ease;
+}
+.rk-extra-tpl-item:hover {
+    background: var(--surface-hover, rgba(255, 255, 255, 0.08));
+    color: #ffffff;
+}
+.rk-extra-tpl-item:focus-visible {
+    outline: 2px solid var(--accent, #bfa8f0);
+    outline-offset: -1px;
+}
+.rk-extra-tpl-add {
+    color: var(--accent, #9fb4d0);
+    font-style: italic;
+    font-weight: 600;
+    margin-top: 4px;
+    border-top: 1px solid var(--line-soft, rgba(255, 255, 255, 0.1));
+    border-radius: 0 0 11px 11px;
+    padding-top: 11px;
+}
+.rk-extra-tpl-add:hover {
+    background: color-mix(in srgb, var(--accent, #bfa8f0) 16%, transparent);
+    color: var(--glow-2, #ffffff);
+}
+.rk-extra-tpl-del {
+    color: var(--faint, #b06b6b);
+    padding: 0 4px;
+    font-size: 15px;
+    line-height: 1;
+    opacity: 0.7;
+    transition:
+        opacity 0.15s ease,
+        color 0.15s ease;
+}
+.rk-extra-tpl-item:hover .rk-extra-tpl-del {
+    opacity: 1;
+}
+.rk-extra-tpl-del:hover {
+    color: #ff6b7d;
+}
+.rk-extra-tpl-empty {
+    padding: 10px 11px;
+    font-size: 12px;
+    color: var(--muted, #93a0b5);
+    line-height: 1.5;
+}
+/* konu içi medya indirme düğmesi */
+.rk-media-dl-wrap {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    line-height: 0;
+}
+.rk-media-dl-wrap > video,
+.rk-media-dl-wrap > iframe {
+    display: block;
+}
+.rk-media-dl-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 5;
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 99px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(12, 10, 18, 0.78);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.88;
+    transition: opacity 0.15s ease, background 0.15s ease;
+}
+.rk-media-dl-btn:hover:not(:disabled) {
+    opacity: 1;
+    background: color-mix(in srgb, var(--accent, #9eabc2) 42%, rgba(12, 10, 18, 0.85));
+}
+.rk-media-dl-btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+/* embed ön yüzü — iframe tıklanana kadar yüklenmez */
+.rk-embed-facade {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: #07060b;
+    cursor: pointer;
+    overflow: hidden;
+}
+.rk-embed-facade img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.8;
+    pointer-events: none;
+}
+.rk-embed-facade-play {
+    position: relative;
+    z-index: 1;
+    padding: 8px 16px;
+    border-radius: 99px;
+    background: rgba(10, 8, 16, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+}
+.rk-embed-facade:hover img {
+    opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+    .rk-embed-facade img {
+        transition: none;
+    }
+}
+
+/* embed sarmalayıcısı: iframe kaynağı söküldüğünde 300x150'ye çökmeye son */
+.rk-media-dl-wrap.rk-embed-wrap {
+    position: relative;
+    display: block;
+    width: 100%;
+    max-width: 720px;
+    aspect-ratio: 16 / 9;
+    border-radius: 10px;
+    overflow: hidden;
+    line-height: 0;
+    background: #0b0d14;
+}
+.rk-media-dl-wrap.rk-embed-wrap > iframe {
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+}
+.rk-media-dl-wrap.rk-embed-wrap .rk-embed-facade {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(120% 120% at 30% 10%, rgba(130, 160, 255, 0.18), transparent 55%),
+        linear-gradient(140deg, #1a2133, #0b0e16);
+}
+
+/* s9e miniplayer sarmalayıcısı kendi padding-bottom oranını ekliyordu;
+   bizim 16:9 kutu ile birleşince 2 kat boş yükseklik oluşuyordu. */
+.s9e-miniplayer-inactive:has(.rk-embed-wrap),
+.s9e-miniplayer:has(.rk-embed-wrap),
+.s9e-miniplayer-active:has(.rk-embed-wrap) {
+    padding-bottom: 0 !important;
+    height: auto !important;
+}
