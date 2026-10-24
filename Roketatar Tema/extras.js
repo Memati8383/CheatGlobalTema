@@ -172,4 +172,16 @@
         applyFilters();
     }
 
+    function setLiveButton(btn, on) {
+        if (!btn) return;
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-pressed', String(on));
+        btn.textContent = on ? 'Canlı: Açık' : 'Canlı';
+    }
+
+    // ---------- sonsuz kaydırma (sayfa sonuna 600px kalınca sonraki sayfayı ekle) ----------
+    let scrollBusy = false;
+    let scrollDone = false;
+    let extraObserver = null;
+
 })();
