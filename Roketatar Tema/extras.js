@@ -88,4 +88,88 @@
     }
 
     // ---------- konu araç çubuğu (arama, OP, sessiz kelime, canlı, galeri) ----------
+    function buildToolbar() {
+        if (document.getElementById('rk-extra-toolbar')) return;
+        const bar = document.createElement('div');
+        bar.id = 'rk-extra-toolbar';
+        bar.className = 'rk-extra-toolbar';
+        bar.innerHTML = `
+            <div class="rk-extra-tool-row">
+                <input type="search" id="rk-extra-search" class="rk-extra-search" placeholder="Konu içinde ara…" aria-label="Konu içinde ara">
+                <button type="button" id="rk-extra-op-btn" class="rk-extra-btn" aria-pressed="false" title="Yalnızca konu sahibinin mesajları">Sadece konu sahibi</button>
+                <button type="button" id="rk-extra-gallery-btn" class="rk-extra-btn" title="Konudaki tüm görselleri aç">Galeri</button>
+                <button type="button" id="rk-extra-live-btn" class="rk-extra-btn" aria-pressed="false" title="Yeni mesajları otomatik yükle">Canlı</button>
+                <button type="button" id="rk-extra-mute-btn" class="rk-extra-btn" title="Sessize alınacak kelimeler">Sessiz kelimeler</button>
+                <span id="rk-extra-filter-count" class="rk-extra-count"></span>
+            </div>`;
+        // Konu başlığını daraltmasın: çubuğu breadcrumb pill'in HEMEN ÜSTÜNE yerleştir.
+        const bc = document.querySelector('ul.p-breadcrumbs, .p-breadcrumbs, .p-breadcrumbs--parent');
+        if (bc && bc.parentElement) {
+            const p = bc.parentElement;
+            p.insertBefore(bar, bc);
+            // Ebeveyn flex ise satır kırılmasına izin ver — yoksa breadcrumb ezilip boşalıyor.
+            try {
+                const cs = window.getComputedStyle(p);
+                if (cs.display && cs.display.includes('flex') && cs.flexWrap !== 'wrap') {
+                    p.style.flexWrap = 'wrap';
+                }
+            } catch (_) {
+                /* yut */
+            }
+        } else {
+            const host = document.querySelector('.p-body-header, .p-body-pageContent, .p-body') || document.body;
+            host.prepend(bar);
+        }
+
+        const search = bar.querySelector('#rk-extra-search');
+        const opBtn = bar.querySelector('#rk-extra-op-btn');
+        const galleryBtn = bar.querySelector('#rk-extra-gallery-btn');
+        const liveBtn = bar.querySelector('#rk-extra-live-btn');
+        const muteBtn = bar.querySelector('#rk-extra-mute-btn');
+
+        let tmr = null;
+        search.addEventListener('input', () => {
+            clearTimeout(tmr);
+            tmr = setTimeout(() => {
+                state.query = search.value;
+                applyFilters();
+            }, 150);
+        });
+
+        opBtn.addEventListener('click', () => {
+            state.onlyOp = !state.onlyOp;
+            opBtn.classList.toggle('is-active', state.onlyOp);
+            opBtn.setAttribute('aria-pressed', String(state.onlyOp));
+            applyFilters();
+        });
+
+        galleryBtn.addEventListener('click', () => openGallery(0));
+
+        // Canlı konu: durum kayıttan gelir
+        const livePref = lsGet(K_LIVE, '0') === '1';
+        setLiveButton(liveBtn, livePref);
+        liveBtn.addEventListener('click', () => {
+            const on = !(lsGet(K_LIVE, '0') === '1');
+            lsSet(K_LIVE, on ? '1' : '0');
+            setLiveButton(liveBtn, on);
+            if (on) startLive();
+            else stopLive();
+        });
+        if (livePref) startLive();
+
+        muteBtn.addEventListener('click', () => {
+            const cur = js(K_MUTE, []).join(', ');
+            const val = window.prompt('Sessize alınacak kelimeler (virgülle ayır):', cur);
+            if (val === null) return;
+            const arr = val
+                .split(',')
+                .map((s) => s.trim())
+                .filter(Boolean);
+            lsSet(K_MUTE, JSON.stringify(arr));
+            applyFilters();
+        });
+
+        applyFilters();
+    }
+
 })();
