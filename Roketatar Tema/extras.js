@@ -80,4 +80,12 @@
         updateFilterCount();
     }
 
+    function updateFilterCount() {
+        const el = document.getElementById('rk-extra-filter-count');
+        if (!el) return;
+        const hidden = getPosts().filter((p) => p.classList.contains('rk-extra-hidden')).length;
+        el.textContent = hidden > 0 ? `${hidden} gönderi gizlendi` : '';
+    }
+
+    // ---------- konu araç çubuğu (arama, OP, sessiz kelime, canlı, galeri) ----------
 })();
