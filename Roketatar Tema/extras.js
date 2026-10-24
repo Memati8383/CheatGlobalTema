@@ -64,4 +64,20 @@
         return first ? getAuthor(first) : '';
     }
 
+    function applyFilters() {
+        const words = mutedWords();
+        const q = norm(state.query).trim();
+        const op = norm(opAuthor());
+        for (const post of getPosts()) {
+            if (post.closest('#rk-extra-toolbar')) continue;
+            const bodyText = norm(getBody(post).textContent || '');
+            let hide = false;
+            if (q && !bodyText.includes(q)) hide = true;
+            if (state.onlyOp && op && norm(getAuthor(post)) !== op) hide = true;
+            if (!hide && words.length && words.some((w) => bodyText.includes(w))) hide = true;
+            post.classList.toggle('rk-extra-hidden', hide);
+        }
+        updateFilterCount();
+    }
+
 })();
