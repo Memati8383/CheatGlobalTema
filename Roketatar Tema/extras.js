@@ -189,4 +189,9 @@
         return a ? a.href : '';
     }
 
+    function postsContainer() {
+        const posts = getPosts();
+        return posts.length ? posts[0].parentElement : null;
+    }
+
 })();
