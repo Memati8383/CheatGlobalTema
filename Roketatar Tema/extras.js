@@ -211,4 +211,48 @@
         return appended;
     }
 
+    function initInfiniteScroll() {
+        if (scrollDone) return;
+        window.addEventListener(
+            'scroll',
+            async () => {
+                if (scrollBusy || scrollDone) return;
+                const href = nextPageHref();
+                if (!href) return;
+                if (window.innerHeight + window.scrollY < document.documentElement.scrollHeight - SCROLL_THRESHOLD_PX) return;
+                scrollBusy = true;
+                try {
+                    const res = await fetch(href, { credentials: 'same-origin' });
+                    if (!res.ok) return;
+                    const html = await res.text();
+                    const doc = new DOMParser().parseFromString(html, 'text/html');
+                    const container = postsContainer();
+                    if (!container) return;
+                    appendPostsFromDoc(doc, container, false);
+                    // Sayfalama linklerini güncelle: yeni sayfanın "sonraki" linki
+                    const newNext = doc.querySelector('a.pageNav-jump--next');
+                    const oldNext = document.querySelector('a.pageNav-jump--next');
+                    if (newNext && oldNext) {
+                        oldNext.href = newNext.href;
+                    } else if (!newNext && oldNext) {
+                        oldNext.remove();
+                        scrollDone = true;
+                    }
+                    // başlık/sayfa nav güncellemesi gerekmez; sadece içerik
+                    applyFilters();
+                    scheduleDraftScan();
+                } catch (_) {
+                    // sessiz: sonraki kaydırmada tekrar denenir
+                } finally {
+                    scrollBusy = false;
+                }
+            },
+            { passive: true }
+        );
+    }
+
+    // ---------- canlı konu (25 sn'de bir son sayfa kontrolü) ----------
+    let liveTimer = null;
+    let liveBusy = false;
+
 })();
