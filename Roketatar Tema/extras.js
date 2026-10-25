@@ -255,4 +255,20 @@
     let liveTimer = null;
     let liveBusy = false;
 
+    function threadLastPageHref() {
+        // En büyük sayfa numaralı link
+        let best = null;
+        let bestN = 1;
+        for (const a of document.querySelectorAll('a[href*="/page-"]')) {
+            const m = a.href.match(/\/page-(\d+)/);
+            if (!m) continue;
+            const n = parseInt(m[1], 10);
+            if (n > bestN) {
+                bestN = n;
+                best = a.href;
+            }
+        }
+        return best || location.href;
+    }
+
 })();
