@@ -184,4 +184,9 @@
     let scrollDone = false;
     let extraObserver = null;
 
+    function nextPageHref() {
+        const a = document.querySelector('a.pageNav-jump--next');
+        return a ? a.href : '';
+    }
+
 })();
