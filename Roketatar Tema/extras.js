@@ -194,4 +194,21 @@
         return posts.length ? posts[0].parentElement : null;
     }
 
+    function appendPostsFromDoc(doc, container, highlight) {
+        const incoming = getPosts(doc);
+        const existingIds = new Set(getPosts().map(getPostId).filter(Boolean));
+        const appended = [];
+        for (const post of incoming) {
+            const id = getPostId(post);
+            if (id && existingIds.has(id)) continue;
+            const node = document.importNode(post, true);
+            if (highlight) node.classList.add('rk-extra-new');
+            node.classList.remove('rk-extra-hidden');
+            container.appendChild(node);
+            existingIds.add(id);
+            appended.push(node);
+        }
+        return appended;
+    }
+
 })();
