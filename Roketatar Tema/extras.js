@@ -309,4 +309,9 @@
         }
     }
 
+    function startLive() {
+        if (liveTimer) return;
+        liveTick();
+        liveTimer = setInterval(liveTick, LIVE_INTERVAL_MS);
+    }
 })();
