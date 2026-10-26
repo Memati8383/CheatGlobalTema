@@ -314,4 +314,64 @@
         liveTick();
         liveTimer = setInterval(liveTick, LIVE_INTERVAL_MS);
     }
+    function stopLive() {
+        if (liveTimer) {
+            clearInterval(liveTimer);
+            liveTimer = null;
+        }
+    }
+
+    // ---------- medya galerisi (görsel, video, embed; tam ekran görüntüleyici) ----------
+    let galleryIndex = 0;
+    let galleryList = [];
+    let galleryOverlay = null;
+
+    const IMG_EXT_RE = /\.(?:jpe?g|png|webp|gif|avif|bmp)(?:$|[?#])/i;
+
+    // Video embed sağlayıcıları: iframe src ya da mesaj içindeki bağlantıdan video kimliği çıkar.
+    const EMBED_RULES = [
+        {
+            id: 'youtube',
+            name: 'YouTube',
+            re: /(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?(?:[^#]*&)?v=|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i,
+            watch: (m) => 'https://www.youtube.com/watch?v=' + m[1],
+            poster: (m) => 'https://i.ytimg.com/vi/' + m[1] + '/hqdefault.jpg'
+        },
+        {
+            id: 'vimeo',
+            name: 'Vimeo',
+            re: /(?:vimeo\.com\/(?:video\/|channels\/[^/]+\/|groups\/[^/]+\/videos\/|showcase\/[^/]+\/video\/)?|player\.vimeo\.com\/video\/)(\d+)/i,
+            watch: (m) => 'https://vimeo.com/' + m[1],
+            poster: (m) => 'https://vumbnail.com/' + m[1] + '.jpg'
+        },
+        {
+            id: 'streamable',
+            name: 'Streamable',
+            re: /streamable\.com\/(?:e\/|o\/)?([A-Za-z0-9]+)/i,
+            watch: (m) => 'https://streamable.com/' + m[1],
+            poster: () => ''
+        },
+        {
+            id: 'dailymotion',
+            name: 'Dailymotion',
+            re: /(?:dailymotion\.com\/(?:video\/|embed\/video\/)|dai\.ly\/)([A-Za-z0-9]+)/i,
+            watch: (m) => 'https://www.dailymotion.com/video/' + m[1],
+            poster: (m) => 'https://www.dailymotion.com/thumbnail/video/' + m[1]
+        },
+        {
+            id: 'twitter',
+            name: 'X (Twitter)',
+            re: /(?:twitter\.com|x\.com)\/(?:[A-Za-z0-9_]+\/)?(?:status|statuses)\/(\d+)/i,
+            watch: (m) => 'https://x.com/i/status/' + m[1],
+            poster: () => ''
+        },
+        {
+            id: 'twitch',
+            name: 'Twitch',
+            re: /(?:clips\.twitch\.tv\/|twitch\.tv\/[A-Za-z0-9_]+\/clip\/)([A-Za-z0-9_-]+)/i,
+            watch: (m) => 'https://clips.twitch.tv/' + m[1],
+            poster: () => ''
+        }
+    ];
+
 })();
