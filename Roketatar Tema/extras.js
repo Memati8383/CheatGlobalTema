@@ -271,4 +271,18 @@
         return best || location.href;
     }
 
+    function liveToast(text) {
+        let el = document.getElementById('rk-extra-live-toast');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'rk-extra-live-toast';
+            el.className = 'rk-extra-live-toast';
+            document.body.appendChild(el);
+        }
+        el.textContent = text;
+        el.classList.add('is-visible');
+        clearTimeout(el.__t);
+        el.__t = setTimeout(() => el.classList.remove('is-visible'), 6000);
+    }
+
 })();
