@@ -285,4 +285,28 @@
         el.__t = setTimeout(() => el.classList.remove('is-visible'), 6000);
     }
 
+    async function liveTick() {
+        if (liveBusy) return;
+        liveBusy = true;
+        try {
+            const href = threadLastPageHref();
+            const res = await fetch(href, { credentials: 'same-origin' });
+            if (!res.ok) return;
+            const html = await res.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const container = postsContainer();
+            if (!container) return;
+            const added = appendPostsFromDoc(doc, container, true);
+            if (added.length) {
+                liveToast(`${added.length} yeni mesaj yüklendi — aşağıda`);
+                applyFilters();
+            }
+        } catch (_) {
+            /* fetch/parse hatası — yutulur ama görünür kılınır */
+            console.warn('[Roketatar] fetch/parse hatası:', _);
+        } finally {
+            liveBusy = false;
+        }
+    }
+
 })();
