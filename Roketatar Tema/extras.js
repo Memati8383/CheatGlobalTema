@@ -478,4 +478,46 @@
         return items;
     }
 
+    function ensureGallery() {
+        if (galleryOverlay) return galleryOverlay;
+        const o = document.createElement('div');
+        o.id = 'rk-extra-lightbox';
+        o.className = 'rk-extra-lightbox';
+        o.setAttribute('role', 'dialog');
+        o.setAttribute('aria-modal', 'true');
+        o.innerHTML = `
+            <button type="button" class="rk-extra-lb-close" aria-label="Kapat">×</button>
+            <button type="button" class="rk-extra-lb-prev" aria-label="Önceki">‹</button>
+            <div class="rk-extra-lb-stage"></div>
+            <button type="button" class="rk-extra-lb-next" aria-label="Sonraki">›</button>
+            <div class="rk-extra-lb-bar">
+                <span class="rk-extra-lb-counter"></span>
+                <span class="rk-extra-lb-note" aria-live="polite"></span>
+                <button type="button" class="rk-extra-lb-download" title="Bu medyayı en yüksek kalitede indir">İndir</button>
+            </div>`;
+        document.body.appendChild(o);
+        o.addEventListener('click', (e) => {
+            if (e.target === o) closeGallery();
+        });
+        o.querySelector('.rk-extra-lb-close').addEventListener('click', closeGallery);
+        o.querySelector('.rk-extra-lb-prev').addEventListener('click', () => stepGallery(-1));
+        o.querySelector('.rk-extra-lb-next').addEventListener('click', () => stepGallery(1));
+        o.querySelector('.rk-extra-lb-download').addEventListener('click', (e) => {
+            e.preventDefault();
+            const item = galleryList[galleryIndex];
+            if (!item) return;
+            const btn = o.querySelector('.rk-extra-lb-download');
+            if (item.kind === 'embed') downloadEmbed(item, btn);
+            else downloadMedia(item.url, btn);
+        });
+        document.addEventListener('keydown', (e) => {
+            if (!galleryOverlay || !galleryOverlay.classList.contains('is-open')) return;
+            if (e.key === 'Escape') closeGallery();
+            else if (e.key === 'ArrowLeft') stepGallery(-1);
+            else if (e.key === 'ArrowRight') stepGallery(1);
+        });
+        galleryOverlay = o;
+        return o;
+    }
+
 })();
