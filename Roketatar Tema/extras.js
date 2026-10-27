@@ -394,4 +394,28 @@
     }
 
     // Görselin en büyük kopyasını bul: saran bağlantı (orijinal) > srcset > src.
+    function imgBestSrc(img) {
+        const link = img.closest ? img.closest('a') : null;
+        if (link) {
+            const href = link.getAttribute('href') || '';
+            if (href && IMG_EXT_RE.test(href) && !/^data:/i.test(href)) {
+                return new URL(href, location.href).href;
+            }
+        }
+        const set = img.getAttribute('srcset') || img.getAttribute('data-srcset') || '';
+        if (set) {
+            const best = set
+                .split(',')
+                .map((p) => {
+                    const parts = p.trim().split(/\s+/);
+                    return { u: parts[0] || '', w: parseFloat(parts[1]) || 0 };
+                })
+                .filter((c) => c.u)
+                .sort((a, b) => b.w - a.w)[0];
+            if (best) return new URL(best.u, location.href).href;
+        }
+        return img.currentSrc || img.src || img.getAttribute('data-src') || '';
+    }
+
+    // Videonun en yüksek çözünürlüklü kaynağı: source etiketleri arasından puanla seç.
 })();
