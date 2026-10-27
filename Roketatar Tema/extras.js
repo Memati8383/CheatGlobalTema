@@ -374,4 +374,24 @@
         }
     ];
 
+    function parseEmbed(url) {
+        const raw = String(url || '');
+        if (!raw || /^data:/i.test(raw)) return null;
+        for (const r of EMBED_RULES) {
+            const m = raw.match(r.re);
+            if (m) {
+                return {
+                    kind: 'embed',
+                    provider: r.id,
+                    name: r.name,
+                    videoId: m[1],
+                    url: r.watch(m),
+                    poster: r.poster(m)
+                };
+            }
+        }
+        return null;
+    }
+
+    // Görselin en büyük kopyasını bul: saran bağlantı (orijinal) > srcset > src.
 })();
