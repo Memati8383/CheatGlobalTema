@@ -441,4 +441,41 @@
     }
 
     // Konudaki tüm medya: <img>, <video> ve iframe/bağlantı embed'leri (YouTube vb.).
+    function threadMedia() {
+        const items = [];
+        const seen = new Set();
+        const add = (item) => {
+            if (!item || !item.url || seen.has(item.url)) return;
+            seen.add(item.url);
+            items.push(item);
+        };
+        const sel =
+            '.message-body img, .messageContent img, .bbWrapper img, ' +
+            '.message-body video, .messageContent video, .bbWrapper video, ' +
+            '.message-body iframe, .messageContent iframe, .bbWrapper iframe';
+        for (const el of document.querySelectorAll(sel)) {
+            if (el.tagName === 'IMG') {
+                if (el.closest('.rk-embed-facade')) continue; // embed ön yüzü kapak resmi
+                const src = imgBestSrc(el);
+                if (!src || src.startsWith('data:')) continue;
+                const w = el.naturalWidth || el.width || 0;
+                if (w && w < 60) continue; // ikonları atla
+                add({ kind: 'image', url: src });
+            } else if (el.tagName === 'VIDEO') {
+                const src = videoBestSrc(el);
+                if (!src) continue;
+                add({ kind: 'video', url: src, poster: el.poster || '' });
+            } else {
+                const emb = parseEmbed(el.getAttribute('src') || el.src || el.dataset.rkLazySrc || '');
+                if (emb) add(emb);
+            }
+        }
+        // Embed'lenmemiş düz YouTube bağlantıları (bbCode dışında kalmış olabilir).
+        for (const a of document.querySelectorAll('.message-body a[href], .messageContent a[href], .bbWrapper a[href]')) {
+            const emb = parseEmbed(a.getAttribute('href') || '');
+            if (emb) add(emb);
+        }
+        return items;
+    }
+
 })();
