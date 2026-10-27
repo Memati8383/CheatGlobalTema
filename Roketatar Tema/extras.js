@@ -418,4 +418,27 @@
     }
 
     // Videonun en yüksek çözünürlüklü kaynağı: source etiketleri arasından puanla seç.
+    function videoBestSrc(video) {
+        const cands = [];
+        const push = (url, score) => {
+            if (!url) return;
+            if (/^blob:/i.test(url) || /^data:/i.test(url)) return;
+            cands.push({ u: new URL(url, location.href).href, score: score || 0 });
+        };
+        for (const s of video.querySelectorAll('source')) {
+            const attr = s.getAttribute('data-res') || s.getAttribute('data-resolution') || s.getAttribute('data-quality') || '';
+            push(s.getAttribute('src') || s.src, parseInt(attr, 10) || 0);
+        }
+        const vattr = video.getAttribute('data-res') || video.getAttribute('data-resolution') || '';
+        push(video.getAttribute('src') || video.currentSrc || video.src, parseInt(vattr, 10) || 0);
+        for (const c of cands) {
+            if (c.score) continue;
+            const m = c.u.match(/(?:^|[^0-9])(\d{3,4})[pP](?:[^0-9]|$)/) || c.u.match(/(?:height=|_|\/)(\d{3,4})(?:[.&/]|$)/);
+            if (m) c.score = parseInt(m[1], 10);
+        }
+        cands.sort((a, b) => b.score - a.score);
+        return cands.length ? cands[0].u : '';
+    }
+
+    // Konudaki tüm medya: <img>, <video> ve iframe/bağlantı embed'leri (YouTube vb.).
 })();
