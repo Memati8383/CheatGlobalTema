@@ -520,4 +520,14 @@
         return o;
     }
 
+    function openGallery(index) {
+        galleryList = threadMedia();
+        if (!galleryList.length) return;
+        galleryIndex = Math.max(0, Math.min(galleryList.length - 1, index || 0));
+        const o = ensureGallery();
+        o.classList.add('is-open');
+        document.body.classList.add('rk-extra-lb-locked');
+        renderGallery();
+    }
+
 })();
