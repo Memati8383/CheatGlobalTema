@@ -544,4 +544,9 @@
         renderGallery();
     }
 
+    function galleryNote(text) {
+        const el = galleryOverlay && galleryOverlay.querySelector('.rk-extra-lb-note');
+        if (el) el.textContent = text || '';
+    }
+
 })();
