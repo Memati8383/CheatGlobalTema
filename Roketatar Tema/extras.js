@@ -530,4 +530,12 @@
         renderGallery();
     }
 
+    function closeGallery() {
+        if (!galleryOverlay) return;
+        galleryOverlay.classList.remove('is-open');
+        document.body.classList.remove('rk-extra-lb-locked');
+        const stage = galleryOverlay.querySelector('.rk-extra-lb-stage');
+        if (stage) stage.replaceChildren(); // arkada video oynamaya devam etmesin
+    }
+
 })();
