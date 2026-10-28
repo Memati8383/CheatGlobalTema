@@ -538,4 +538,10 @@
         if (stage) stage.replaceChildren(); // arkada video oynamaya devam etmesin
     }
 
+    function stepGallery(dir) {
+        if (!galleryList.length) return;
+        galleryIndex = (galleryIndex + dir + galleryList.length) % galleryList.length;
+        renderGallery();
+    }
+
 })();
