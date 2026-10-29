@@ -549,4 +549,10 @@
         if (el) el.textContent = text || '';
     }
 
+    function setDownloadBtn(btn, busy, label) {
+        if (!btn) return;
+        btn.disabled = Boolean(busy);
+        btn.textContent = label;
+    }
+
 })();
