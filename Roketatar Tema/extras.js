@@ -611,4 +611,15 @@
         'video/quicktime': 'mov'
     };
 
+    function mediaFileName(url) {
+        try {
+            const u = new URL(url, location.href);
+            const base = (u.pathname.split('/').pop() || 'medya').replace(/\.[a-z0-9]{2,5}$/i, '');
+            return base.replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 80) || 'medya';
+        } catch (_) {
+            return 'medya';
+        }
+    }
+
+    // Doğrudan dosyayı indir (en yüksek kopya). fetch engellenirse sekmeyle aç.
 })();
