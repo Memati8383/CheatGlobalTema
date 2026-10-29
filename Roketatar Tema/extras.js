@@ -555,4 +555,60 @@
         btn.textContent = label;
     }
 
+    function renderGallery() {
+        if (!galleryOverlay) return;
+        const stage = galleryOverlay.querySelector('.rk-extra-lb-stage');
+        const item = galleryList[galleryIndex];
+        stage.replaceChildren();
+        galleryNote('');
+        if (!item) return;
+        if (item.kind === 'video') {
+            const v = document.createElement('video');
+            v.className = 'rk-extra-lb-video';
+            v.src = item.url;
+            if (item.poster) v.poster = item.poster;
+            v.controls = true;
+            v.autoplay = true;
+            v.playsInline = true;
+            stage.appendChild(v);
+        } else if (item.kind === 'embed') {
+            const wrap = document.createElement('a');
+            wrap.className = 'rk-extra-lb-embed';
+            wrap.href = item.url;
+            wrap.target = '_blank';
+            wrap.rel = 'noopener';
+            wrap.title = item.name + ' üzerinde aç';
+            if (item.poster) {
+                const img = document.createElement('img');
+                img.src = item.poster;
+                img.alt = '';
+                wrap.appendChild(img);
+            }
+            const play = document.createElement('span');
+            play.className = 'rk-extra-lb-embed-play';
+            play.textContent = '▶ ' + item.name + ' bağlantısını aç';
+            wrap.appendChild(play);
+            stage.appendChild(wrap);
+        } else {
+            const img = document.createElement('img');
+            img.className = 'rk-extra-lb-img';
+            img.alt = '';
+            img.src = item.url;
+            stage.appendChild(img);
+        }
+        galleryOverlay.querySelector('.rk-extra-lb-counter').textContent = `${galleryIndex + 1} / ${galleryList.length}`;
+        setDownloadBtn(galleryOverlay.querySelector('.rk-extra-lb-download'), false, 'İndir');
+    }
+
+    const MIME_EXT = {
+        'image/jpeg': 'jpg',
+        'image/png': 'png',
+        'image/webp': 'webp',
+        'image/gif': 'gif',
+        'image/avif': 'avif',
+        'video/mp4': 'mp4',
+        'video/webm': 'webm',
+        'video/quicktime': 'mov'
+    };
+
 })();
