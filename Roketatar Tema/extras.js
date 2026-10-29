@@ -622,4 +622,42 @@
     }
 
     // Doğrudan dosyayı indir (en yüksek kopya). fetch engellenirse sekmeyle aç.
+    async function downloadMedia(url, btn) {
+        if (!url) return;
+        setDownloadBtn(btn, true, 'İndiriliyor…');
+        let blob = null;
+        try {
+            const r = await fetch(url, { credentials: 'include' });
+            if (r.ok) {
+                const b = await r.blob();
+                if (b && b.size >= 64) blob = b;
+            }
+        } catch (_) {
+            console.warn('[Roketatar] medya indirilemedi:', _);
+        }
+        if (!blob) {
+            setDownloadBtn(btn, false, 'İndir');
+            try {
+                window.open(url, '_blank', 'noopener');
+            } catch (_) {
+                /* yut */
+            }
+            return;
+        }
+        const type = blob.type && blob.type !== 'application/octet-stream' ? blob.type : '';
+        const m = url.match(/\.([a-z0-9]{2,5})(?:$|[?#])/i);
+        const ext = MIME_EXT[type] || (m ? m[1].toLowerCase() : 'bin');
+        const obj = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = obj;
+        a.download = mediaFileName(url) + '.' + ext;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(obj), 8000);
+        setDownloadBtn(btn, false, 'İndir');
+    }
+
+    // Embed (YouTube vb.) indirme: format çözümleme + chrome.downloads arka planda yapılır.
 })();
