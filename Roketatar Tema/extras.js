@@ -660,4 +660,28 @@
     }
 
     // Embed (YouTube vb.) indirme: format çözümleme + chrome.downloads arka planda yapılır.
+    function downloadEmbed(item, btn) {
+        if (!item) return;
+        const hasMessaging = typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id && chrome.runtime.sendMessage;
+        if (!hasMessaging) {
+            window.open(item.url, '_blank', 'noopener');
+            return;
+        }
+        setDownloadBtn(btn, true, 'Hazırlanıyor…');
+        galleryNote('');
+        chrome.runtime.sendMessage({ type: 'rk-embed-download', provider: item.provider, videoId: item.videoId, url: item.url }, (resp) => {
+            const err = chrome.runtime.lastError;
+            setDownloadBtn(btn, false, 'İndir');
+            if (err || !resp || !resp.ok) {
+                galleryNote('İndirilemedi' + (resp && resp.error ? ': ' + resp.error : '') + ' — bağlantı açılıyor');
+                window.open(item.url, '_blank', 'noopener');
+                return;
+            }
+            galleryNote('İndirme başladı: ' + (resp.filename || 'video'));
+        });
+    }
+
+    // ---------- konu içi medya indirme düğmeleri (video + embed iframe) ----------
+    const MEDIA_DL_SEL = '.message-body video, .messageContent video, .bbWrapper video, ' + '.message-body iframe, .messageContent iframe, .bbWrapper iframe';
+
 })();
