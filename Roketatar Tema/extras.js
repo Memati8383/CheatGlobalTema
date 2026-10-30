@@ -684,4 +684,15 @@
     // ---------- konu içi medya indirme düğmeleri (video + embed iframe) ----------
     const MEDIA_DL_SEL = '.message-body video, .messageContent video, .bbWrapper video, ' + '.message-body iframe, .messageContent iframe, .bbWrapper iframe';
 
+    function mediaItemFor(el) {
+        if (!el) return null;
+        if (el.tagName === 'VIDEO') {
+            const url = videoBestSrc(el);
+            return url ? { kind: 'video', url } : null;
+        }
+        return parseEmbed(el.getAttribute('src') || el.src || el.dataset.rkLazySrc || '');
+    }
+
+    // Embed iframe'ini tıklanana kadar yükleme: ağır oynatıcı (YouTube ~3 s CPU) sayfa
+    // açılışını bekletmesin. Orijinal src data-rk-lazy-src'de durur, tıklayınca yüklenir.
 })();
