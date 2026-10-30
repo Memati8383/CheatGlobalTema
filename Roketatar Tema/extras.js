@@ -743,4 +743,34 @@
         wrap.appendChild(facade);
     }
 
+    function ensureMediaButtons(root) {
+        const scope = root && root.querySelectorAll ? root : document;
+        for (const el of scope.querySelectorAll(MEDIA_DL_SEL)) {
+            if (el.closest('.rk-media-dl-wrap')) continue;
+            const item = mediaItemFor(el);
+            if (!item || !item.url) continue;
+            const wrap = document.createElement('div');
+            wrap.className = 'rk-media-dl-wrap';
+            el.parentNode.insertBefore(wrap, el);
+            wrap.appendChild(el);
+            if (el.tagName === 'IFRAME') installEmbedFacade(el, wrap);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'rk-media-dl-btn';
+            btn.title = 'Bu videoyu indir';
+            btn.textContent = 'İndir';
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const live = mediaItemFor(el);
+                if (!live) return;
+                if (live.kind === 'embed') downloadEmbed(live, btn);
+                else downloadMedia(live.url, btn);
+            });
+            wrap.appendChild(btn);
+        }
+    }
+
+    // Yalnız yeni eklenen düğümlerde medya var mı diye bak; her mutasyonda tüm
+    // belgeyi taramak XenForo'nun yoğun DOM trafiğinde ciddi CPU yakıyordu.
 })();
