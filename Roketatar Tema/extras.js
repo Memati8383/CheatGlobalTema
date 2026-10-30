@@ -695,4 +695,52 @@
 
     // Embed iframe'ini tıklanana kadar yükleme: ağır oynatıcı (YouTube ~3 s CPU) sayfa
     // açılışını bekletmesin. Orijinal src data-rk-lazy-src'de durur, tıklayınca yüklenir.
+    function installEmbedFacade(el, wrap) {
+        if (el.dataset.rkLazy === '1') return;
+        const src = el.getAttribute('src') || '';
+        const emb = parseEmbed(src);
+        if (!emb) return;
+        el.dataset.rkLazy = '1';
+        el.dataset.rkLazySrc = src;
+        wrap.classList.add('rk-embed-wrap');
+        try {
+            el.removeAttribute('src');
+        } catch (_) {
+            el.src = 'about:blank';
+        }
+        const facade = document.createElement('button');
+        facade.type = 'button';
+        facade.className = 'rk-embed-facade';
+        facade.title = emb.name + ' oynat';
+        if (emb.poster) {
+            const img = document.createElement('img');
+            img.src = emb.poster;
+            img.alt = '';
+            img.loading = 'lazy';
+            facade.appendChild(img);
+        }
+        const play = document.createElement('span');
+        play.className = 'rk-embed-facade-play';
+        play.textContent = '▶ ' + emb.name;
+        facade.appendChild(play);
+        facade.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            facade.remove();
+            let u = src;
+            if (emb.provider === 'youtube') {
+                try {
+                    const uu = new URL(u);
+                    uu.searchParams.set('autoplay', '1');
+                    u = uu.href;
+                } catch (_) {
+                    /* sessiz: src olduğu gibi kalır */
+                }
+            }
+            el.src = u;
+            el.dataset.rkLazy = '2';
+        });
+        wrap.appendChild(facade);
+    }
+
 })();
