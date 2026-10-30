@@ -773,4 +773,16 @@
 
     // Yalnız yeni eklenen düğümlerde medya var mı diye bak; her mutasyonda tüm
     // belgeyi taramak XenForo'nun yoğun DOM trafiğinde ciddi CPU yakıyordu.
+    function mutationsHaveMedia(records) {
+        for (const m of records) {
+            for (const n of m.addedNodes) {
+                if (n.nodeType !== 1) continue;
+                if (n.matches && n.matches(MEDIA_DL_SEL)) return n;
+                if (n.querySelector && n.querySelector(MEDIA_DL_SEL)) return n;
+            }
+        }
+        return null;
+    }
+
+    let mediaBtnTimer = null;
 })();
