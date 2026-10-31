@@ -804,4 +804,28 @@
         }
     }
 
+    function initGallery() {
+        document.addEventListener(
+            'click',
+            (e) => {
+                const target = e.target && e.target.closest ? e.target : null;
+                if (!target) return;
+                if (target.closest('.rk-embed-facade')) return; // ön yüz tıklaması iframe'i açar
+                const el = target.closest('.message-body img, .messageContent img, .bbWrapper img, ' + '.message-body video, .messageContent video, .bbWrapper video');
+                if (!el) return;
+                if (galleryOverlay && galleryOverlay.classList.contains('is-open')) return;
+                const list = threadMedia();
+                const idx =
+                    el.tagName === 'VIDEO' ? list.findIndex((it) => it.kind === 'video' && it.url === videoBestSrc(el)) : list.findIndex((it) => it.kind === 'image' && it.url === imgBestSrc(el));
+                if (idx < 0) return;
+                e.preventDefault();
+                openGallery(idx);
+            },
+            true
+        );
+    }
+
+    // ---------- taslak otomatik kaydetme (editör içeriği localStorage'a) ----------
+    const draftTimers = new Map();
+
 })();
