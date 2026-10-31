@@ -793,4 +793,15 @@
         }, 250);
     }
 
+    function initMediaButtons() {
+        ensureMediaButtons();
+        if ('MutationObserver' in window) {
+            const mo = new MutationObserver((records) => {
+                const hit = mutationsHaveMedia(records);
+                if (hit) scheduleMediaButtons(hit);
+            });
+            mo.observe(document.body, { childList: true, subtree: true });
+        }
+    }
+
 })();
