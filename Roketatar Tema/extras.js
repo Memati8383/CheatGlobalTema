@@ -828,4 +828,10 @@
     // ---------- taslak otomatik kaydetme (editör içeriği localStorage'a) ----------
     const draftTimers = new Map();
 
+    function editorText(el) {
+        if (!el) return '';
+        if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') return el.value || '';
+        return el.innerHTML || '';
+    }
+
 })();
