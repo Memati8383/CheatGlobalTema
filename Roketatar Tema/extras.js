@@ -785,4 +785,12 @@
     }
 
     let mediaBtnTimer = null;
+    function scheduleMediaButtons(root) {
+        if (mediaBtnTimer) return;
+        mediaBtnTimer = setTimeout(() => {
+            mediaBtnTimer = null;
+            ensureMediaButtons(root || document);
+        }, 250);
+    }
+
 })();
