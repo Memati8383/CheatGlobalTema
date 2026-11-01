@@ -834,4 +834,14 @@
         return el.innerHTML || '';
     }
 
+    function setEditorValue(el, value) {
+        if (!el) return;
+        if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') {
+            el.value = value;
+        } else {
+            el.innerHTML = value;
+        }
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
 })();
