@@ -884,4 +884,23 @@
         });
     }
 
+    function showDraftBar(editor, key, saved) {
+        const host = editorContainerFor(editor);
+        if (!host || host.querySelector('.rk-extra-draft-bar')) return;
+        const bar = document.createElement('div');
+        bar.className = 'rk-extra-draft-bar';
+        bar.innerHTML = `<span>Taslak bulundu.</span>
+            <button type="button" class="rk-extra-btn" data-act="restore">Geri yükle</button>
+            <button type="button" class="rk-extra-btn" data-act="discard">Sil</button>`;
+        host.parentElement ? host.parentElement.insertBefore(bar, host) : host.prepend(bar);
+        bar.querySelector('[data-act="restore"]').addEventListener('click', () => {
+            setEditorValue(editor, saved);
+            bar.remove();
+        });
+        bar.querySelector('[data-act="discard"]').addEventListener('click', () => {
+            lsSet(key, '');
+            bar.remove();
+        });
+    }
+
 })();
