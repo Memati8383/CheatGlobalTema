@@ -854,4 +854,34 @@
         return el.closest('.fr-box') || el.closest('.p-editor-container') || el.closest('form') || el.parentElement;
     }
 
+    function draftScan() {
+        const editors = [];
+        // Froala'nin gorunur editoru (.fr-element) once gelir; kutu icindeki gizli
+        // textarea'ya yazmak taslagi kaybettiriyordu (Froala submit'te uzerine yazar).
+        document.querySelectorAll('.fr-element[contenteditable="true"]').forEach((e) => editors.push(e));
+        document.querySelectorAll('textarea[name="message"]').forEach((e) => {
+            if (!e.closest('.fr-box')) editors.push(e);
+        });
+        editors.forEach((el, idx) => {
+            if (el.dataset.rkDraftBound === '1') return;
+            el.dataset.rkDraftBound = '1';
+            const key = draftKey(el, idx);
+            const saved = lsGet(key, '');
+            if (saved && saved !== editorText(el)) {
+                showDraftBar(el, key, saved);
+            }
+            el.addEventListener('input', () => {
+                clearTimeout(draftTimers.get(key));
+                draftTimers.set(
+                    key,
+                    setTimeout(() => {
+                        const val = editorText(el);
+                        if (val.trim()) lsSet(key, val);
+                        else lsSet(key, '');
+                    }, 500)
+                );
+            });
+        });
+    }
+
 })();
