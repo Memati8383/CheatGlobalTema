@@ -844,4 +844,10 @@
         el.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
+    function draftKey(el, idx) {
+        const form = el.closest('form');
+        const action = form ? form.getAttribute('action') || '' : '';
+        return `${K_DRAFT_PREFIX}${location.pathname}${action ? '::' + action : ''}::${idx}`;
+    }
+
 })();
