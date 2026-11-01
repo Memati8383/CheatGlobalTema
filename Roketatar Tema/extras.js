@@ -850,4 +850,8 @@
         return `${K_DRAFT_PREFIX}${location.pathname}${action ? '::' + action : ''}::${idx}`;
     }
 
+    function editorContainerFor(el) {
+        return el.closest('.fr-box') || el.closest('.p-editor-container') || el.closest('form') || el.parentElement;
+    }
+
 })();
