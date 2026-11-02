@@ -916,4 +916,32 @@
         lsSet(K_TEMPLATES, JSON.stringify(arr || []));
     }
 
+    function insertIntoEditor(editor, text) {
+        if (!editor) return;
+        if (editor.tagName === 'TEXTAREA' || editor.tagName === 'INPUT') {
+            const start = editor.selectionStart ?? editor.value.length;
+            editor.value = editor.value.slice(0, start) + text + editor.value.slice(start);
+            editor.selectionStart = editor.selectionEnd = start + text.length;
+            editor.dispatchEvent(new Event('input', { bubbles: true }));
+            editor.focus();
+            return;
+        }
+        // Froala varsa onun API'siyle ekle
+        try {
+            if (window.jQuery && window.jQuery.fn && window.jQuery.fn.froalaEditor) {
+                const $el = window.jQuery(editor);
+                if ($el.data('froalaEditor')) {
+                    $el.froalaEditor('html.insert', text, true);
+                    $el.froalaEditor('events.trigger', 'contentChanged');
+                    return;
+                }
+            }
+        } catch (_) {
+            /* yut */
+        }
+        editor.focus();
+        editor.innerHTML += text;
+        editor.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
 })();
