@@ -908,4 +908,8 @@
     }
 
     // ---------- şablonlar (editör menüsünden tek tıkla ekleme) ----------
+    function getTemplates() {
+        const arr = js(K_TEMPLATES, []);
+        return Array.isArray(arr) ? arr : [];
+    }
 })();
