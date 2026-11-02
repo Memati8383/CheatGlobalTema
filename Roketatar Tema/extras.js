@@ -912,4 +912,8 @@
         const arr = js(K_TEMPLATES, []);
         return Array.isArray(arr) ? arr : [];
     }
+    function saveTemplates(arr) {
+        lsSet(K_TEMPLATES, JSON.stringify(arr || []));
+    }
+
 })();
