@@ -903,4 +903,9 @@
         });
     }
 
+    function scheduleDraftScan() {
+        setTimeout(draftScan, 1200);
+    }
+
+    // ---------- şablonlar (editör menüsünden tek tıkla ekleme) ----------
 })();
