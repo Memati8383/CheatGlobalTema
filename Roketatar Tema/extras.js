@@ -1110,4 +1110,7 @@
 
     // Açık menü: dışarı tıklama / Esc / yeni menü ile kapanır (tek örnek).
     let rkOpenPop = null;
+    function onRkPopDown(e) {
+        if (rkOpenPop && !rkOpenPop.contains(e.target)) closeToolbarPop();
+    }
 })();
