@@ -1097,4 +1097,17 @@
         signature: 'M4 19h16M6 15l7-7 3 3-7 7H6v-3z'
     };
 
+    function tableBbCode(rows, cols) {
+        const lines = ['[TABLE]'];
+        for (let r = 0; r < rows; r++) {
+            lines.push('[TR]');
+            for (let c = 0; c < cols; c++) lines.push(r === 0 ? '[TH]Başlık[/TH]' : '[TD]Hücre[/TD]');
+            lines.push('[/TR]');
+        }
+        lines.push('[/TABLE]');
+        return lines.join('\n');
+    }
+
+    // Açık menü: dışarı tıklama / Esc / yeni menü ile kapanır (tek örnek).
+    let rkOpenPop = null;
 })();
