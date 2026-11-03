@@ -1062,4 +1062,39 @@
         return wrap;
     }
 
+    function templateScan() {
+        const editors = [];
+        // ayni gerekce: gorunur editor once; .fr-box icindeki textarea zaten onun deposu
+        document.querySelectorAll('.fr-element[contenteditable="true"]').forEach((e) => editors.push(e));
+        document.querySelectorAll('textarea[name="message"]').forEach((e) => {
+            if (!e.closest('.fr-box')) editors.push(e);
+        });
+        for (const el of editors) {
+            if (el.dataset.rkTplBound === '1') continue;
+            el.dataset.rkTplBound = '1';
+            const host = editorContainerFor(el);
+            if (!host) continue;
+            // ayni editor kutusu icin ikinci menu acma (textarea + .fr-element ayni host'u verir)
+            const next = host.nextElementSibling;
+            if (next && next.classList && next.classList.contains('rk-extra-tpl-wrap')) continue;
+            const menu = templateMenuFor(el);
+            // düzenleyicinin sağ üstüne yerleştir
+            if (host.parentElement) {
+                host.parentElement.insertBefore(menu, host.nextSibling);
+            } else {
+                host.appendChild(menu);
+            }
+        }
+    }
+
+    // ---------- Froala araç çubuğu ekleri (tablo + imza) ----------
+    const K_SIG = 'rk_extra_signature_v1';
+    const RK_TABLE_MAX = 5;
+    const RK_SVG_NS = 'http://www.w3.org/2000/svg';
+    // 24x24 çizgi ikonlar: Font Awesome'a bağımlı değil, site ikon seti değişse de durur.
+    const RK_TOOLBAR_ICONS = {
+        table: 'M4 5h16v14H4zM4 10h16M4 15h16M9 5v14M15 5v14',
+        signature: 'M4 19h16M6 15l7-7 3 3-7 7H6v-3z'
+    };
+
 })();
