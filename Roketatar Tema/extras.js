@@ -944,4 +944,122 @@
         editor.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
+    function templateMenuFor(editor) {
+        const wrap = document.createElement('div');
+        wrap.className = 'rk-extra-tpl-wrap';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'rk-extra-tpl-btn rk-extra-btn';
+        btn.textContent = 'Şablon';
+        btn.title = 'Kayıtlı şablonları yapıştır';
+        // Menü body'ye portal edilir: editör konteynerinin overflow/stacking bağlamı kırpmasın.
+        const menu = document.createElement('div');
+        menu.className = 'rk-extra-tpl-menu';
+        menu.hidden = true;
+        wrap.append(btn);
+        document.body.appendChild(menu);
+
+        const rebuild = () => {
+            const tpls = getTemplates();
+            menu.innerHTML = '';
+            if (!tpls.length) {
+                const empty = document.createElement('div');
+                empty.className = 'rk-extra-tpl-empty';
+                empty.textContent = 'Şablon yok — aşağıdan kaydet.';
+                menu.appendChild(empty);
+            }
+            tpls.forEach((t, i) => {
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'rk-extra-tpl-item';
+                item.textContent = t.name;
+                item.addEventListener('click', () => {
+                    insertIntoEditor(editor, t.html || '');
+                    menu.hidden = true;
+                });
+                const del = document.createElement('span');
+                del.className = 'rk-extra-tpl-del';
+                del.textContent = '×';
+                del.title = 'Şablonu sil';
+                del.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const list = getTemplates();
+                    list.splice(i, 1);
+                    saveTemplates(list);
+                    rebuild();
+                });
+                item.appendChild(del);
+                menu.appendChild(item);
+            });
+            const add = document.createElement('button');
+            add.type = 'button';
+            add.className = 'rk-extra-tpl-item rk-extra-tpl-add';
+            add.textContent = '+ Mevcut yazıyı şablon olarak kaydet';
+            add.addEventListener('click', (e) => {
+                // rebuild() bu dugumu DOM'dan sokuyor; belge dinleyicisi "disari tiklandi"
+                // sanip menuyu kapatmasin diye kabarcigi burada kes.
+                e.stopPropagation();
+                const text = editorText(editor);
+                if (!text.trim()) return;
+                const name = window.prompt('Şablon adı:', 'Şablon ' + (getTemplates().length + 1));
+                if (!name) return;
+                const list = getTemplates();
+                list.push({ name: name.trim(), html: text });
+                saveTemplates(list);
+                rebuild();
+            });
+            menu.appendChild(add);
+        };
+
+        // Menüyü düğmeye göre ekran içine yerleştir; açık kaldıkça taşma yok.
+        const placeMenu = () => {
+            const r = btn.getBoundingClientRect();
+            const gap = 6;
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const width = Math.min(320, Math.max(220, vw - 16));
+            const below = vh - r.bottom - gap;
+            const above = r.top - gap;
+            const openUp = below < 240 && above > below;
+            menu.style.position = 'fixed';
+            menu.style.width = width + 'px';
+            menu.style.left = Math.max(8, Math.min(vw - width - 8, r.right - width)) + 'px';
+            if (openUp) {
+                menu.style.top = 'auto';
+                menu.style.bottom = vh - r.top + gap + 'px';
+                menu.style.maxHeight = Math.max(120, Math.min(280, above)) + 'px';
+            } else {
+                menu.style.bottom = 'auto';
+                menu.style.top = r.bottom + gap + 'px';
+                menu.style.maxHeight = Math.max(120, Math.min(280, below)) + 'px';
+            }
+        };
+
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            menu.hidden = !menu.hidden;
+            if (menu.hidden) return;
+            rebuild();
+            placeMenu();
+        });
+        const onInsideClick = (e) => {
+            if (wrap.contains(e.target) || menu.contains(e.target)) return;
+            menu.hidden = true;
+        };
+        document.addEventListener('click', onInsideClick);
+        window.addEventListener('resize', () => {
+            if (!menu.hidden) placeMenu();
+        });
+        window.addEventListener(
+            'scroll',
+            () => {
+                if (!menu.hidden) placeMenu();
+            },
+            true
+        );
+
+        return wrap;
+    }
+
 })();
