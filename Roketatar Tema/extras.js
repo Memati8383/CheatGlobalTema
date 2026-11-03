@@ -1113,4 +1113,7 @@
     function onRkPopDown(e) {
         if (rkOpenPop && !rkOpenPop.contains(e.target)) closeToolbarPop();
     }
+    function onRkPopKey(e) {
+        if (e.key === 'Escape') closeToolbarPop();
+    }
 })();
