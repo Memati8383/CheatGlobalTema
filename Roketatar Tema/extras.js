@@ -1123,4 +1123,21 @@
         document.removeEventListener('mousedown', onRkPopDown, true);
         document.removeEventListener('keydown', onRkPopKey, true);
     }
+    function openToolbarPop(btn, build) {
+        closeToolbarPop();
+        const pop = document.createElement('div');
+        pop.className = 'rk-fr-pop';
+        build(pop);
+        document.body.appendChild(pop);
+        rkOpenPop = pop;
+        const r = btn.getBoundingClientRect();
+        const pr = pop.getBoundingClientRect();
+        const left = Math.max(8, Math.min(window.innerWidth - pr.width - 8, r.left));
+        const top = r.bottom + 6 + pr.height > window.innerHeight ? Math.max(8, r.top - pr.height - 6) : r.bottom + 6;
+        pop.style.left = left + 'px';
+        pop.style.top = top + 'px';
+        document.addEventListener('mousedown', onRkPopDown, true);
+        document.addEventListener('keydown', onRkPopKey, true);
+    }
+
 })();
