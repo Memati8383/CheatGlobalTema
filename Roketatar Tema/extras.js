@@ -1173,4 +1173,35 @@
         pop.append(grid, label);
     }
 
+    function buildSignaturePop(pop, editor) {
+        const ta = document.createElement('textarea');
+        ta.className = 'rk-fr-ta';
+        ta.rows = 3;
+        ta.placeholder = 'İmza metni';
+        ta.value = lsGet(K_SIG, '');
+        const row = document.createElement('div');
+        row.className = 'rk-fr-row';
+        const save = document.createElement('button');
+        save.type = 'button';
+        save.className = 'rk-fr-act';
+        save.textContent = 'Kaydet';
+        save.addEventListener('click', () => {
+            lsSet(K_SIG, ta.value);
+            closeToolbarPop();
+        });
+        const paste = document.createElement('button');
+        paste.type = 'button';
+        paste.className = 'rk-fr-act rk-fr-act--primary';
+        paste.textContent = 'Yapıştır';
+        paste.addEventListener('click', () => {
+            const v = ta.value.trim();
+            if (!v) return;
+            lsSet(K_SIG, ta.value);
+            closeToolbarPop();
+            insertIntoEditor(editor, v);
+        });
+        row.append(save, paste);
+        pop.append(ta, row);
+    }
+
 })();
