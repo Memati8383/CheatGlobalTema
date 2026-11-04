@@ -1116,4 +1116,11 @@
     function onRkPopKey(e) {
         if (e.key === 'Escape') closeToolbarPop();
     }
+    function closeToolbarPop() {
+        if (!rkOpenPop) return;
+        rkOpenPop.remove();
+        rkOpenPop = null;
+        document.removeEventListener('mousedown', onRkPopDown, true);
+        document.removeEventListener('keydown', onRkPopKey, true);
+    }
 })();
