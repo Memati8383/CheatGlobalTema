@@ -1140,4 +1140,37 @@
         document.addEventListener('keydown', onRkPopKey, true);
     }
 
+    function buildTablePop(pop, editor) {
+        const grid = document.createElement('div');
+        grid.className = 'rk-fr-grid';
+        const label = document.createElement('div');
+        label.className = 'rk-fr-pop-label';
+        const cells = [];
+        for (let r = 0; r < RK_TABLE_MAX; r++) {
+            for (let c = 0; c < RK_TABLE_MAX; c++) {
+                const cell = document.createElement('button');
+                cell.type = 'button';
+                cell.className = 'rk-fr-grid-cell';
+                cell.setAttribute('aria-label', `${r + 1}×${c + 1} tablo`);
+                cell.addEventListener('mouseenter', () => paint(r + 1, c + 1));
+                cell.addEventListener('click', () => {
+                    closeToolbarPop();
+                    insertIntoEditor(editor, tableBbCode(r + 1, c + 1));
+                });
+                cells.push(cell);
+                grid.appendChild(cell);
+            }
+        }
+        const paint = (rr, cc) => {
+            label.textContent = `Tablo boyutu: ${rr} × ${cc}`;
+            cells.forEach((cell, i) => {
+                const r = Math.floor(i / RK_TABLE_MAX) + 1;
+                const c = (i % RK_TABLE_MAX) + 1;
+                cell.classList.toggle('is-on', r <= rr && c <= cc);
+            });
+        };
+        paint(2, 2);
+        pop.append(grid, label);
+    }
+
 })();
