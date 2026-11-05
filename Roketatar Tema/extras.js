@@ -1268,4 +1268,16 @@
 
     let toolbarObserver = null;
     let toolbarScanTimer = null;
+    function initToolbarScan() {
+        toolbarScan();
+        if ('MutationObserver' in window) {
+            toolbarObserver = new MutationObserver(() => {
+                clearTimeout(toolbarScanTimer);
+                toolbarScanTimer = setTimeout(toolbarScan, 150);
+            });
+            toolbarObserver.observe(document.body, { childList: true, subtree: true });
+        }
+    }
+
+    // ---------- XenForo uyarı menüsü süslemesi ----------
 })();
