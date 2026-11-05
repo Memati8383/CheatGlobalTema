@@ -1255,4 +1255,17 @@
         return group;
     }
 
+    function toolbarScan() {
+        document.querySelectorAll('.fr-element[contenteditable="true"]').forEach((editor) => {
+            const toolbar = toolbarFor(editor);
+            if (!toolbar || toolbar.querySelector('.rk-fr-group')) return;
+            const group = buildRkGroup(editor);
+            const floatRight = toolbar.querySelector('.fr-btn-grp.fr-float-right');
+            if (floatRight && floatRight.parentElement) floatRight.parentElement.insertBefore(group, floatRight);
+            else toolbar.appendChild(group);
+        });
+    }
+
+    let toolbarObserver = null;
+    let toolbarScanTimer = null;
 })();
