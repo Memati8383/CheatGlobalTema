@@ -1204,4 +1204,29 @@
         pop.append(ta, row);
     }
 
+    function rkToolbarButton(cmd, icon, title) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'fr-command rk-fr-btn';
+        btn.dataset.rkCmd = cmd;
+        btn.title = title;
+        btn.setAttribute('aria-label', title);
+        btn.tabIndex = -1;
+        const svg = document.createElementNS(RK_SVG_NS, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('width', '16');
+        svg.setAttribute('height', '16');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '1.8');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+        const path = document.createElementNS(RK_SVG_NS, 'path');
+        path.setAttribute('d', RK_TOOLBAR_ICONS[icon] || '');
+        svg.appendChild(path);
+        btn.appendChild(svg);
+        return btn;
+    }
+
 })();
