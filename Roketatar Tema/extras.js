@@ -1229,4 +1229,10 @@
         return btn;
     }
 
+    function toolbarFor(editor) {
+        const box = editor.closest ? editor.closest('.fr-box') : null;
+        if (box) return box.querySelector('.fr-toolbar');
+        return document.querySelector('.fr-toolbar');
+    }
+
 })();
