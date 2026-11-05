@@ -1235,4 +1235,24 @@
         return document.querySelector('.fr-toolbar');
     }
 
+    function buildRkGroup(editor) {
+        const group = document.createElement('div');
+        group.className = 'fr-btn-grp rk-fr-group';
+
+        const tableBtn = rkToolbarButton('rkTable', 'table', 'Tablo ekle');
+        tableBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            openToolbarPop(tableBtn, (p) => buildTablePop(p, editor));
+        });
+
+        const sigBtn = rkToolbarButton('rkSignature', 'signature', 'İmza yapıştır');
+        sigBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            openToolbarPop(sigBtn, (p) => buildSignaturePop(p, editor));
+        });
+
+        group.append(tableBtn, sigBtn);
+        return group;
+    }
+
 })();
