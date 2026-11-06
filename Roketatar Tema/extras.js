@@ -1368,4 +1368,8 @@
     window.addEventListener('beforeunload', teardown);
 
     // ---------- başlatma: sayfa türüne göre araçları kur, gözlemcileri bağla ----------
+    function isThreadPage() {
+        return Boolean(document.querySelector('article.message.message--post, article.message'));
+    }
+
 })();
