@@ -1339,4 +1339,33 @@
     }
 
     // Sekme kapanırken tüm periyodik işleri bırak (JSDOM testleri + uzun oturumlar için).
+    function teardown() {
+        stopLive();
+        closeToolbarPop();
+        clearTimeout(toolbarScanTimer);
+        if (toolbarObserver) {
+            try {
+                toolbarObserver.disconnect();
+            } catch (_) {
+                /* yut */
+            }
+            toolbarObserver = null;
+        }
+        if (alertScanTimer) {
+            clearInterval(alertScanTimer);
+            alertScanTimer = null;
+        }
+        if (extraObserver) {
+            try {
+                extraObserver.disconnect();
+            } catch (_) {
+                /* yut */
+            }
+            extraObserver = null;
+        }
+    }
+    window.addEventListener('pagehide', teardown);
+    window.addEventListener('beforeunload', teardown);
+
+    // ---------- başlatma: sayfa türüne göre araçları kur, gözlemcileri bağla ----------
 })();
