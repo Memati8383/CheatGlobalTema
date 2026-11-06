@@ -1309,4 +1309,34 @@
 
     let alertScanTimer = null;
 
+    function initAlertSkin() {
+        const scan = () => {
+            document.querySelectorAll('.menu.menu--alerts').forEach(decorateAlertsMenu);
+        };
+        scan();
+        let hasObserver = false;
+        if ('MutationObserver' in window) {
+            const mo = new MutationObserver((recs) => {
+                for (const r of recs) {
+                    for (const n of r.addedNodes) {
+                        if (n.nodeType !== 1) continue;
+                        if (n.matches && n.matches('.menu--alerts, .menu, .p-navgroup--member')) {
+                            scan();
+                            return;
+                        }
+                        if (n.querySelector && n.querySelector('.menu--alerts, .menu')) {
+                            scan();
+                            return;
+                        }
+                    }
+                }
+            });
+            mo.observe(document.body, { childList: true, subtree: true });
+            hasObserver = true;
+        }
+        // Observer varsa interval yalnız yedek: 5s'ye seyreltilir; yoksa 1.2s tarama sürer.
+        alertScanTimer = setInterval(scan, hasObserver ? 5000 : 1200);
+    }
+
+    // Sekme kapanırken tüm periyodik işleri bırak (JSDOM testleri + uzun oturumlar için).
 })();
