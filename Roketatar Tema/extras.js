@@ -1280,4 +1280,33 @@
     }
 
     // ---------- XenForo uyarı menüsü süslemesi ----------
+    function decorateAlertsMenu(menu) {
+        if (!menu || menu.dataset.rkAlertSkinned === '1') return;
+        const body = menu.querySelector('.js-alertsMenuBody') || menu.querySelector('.menu-content');
+        if (!body) return;
+        const rows = body.querySelectorAll('.contentRow, .menu-row');
+        // İçerik AJAX ile sonradan gelir; satır yoksa şimdilik dokunma.
+        if (!rows.length) return;
+
+        menu.dataset.rkAlertSkinned = '1';
+        menu.classList.add('rk-alert-view');
+
+        const unread = body.querySelectorAll('.is-unread').length;
+        const head = document.createElement('div');
+        head.className = 'rk-alert-head';
+        const title = document.createElement('span');
+        title.className = 'rk-alert-head-title';
+        title.textContent = 'Bildirimler';
+        head.appendChild(title);
+        if (unread > 0) {
+            const count = document.createElement('span');
+            count.className = 'rk-alert-head-count';
+            count.textContent = unread + ' yeni';
+            head.appendChild(count);
+        }
+        body.insertBefore(head, body.firstChild);
+    }
+
+    let alertScanTimer = null;
+
 })();
