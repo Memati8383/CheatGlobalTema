@@ -55,4 +55,8 @@
         return vxAdminSettings().enabled;
     }
 
+    function vxHasExtNotify() {
+        return typeof chrome !== 'undefined' && !!chrome.runtime && !!chrome.runtime.id && !!chrome.runtime.sendMessage;
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
