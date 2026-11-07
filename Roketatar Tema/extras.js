@@ -1372,4 +1372,35 @@
         return Boolean(document.querySelector('article.message.message--post, article.message'));
     }
 
+    function boot() {
+        if (isThreadPage()) {
+            buildToolbar();
+            initInfiniteScroll();
+            initGallery();
+            initMediaButtons();
+            applyFilters();
+            // yeni gelen post'larda filtreleri uygula
+            const cont = postsContainer();
+            if (cont && 'MutationObserver' in window) {
+                extraObserver = new MutationObserver(() => applyFilters());
+                extraObserver.observe(cont, { childList: true });
+            }
+            // canlı konu tercihini uygula (başka sayfada kapalıysa)
+        }
+        draftScan();
+        templateScan();
+        initToolbarScan();
+        initAlertSkin();
+        setTimeout(() => {
+            draftScan();
+            templateScan();
+            toolbarScan();
+        }, 2000);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot, { once: true });
+    } else {
+        boot();
+    }
 })();
