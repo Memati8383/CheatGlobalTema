@@ -51,4 +51,8 @@
         };
     }
 
+    function vxIsAdminNotifyEnabled() {
+        return vxAdminSettings().enabled;
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
