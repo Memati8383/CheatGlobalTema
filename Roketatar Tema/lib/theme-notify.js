@@ -108,4 +108,11 @@
         }
     }
 
+    function vxCloseNotifyPopover() {
+        const pop = document.querySelector('.vx-notify-pop');
+        if (!pop) return;
+        pop.classList.remove('is-open');
+        vxUpdateNotifyToolbar();
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
