@@ -81,4 +81,31 @@
         btn.setAttribute('aria-expanded', String(!!document.querySelector('.vx-notify-pop.is-open')));
     }
 
+    function vxUpdateNotifyPopoverUI() {
+        const pop = document.querySelector('.vx-notify-pop');
+        if (!pop) return;
+        const s = vxAdminSettings();
+        const set = (name, val) => {
+            const el = pop.querySelector(`[data-vx-set="${name}"]`);
+            if (el) el.checked = Boolean(val);
+        };
+        set('enabled', s.enabled);
+        set('adminOnly', s.adminOnly);
+        set('offline', s.offline);
+        set('sound', s.sound);
+        set('newThread', s.newThread);
+        set('newMessage', s.newMessage);
+        pop.querySelectorAll('.vx-notify-row').forEach((row) => {
+            const cb = row.querySelector('input');
+            row.classList.toggle('is-disabled', cb && cb.dataset.vxSet !== 'enabled' && !s.enabled);
+        });
+        const perm = vxNotifyPermState();
+        const permBtn = pop.querySelector('[data-vx-perm]');
+        if (permBtn) {
+            permBtn.textContent = perm.text;
+            permBtn.disabled = !perm.canAsk;
+            permBtn.classList.toggle('is-ok', perm.ok);
+        }
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
