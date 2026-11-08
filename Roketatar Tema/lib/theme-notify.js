@@ -115,4 +115,17 @@
         vxUpdateNotifyToolbar();
     }
 
+    async function vxRequestBrowserNotifyPermission() {
+        if (!('Notification' in window)) return;
+        if (Notification.permission === 'default') {
+            try {
+                await Notification.requestPermission();
+            } catch (_) {
+                /* yut */
+            }
+        }
+        vxUpdateNotifyPopoverUI();
+        vxUpdateNotifyToolbar();
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
