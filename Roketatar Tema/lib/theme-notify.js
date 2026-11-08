@@ -59,4 +59,13 @@
         return typeof chrome !== 'undefined' && !!chrome.runtime && !!chrome.runtime.id && !!chrome.runtime.sendMessage;
     }
 
+    function vxNotifyPermState() {
+        if (vxHasExtNotify()) return { text: 'Windows bildirimi: Açık', label: 'Windows açık', ok: true, canAsk: false };
+        if (!('Notification' in window)) return { text: 'Tarayıcı desteklemiyor', label: 'destek yok', ok: false, canAsk: false };
+        const p = Notification.permission;
+        if (p === 'granted') return { text: 'Tarayıcı izni: Açık', label: 'açık', ok: true, canAsk: false };
+        if (p === 'denied') return { text: 'Tarayıcı izni: Reddedildi', label: 'reddedildi (sayfa içi uyarı)', ok: false, canAsk: false };
+        return { text: 'Tarayıcı izni ver', label: 'izin bekliyor', ok: false, canAsk: true };
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
