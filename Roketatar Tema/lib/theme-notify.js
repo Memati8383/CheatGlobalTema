@@ -68,4 +68,17 @@
         return { text: 'Tarayıcı izni ver', label: 'izin bekliyor', ok: false, canAsk: true };
     }
 
+    function vxUpdateNotifyToolbar() {
+        const btn = document.querySelector('.p-body-sidebar .vx-sidebar-tools [data-vx-tool="notify"]');
+        if (!btn) return;
+        const s = vxAdminSettings();
+        const perm = vxNotifyPermState();
+        btn.classList.toggle('is-active', s.enabled);
+        btn.setAttribute('aria-pressed', String(s.enabled));
+        btn.title = s.enabled
+            ? `Yönetici bildirimleri: Açık • ${s.adminOnly ? 'Sadece Admin' : 'Tüm yetkililer'} • Çevrimdışı: ${s.offline ? 'Açık' : 'Kapalı'} • Ses: ${s.sound ? 'Açık' : 'Kapalı'} • Yeni konu: ${s.newThread ? 'Açık' : 'Kapalı'} • Yeni mesaj: ${s.newMessage ? 'Açık' : 'Kapalı'} (tarayıcı: ${perm.label})`
+            : 'Yönetici bildirimleri: Kapalı — ayarlar için tıkla';
+        btn.setAttribute('aria-expanded', String(!!document.querySelector('.vx-notify-pop.is-open')));
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
