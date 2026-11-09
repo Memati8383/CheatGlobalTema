@@ -287,4 +287,19 @@
         ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => window.addEventListener(ev, unlock, true));
     }
 
+    function vxEnsureAudio() {
+        if (vxAudioCtx) return vxAudioCtx;
+        if (!vxAudioUnlocked) return null;
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return null;
+            vxAudioCtx = new Ctx();
+        } catch (_) {
+            vxAudioCtx = null;
+        }
+        return vxAudioCtx;
+    }
+
+    vxArmAudioUnlock();
+
 })(typeof window !== 'undefined' ? window : globalThis);
