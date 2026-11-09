@@ -255,4 +255,19 @@
         return pop;
     }
 
+    function vxOpenNotifyPopover() {
+        const pop = vxEnsureNotifyPopover();
+        if (!pop) return;
+        const opening = !pop.classList.contains('is-open');
+        if (opening) {
+            vxUpdateNotifyPopoverUI();
+            pop.classList.add('is-open');
+        } else {
+            pop.classList.remove('is-open');
+        }
+        vxUpdateNotifyToolbar();
+    }
+
+    // AudioContext'i yalnızca ilk kullanıcı etkileşiminden sonra oluştur. Aksi halde
+    // Chrome autoplay politikası suspended context + "AudioContext was not allowed to start" hatası verir.
 })(typeof window !== 'undefined' ? window : globalThis);
