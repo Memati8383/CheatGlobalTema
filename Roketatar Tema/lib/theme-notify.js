@@ -128,4 +128,131 @@
         vxUpdateNotifyToolbar();
     }
 
+    function vxEnsureNotifyPopover() {
+        let pop = document.querySelector('.vx-notify-pop');
+        if (pop) return pop;
+        const tools = document.querySelector('.p-body-sidebar .vx-sidebar-tools');
+        if (!tools) return null;
+        pop = document.createElement('div');
+        pop.className = 'vx-notify-pop';
+        pop.setAttribute('role', 'dialog');
+        pop.setAttribute('aria-label', 'Yönetici bildirim ayarları');
+        pop.innerHTML = `
+            <div class="vx-notify-pop-head">
+                <span class="vx-notify-pop-title">Yönetici Bildirimleri</span>
+                <button type="button" class="vx-notify-pop-close" aria-label="Kapat">×</button>
+            </div>
+            <label class="vx-notify-row">
+                <span><b>Bildirimler</b><small>Yönetici çevrimiçi olunca haber ver</small></span>
+                <input type="checkbox" data-vx-set="enabled">
+            </label>
+            <label class="vx-notify-row">
+                <span><b>Sadece Admin</b><small>Yalnızca admin rütbeli yetkililer</small></span>
+                <input type="checkbox" data-vx-set="adminOnly">
+            </label>
+            <label class="vx-notify-row">
+                <span><b>Çevrimdışı bildirimi</b><small>Yetkili çevrimdışı olunca da haber ver</small></span>
+                <input type="checkbox" data-vx-set="offline">
+            </label>
+            <label class="vx-notify-row">
+                <span><b>Ses</b><small>Kısa uyarı tonu çal</small></span>
+                <input type="checkbox" data-vx-set="sound">
+            </label>
+            <label class="vx-notify-row">
+                <span><b>Yeni konu bildirimi</b><small>Forumda yeni konu açılınca haber ver</small></span>
+                <input type="checkbox" data-vx-set="newThread">
+            </label>
+            <label class="vx-notify-row">
+                <span><b>Yeni mesaj bildirimi</b><small>Konulara yeni mesaj gelince haber ver</small></span>
+                <input type="checkbox" data-vx-set="newMessage">
+            </label>
+            <div class="vx-notify-pop-foot">
+                <button type="button" class="vx-notify-perm" data-vx-perm>Tarayıcı izni ver</button>
+                <button type="button" class="vx-notify-perm" data-vx-test>Test bildirimi gönder</button>
+                <span class="vx-notify-pop-hint">Windows bildirimi • Sekme arka planda da çalışır</span>
+                <span class="vx-notify-tip">Sadece bildirim merkezine düşüyorsa: Ayarlar → Sistem → Bildirimler → Google Chrome → "Bildirim başlıklarını göster" açık, Rahatsız Etmeyin kapalı olmalı.</span>
+            </div>`;
+        tools.appendChild(pop);
+
+        pop.querySelector('.vx-notify-pop-close')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            vxCloseNotifyPopover();
+        });
+        pop.addEventListener('click', (e) => e.stopPropagation());
+        pop.querySelector('[data-vx-perm]')?.addEventListener('click', () => vxRequestBrowserNotifyPermission());
+        pop.querySelector('[data-vx-test]')?.addEventListener('click', () => {
+            const viaExt = vxHasExtNotify();
+            const sent = vxSendSystemNotify({
+                title: 'CheatGlobal test bildirimi',
+                body: 'Windows bildirimi çalışıyor • CheatGlobal',
+                href: 'https://cheatglobal.com/',
+                tag: 'vx-test',
+                icon: '',
+                context: 'CheatGlobal • Test',
+                kind: 'test',
+                buttons: [{ title: 'Siteyi aç' }]
+            });
+            vxPushToast({
+                title: 'Test bildirimi',
+                subtitle: viaExt
+                    ? 'Windows bildirimi gönderildi. Görünmezse Chrome ve Windows bildirim izinlerini kontrol et.'
+                    : sent
+                      ? 'Sayfa içi bildirim gönderildi (uzantı bağlamı yok).'
+                      : 'Gönderilemedi: uzantı bağlamı veya bildirim izni yok.',
+                kind: 'muted'
+            });
+        });
+
+        pop.querySelectorAll('input[data-vx-set]').forEach((input) => {
+            input.addEventListener('change', async () => {
+                const name = input.dataset.vxSet;
+                const on = input.checked;
+                if (name === 'enabled') {
+                    savePref(VX_ADMIN_ENABLED_KEY, on ? '1' : '0');
+                    if (on && 'Notification' in window && Notification.permission === 'default') {
+                        try {
+                            await Notification.requestPermission();
+                        } catch (_) {
+                            /* yut */
+                        }
+                    }
+                } else if (name === 'adminOnly') {
+                    savePref(VX_ADMIN_SCOPE_KEY, on ? 'admin' : 'all');
+                } else if (name === 'offline') {
+                    savePref(VX_ADMIN_OFFLINE_KEY, on ? '1' : '0');
+                } else if (name === 'sound') {
+                    savePref(VX_ADMIN_SOUND_KEY, on ? '1' : '0');
+                } else if (name === 'newThread') {
+                    savePref(VX_NEWTHREAD_ENABLED_KEY, on ? '1' : '0');
+                    if (on) vxRunNewThreadCheck(true);
+                } else if (name === 'newMessage') {
+                    savePref(VX_NEWMESSAGE_ENABLED_KEY, on ? '1' : '0');
+                    if (on) vxRunNewMessageCheck(true);
+                }
+                vxUpdateNotifyPopoverUI();
+                vxUpdateNotifyToolbar();
+            });
+        });
+
+        if (!vxNotifyPopBound) {
+            vxNotifyPopBound = true;
+            document.addEventListener(
+                'click',
+                (e) => {
+                    const p = document.querySelector('.vx-notify-pop.is-open');
+                    if (!p) return;
+                    if (p.contains(e.target)) return;
+                    if (e.target.closest('.vx-sidebar-tools [data-vx-tool="notify"]')) return;
+                    vxCloseNotifyPopover();
+                },
+                { passive: true }
+            );
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') vxCloseNotifyPopover();
+            });
+        }
+
+        return pop;
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
