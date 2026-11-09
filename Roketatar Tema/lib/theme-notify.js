@@ -270,4 +270,21 @@
 
     // AudioContext'i yalnızca ilk kullanıcı etkileşiminden sonra oluştur. Aksi halde
     // Chrome autoplay politikası suspended context + "AudioContext was not allowed to start" hatası verir.
+    function vxArmAudioUnlock() {
+        if (vxAudioUnlocked) return;
+        const unlock = () => {
+            vxAudioUnlocked = true;
+            try {
+                if (vxAudioCtx && vxAudioCtx.state === 'suspended') {
+                    const p = vxAudioCtx.resume();
+                    if (p && p.catch) p.catch(() => {});
+                }
+            } catch (_) {
+                /* yut */
+            }
+            ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => window.removeEventListener(ev, unlock, true));
+        };
+        ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => window.addEventListener(ev, unlock, true));
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
