@@ -360,4 +360,35 @@
         }
     }
 
+    function vxPushToast({ title, subtitle = '', badge = '', href = '', avatar = '', kind = 'admin', sticky = false, urgent = false, linkLabel = 'Profile git →' }) {
+        let host = document.querySelector('.vx-toast-host');
+        if (!host) {
+            host = document.createElement('div');
+            host.className = 'vx-toast-host';
+            document.body.appendChild(host);
+        }
+        const el = document.createElement('div');
+        el.className = `vx-toast vx-toast--${kind}${urgent ? ' vx-toast--urgent' : ''}`;
+        const avatarHtml = avatar
+            ? `<img class="vx-toast-avatar" src="${vxEsc(avatar)}" alt="">`
+            : `<span class="vx-toast-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>`;
+        el.innerHTML = `
+            ${avatarHtml}
+            <div class="vx-toast-main">
+                <div class="vx-toast-title">${vxEsc(title)}${badge ? ` <span class="vx-toast-badge">${vxEsc(badge)}</span>` : ''}</div>
+                ${subtitle ? `<div class="vx-toast-sub">${vxEsc(subtitle)}</div>` : ''}
+                ${href ? `<a class="vx-toast-link" href="${vxEsc(href)}">${vxEsc(linkLabel)}</a>` : ''}
+            </div>
+            <button type="button" class="vx-toast-close" aria-label="Kapat">×</button>`;
+        const close = () => {
+            if (el.classList.contains('is-leaving')) return;
+            el.classList.add('is-leaving');
+            setTimeout(() => el.remove(), 220);
+        };
+        el.querySelector('.vx-toast-close')?.addEventListener('click', close);
+        host.appendChild(el);
+        if (!sticky) setTimeout(close, urgent ? 22000 : 12000);
+        return el;
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
