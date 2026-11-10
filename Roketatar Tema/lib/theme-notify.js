@@ -391,4 +391,23 @@
         return el;
     }
 
+    function vxPageNotify({ title, body, href, tag, icon }) {
+        if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+        try {
+            const n = new Notification(title, { body, tag, icon: icon || undefined });
+            n.onclick = () => {
+                try {
+                    window.focus();
+                } catch (_) {
+                    /* yut */
+                }
+                if (href) location.href = href;
+                n.close();
+            };
+            return true;
+        } catch (_) {
+            return false;
+        }
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
