@@ -410,4 +410,24 @@
         }
     }
 
+    function vxSendSystemNotify({ title, body, href = '', tag = '', icon = '', context = 'CheatGlobal', buttons = [], kind = 'test', duration }) {
+        if (vxHasExtNotify()) {
+            try {
+                chrome.runtime.sendMessage({ type: 'roketatar-notify', kind, duration, title, body, href, context, buttons, iconFile: icon }, (resp) => {
+                    try {
+                        if (chrome.runtime.lastError || !resp || !resp.ok) {
+                            vxPageNotify({ title, body, href, tag, icon });
+                        }
+                    } catch (_) {
+                        vxPageNotify({ title, body, href, tag, icon });
+                    }
+                });
+                return true;
+            } catch (_) {
+                /* yut */
+            }
+        }
+        return vxPageNotify({ title, body, href, tag, icon });
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
