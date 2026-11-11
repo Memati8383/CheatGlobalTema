@@ -489,4 +489,33 @@
         }
     }
 
+    function vxNotifyNewMessage(it) {
+        const s = vxAdminSettings();
+        if (!s.newMessage || !it) return;
+        const title = it.title || 'Yeni mesaj';
+        const author = it.latestAuthor || it.author || '';
+        const cat = it.category || '';
+        const href = vxAbs(it.href || '');
+        vxPushToast({
+            title: 'Yeni mesaj',
+            subtitle: `${title}${author ? ' — ' + author : ''}`,
+            badge: 'YENİ MESAJ',
+            href,
+            avatar: '',
+            kind: 'message',
+            linkLabel: 'Konuya git →'
+        });
+        if (s.sound) vxPlayMessagePing();
+        vxSendSystemNotify({
+            title: `Yeni mesaj: ${title}`,
+            body: `${author ? author + ' • ' : ''}${cat ? cat + ' • ' : ''}CheatGlobal`,
+            href,
+            tag: 'vx-message-' + (it.key || it.threadId || title),
+            icon: '',
+            context: 'Yeni mesaj • CheatGlobal',
+            kind: 'message',
+            buttons: [{ title: 'Konuya git' }]
+        });
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
