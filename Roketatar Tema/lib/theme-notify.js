@@ -430,4 +430,34 @@
         return vxPageNotify({ title, body, href, tag, icon });
     }
 
+    function vxPlayThreadPing() {
+        try {
+            const ctx = vxEnsureAudio();
+            if (!ctx) return;
+            if (ctx.state === 'suspended') {
+                const p = ctx.resume();
+                if (p && p.catch) p.catch(() => {});
+            }
+            const now = ctx.currentTime;
+            for (const [freq, start] of [
+                [987.77, 0],
+                [1318.51, 0.11],
+                [1567.98, 0.22]
+            ]) {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.0001, now + start);
+                gain.gain.exponentialRampToValueAtTime(0.055, now + start + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + start + 0.13);
+                osc.connect(gain).connect(ctx.destination);
+                osc.start(now + start);
+                osc.stop(now + start + 0.15);
+            }
+        } catch (_) {
+            /* yut */
+        }
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
