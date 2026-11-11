@@ -518,4 +518,33 @@
         });
     }
 
+    function vxNotifyNewThread(it) {
+        const s = vxAdminSettings();
+        if (!s.newThread || !it) return;
+        const title = it.title || 'Yeni konu';
+        const author = it.author || '';
+        const cat = it.category || '';
+        const href = vxAbs(it.href || '');
+        vxPushToast({
+            title: 'Yeni konu açıldı',
+            subtitle: `${title}${author ? ' — ' + author : ''}`,
+            badge: 'YENİ KONU',
+            href,
+            avatar: it.authorAvatar || '',
+            kind: 'thread',
+            linkLabel: 'Konuya git →'
+        });
+        if (s.sound) vxPlayThreadPing();
+        vxSendSystemNotify({
+            title: `Yeni konu: ${title}`,
+            body: `${author ? author + ' • ' : ''}${cat ? cat + ' • ' : ''}CheatGlobal`,
+            href,
+            tag: 'vx-thread-' + (it.id || title),
+            icon: it.authorAvatar || '',
+            context: 'Yeni konu • CheatGlobal',
+            kind: 'thread',
+            buttons: [{ title: 'Konuyu aç' }]
+        });
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
