@@ -587,4 +587,71 @@
         return m[1].replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
     }
 
+    async function vxCheckAdminOnline({ force = false, notify = true } = {}) {
+        if (vxAdminChecking) return false;
+        vxAdminChecking = true;
+        try {
+            const onHome = location.pathname === '/' || location.pathname === '';
+            const homeDoc = onHome ? document : await vxFetchHtml('/', force);
+            const online = vxParseOnlineStaff(homeDoc);
+            if (online === null) return false;
+            vxUpdateStaffOnline(online);
+            const keys = online.map((x) => (x.href || x.name).toLowerCase());
+            const now = Date.now();
+            let prevKeys = null;
+            let prevItems = {};
+            const raw = loadPref(VX_ADMIN_LAST_KEY, '');
+            if (raw) {
+                try {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.keys) && now - Number(parsed.ts || 0) < VX_ADMIN_SEEN_TTL) {
+                        prevKeys = parsed.keys;
+                        prevItems = parsed.items && typeof parsed.items === 'object' ? parsed.items : {};
+                    }
+                } catch (_) {
+                    console.warn('[Roketatar] fetch/parse hatası:', _);
+                }
+            }
+            if (prevKeys && notify) {
+                const prevSet = new Set(prevKeys);
+                const currSet = new Set(keys);
+                for (const info of online) {
+                    const key = (info.href || info.name).toLowerCase();
+                    if (!prevSet.has(key)) vxNotifyAdminChange(info, false);
+                }
+                const offlineOn = vxAdminSettings().offline;
+                if (offlineOn) {
+                    for (const oldKey of prevKeys) {
+                        if (currSet.has(oldKey)) continue;
+                        const stored = prevItems[oldKey];
+                        const info = stored
+                            ? {
+                                  name: stored.name || vxNameFromAdminKey(oldKey),
+                                  href: stored.href || oldKey,
+                                  admin: Boolean(stored.admin),
+                                  role: stored.role || 'Yetkili',
+                                  avatar: stored.avatar || ''
+                              }
+                            : { name: vxNameFromAdminKey(oldKey), href: oldKey, admin: false, role: 'Yetkili', avatar: '' };
+                        vxNotifyAdminChange(info, true);
+                    }
+                }
+            }
+            const items = {};
+            for (const info of online) {
+                const key = (info.href || info.name).toLowerCase();
+                items[key] = { name: info.name, href: info.href, admin: info.admin, role: info.role, avatar: info.avatar };
+            }
+            savePref(VX_ADMIN_LAST_KEY, JSON.stringify({ ts: now, keys, items }));
+            return !prevKeys || keys.join('|') !== prevKeys.join('|');
+        } catch (_) {
+            return false;
+        } finally {
+            vxAdminChecking = false;
+        }
+    }
+
+    let vxAdminLastCheckAt = 0;
+    let vxAdminStableCount = 0;
+
 })(typeof window !== 'undefined' ? window : globalThis);
