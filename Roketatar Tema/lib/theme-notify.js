@@ -547,4 +547,38 @@
         });
     }
 
+    function vxNotifyAdminChange(info, offline = false) {
+        const s = vxAdminSettings();
+        if (!s.enabled) return;
+        if (s.adminOnly && !info.admin) return;
+        if (offline && !s.offline) return;
+        const roleLabel = info.admin ? 'Admin' : info.role || 'Yetkili';
+        const title = offline ? 'Yönetici çevrimdışı' : 'Yönetici çevrimiçi';
+        const badge = info.admin ? 'ADMİN' : 'YETKİLİ';
+        const subtitle = offline ? `${info.name} — ${roleLabel} çevrimdışı oldu` : `${info.name} — ${roleLabel}`;
+        vxPushToast({
+            title,
+            subtitle,
+            badge,
+            href: offline ? '' : vxAbs(info.href),
+            avatar: info.avatar || '',
+            kind: offline ? 'offline' : 'admin',
+            urgent: !offline
+        });
+        if (s.sound) {
+            if (offline) vxPlayOfflinePing();
+            else vxPlayAdminPing();
+        }
+        vxSendSystemNotify({
+            title: `${title}: ${info.name}`,
+            body: `${roleLabel} • CheatGlobal${offline ? '' : ' — profile gitmek için tıkla'}`,
+            href: offline ? '' : vxAbs(info.href),
+            tag: 'vx-admin-' + info.name.toLowerCase() + (offline ? '-off' : '-on'),
+            icon: info.avatar || '',
+            context: `${roleLabel} • CheatGlobal`,
+            kind: offline ? 'offline' : 'admin',
+            buttons: offline ? [] : [{ title: 'Profile git' }]
+        });
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
