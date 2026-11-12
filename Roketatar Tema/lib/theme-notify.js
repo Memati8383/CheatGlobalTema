@@ -661,4 +661,15 @@
         else vxAdminStableCount = Math.min(10, vxAdminStableCount + 1);
     }
 
+    function vxScheduleAdminCheck() {
+        clearTimeout(vxAdminTimer);
+        const delay = vxAdminStableCount === 0 ? 75000 : vxAdminStableCount < 3 ? 120000 : 180000;
+        vxAdminTimer = setTimeout(async () => {
+            await vxRunAdminCheck(true);
+            vxScheduleAdminCheck();
+        }, delay);
+    }
+
+    const VX_NOTIFIED_RECENT_KEY = 'roketatar-notified-recent-v1';
+
 })(typeof window !== 'undefined' ? window : globalThis);
