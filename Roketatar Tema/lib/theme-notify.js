@@ -654,4 +654,11 @@
     let vxAdminLastCheckAt = 0;
     let vxAdminStableCount = 0;
 
+    async function vxRunAdminCheck(force = true) {
+        const changed = await vxCheckAdminOnline({ force, notify: true });
+        vxAdminLastCheckAt = Date.now();
+        if (changed) vxAdminStableCount = 0;
+        else vxAdminStableCount = Math.min(10, vxAdminStableCount + 1);
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
