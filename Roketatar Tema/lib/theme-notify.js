@@ -581,4 +581,10 @@
         });
     }
 
+    function vxNameFromAdminKey(key) {
+        const m = String(key || '').match(/\/members\/([^.\/]+)/);
+        if (!m) return String(key || 'Yetkili');
+        return m[1].replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
