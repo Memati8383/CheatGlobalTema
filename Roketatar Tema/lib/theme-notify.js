@@ -692,4 +692,23 @@
         }
     }
 
+    function vxMarkNotified(keys) {
+        try {
+            const raw = JSON.parse(loadPref(VX_NOTIFIED_RECENT_KEY, '{}')) || {};
+            const now = Date.now();
+            for (const k of keys) raw[k] = now;
+            for (const k of Object.keys(raw)) {
+                if (now - Number(raw[k] || 0) > 10 * 60 * 1000) delete raw[k];
+            }
+            savePref(VX_NOTIFIED_RECENT_KEY, JSON.stringify(raw));
+        } catch (_) {
+            console.warn('[Roketatar] fetch/parse hatası:', _);
+        }
+    }
+
+    let vxThreadTimer = null;
+    let vxThreadChecking = false;
+    let vxThreadLastCheckAt = 0;
+    let vxThreadStableCount = 0;
+
 })(typeof window !== 'undefined' ? window : globalThis);
