@@ -711,4 +711,62 @@
     let vxThreadLastCheckAt = 0;
     let vxThreadStableCount = 0;
 
+    async function vxCheckNewThreads(force = true, notify = true) {
+        if (vxThreadChecking) return false;
+        if (!vxAdminSettings().newThread) return false;
+        vxThreadChecking = true;
+        try {
+            const doc = await vxFetchHtml('/whats-new/', force);
+            const items = vxParseStructItems(doc);
+            if (!items.length) return false;
+            const seen = new Map();
+            for (const it of items) {
+                const m = String(it.href || '').match(/\.(\d+)(?:\/|[?#]|$)/);
+                const id = m ? m[1] : String(it.href || it.title || '');
+                if (!id || seen.has(id)) continue;
+                seen.set(id, { ...it, id });
+            }
+            const current = [...seen.values()];
+            const keys = current.map((x) => x.id);
+            const now = Date.now();
+            let prevKeys = null;
+            let prevTs = 0;
+            try {
+                const raw = loadPref(VX_NEWTHREAD_LAST_KEY, '');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.keys) && now - Number(parsed.ts || 0) < 30 * 60 * 1000) {
+                        prevKeys = parsed.keys;
+                        prevTs = Number(parsed.ts || 0);
+                    }
+                }
+            } catch (_) {
+                console.warn('[Roketatar] fetch/parse hatası:', _);
+            }
+            let changed = false;
+            if (prevKeys && notify) {
+                const prevSet = new Set(prevKeys);
+                const me = vxCurrentUsername();
+                const fresh = current.filter((it) => {
+                    if (prevSet.has(it.id)) return false;
+                    if (vxWasRecentlyNotified('t:' + it.id)) return false;
+                    if (me && String(it.author || '').toLowerCase() === me) return false;
+                    const createdMs = Number(it.startStamp || 0) * 1000;
+                    if (prevTs && createdMs && createdMs < prevTs - 30000) return false;
+                    return true;
+                });
+                const toSend = fresh.slice(0, 5);
+                if (toSend.length) vxMarkNotified(toSend.map((it) => 't:' + it.id));
+                for (const it of toSend) vxNotifyNewThread(it);
+                changed = toSend.length > 0;
+            }
+            savePref(VX_NEWTHREAD_LAST_KEY, JSON.stringify({ ts: now, keys }));
+            return changed;
+        } catch (_) {
+            return false;
+        } finally {
+            vxThreadChecking = false;
+        }
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
