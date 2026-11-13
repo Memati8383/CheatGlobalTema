@@ -681,4 +681,15 @@
         }
     }
 
+    function vxWasRecentlyNotified(key) {
+        try {
+            const raw = JSON.parse(loadPref(VX_NOTIFIED_RECENT_KEY, '{}'));
+            if (!raw || typeof raw !== 'object') return false;
+            const t = Number(raw[key] || 0);
+            return Boolean(t) && Date.now() - t < 10 * 60 * 1000;
+        } catch (_) {
+            return false;
+        }
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
