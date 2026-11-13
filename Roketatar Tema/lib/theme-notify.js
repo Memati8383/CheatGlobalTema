@@ -672,4 +672,13 @@
 
     const VX_NOTIFIED_RECENT_KEY = 'roketatar-notified-recent-v1';
 
+    function vxCurrentUsername() {
+        try {
+            const name = window.XF && window.XF.config && window.XF.config.visitor && window.XF.config.visitor.username;
+            return name ? String(name).toLowerCase() : '';
+        } catch (_) {
+            return '';
+        }
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
