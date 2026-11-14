@@ -796,4 +796,18 @@
         } else vxThreadStableCount = Math.min(10, vxThreadStableCount + 1);
     }
 
+    function vxScheduleNewThreadCheck() {
+        clearTimeout(vxThreadTimer);
+        const delay = vxThreadStableCount === 0 ? 90000 : vxThreadStableCount < 3 ? 150000 : 240000;
+        vxThreadTimer = setTimeout(async () => {
+            await vxRunNewThreadCheck(true);
+            vxScheduleNewThreadCheck();
+        }, delay);
+    }
+
+    let vxMsgTimer = null;
+    let vxMsgChecking = false;
+    let vxMsgLastCheckAt = 0;
+    let vxMsgStableCount = 0;
+
 })(typeof window !== 'undefined' ? window : globalThis);
