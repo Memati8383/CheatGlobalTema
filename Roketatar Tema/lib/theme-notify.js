@@ -810,4 +810,75 @@
     let vxMsgLastCheckAt = 0;
     let vxMsgStableCount = 0;
 
+    async function vxCheckNewMessages(force = true, notify = true) {
+        if (vxMsgChecking) return false;
+        if (!vxAdminSettings().newMessage) return false;
+        vxMsgChecking = true;
+        try {
+            const doc = await vxFetchHtml('/whats-new/posts/', force);
+            const items = vxParseStructItems(doc);
+            if (!items.length) return false;
+            const current = [];
+            for (const it of items) {
+                const m = String(it.href || '').match(/\.(\d+)(?:\/|[?#]|$)/);
+                const threadId = m ? m[1] : String(it.href || '');
+                if (!threadId) continue;
+                const repliesRaw = it.meta && typeof it.meta === 'object' ? (it.meta['Cevaplar'] ?? '') : '';
+                const replyNum = parseInt(String(repliesRaw).replace(/[^\d]/g, ''), 10);
+                if (!Number.isNaN(replyNum) && replyNum === 0) continue;
+                const latestSig = `${it.latestStamp || it.latestTitle || it.startTitle || it.startStamp || ''}|${it.latestAuthor || ''}`;
+                const key = `${threadId}|${latestSig}`;
+                if (current.some((x) => x.key === key)) continue;
+                current.push({ ...it, threadId, key });
+            }
+            if (!current.length) return false;
+            const keys = current.map((x) => x.key);
+            const now = Date.now();
+            let prevKeys = null;
+            let prevTs = 0;
+            try {
+                const raw = loadPref(VX_NEWMESSAGE_LAST_KEY, '');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.keys) && now - Number(parsed.ts || 0) < 30 * 60 * 1000) {
+                        prevKeys = parsed.keys;
+                        prevTs = Number(parsed.ts || 0);
+                    }
+                }
+            } catch (_) {
+                console.warn('[Roketatar] fetch/parse hatası:', _);
+            }
+            let changed = false;
+            if (prevKeys && notify) {
+                const prevSet = new Set(prevKeys);
+                const me = vxCurrentUsername();
+                const fresh = current.filter((it) => {
+                    if (prevSet.has(it.key)) return false;
+                    if (vxWasRecentlyNotified('m:' + it.key)) return false;
+                    if (me && String(it.latestAuthor || '').toLowerCase() === me) return false;
+                    const stampMs = Number(it.latestStamp || it.startStamp || 0) * 1000;
+                    if (prevTs && stampMs && stampMs < prevTs - 30000) return false;
+                    return true;
+                });
+                const picked = [];
+                const threads = new Set();
+                for (const it of fresh) {
+                    if (threads.has(it.threadId)) continue;
+                    threads.add(it.threadId);
+                    picked.push(it);
+                    if (picked.length >= 5) break;
+                }
+                if (picked.length) vxMarkNotified(picked.map((it) => 'm:' + it.key));
+                for (const it of picked) vxNotifyNewMessage(it);
+                changed = picked.length > 0;
+            }
+            savePref(VX_NEWMESSAGE_LAST_KEY, JSON.stringify({ ts: now, keys }));
+            return changed;
+        } catch (_) {
+            return false;
+        } finally {
+            vxMsgChecking = false;
+        }
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
