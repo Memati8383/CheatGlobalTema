@@ -786,4 +786,14 @@
         }
     }
 
+    async function vxRunNewThreadCheck(force = true) {
+        if (!vxAdminSettings().newThread) return;
+        const changed = await vxCheckNewThreads(force, true);
+        vxThreadLastCheckAt = Date.now();
+        if (changed) {
+            vxThreadStableCount = 0;
+            vxAutoReloadIfHome();
+        } else vxThreadStableCount = Math.min(10, vxThreadStableCount + 1);
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
