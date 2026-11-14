@@ -769,4 +769,21 @@
         }
     }
 
+    function vxAutoReloadIfHome() {
+        try {
+            const p = location.pathname;
+            const isHome = p === '/' || p === '' || p === '/index.php' || p === '/forum/';
+            if (!isHome || document.hidden) return;
+            setTimeout(() => {
+                try {
+                    location.reload();
+                } catch (_) {
+                    /* yut */
+                }
+            }, 900);
+        } catch (_) {
+            /* yut */
+        }
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
