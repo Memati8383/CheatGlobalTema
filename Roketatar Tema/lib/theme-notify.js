@@ -910,4 +910,7 @@
         const t = Number(loadPref(key, '0')) || 0;
         return Date.now() - t < ms;
     }
+    function vxWatchMark(key) {
+        savePref(key, String(Date.now()));
+    }
 })(typeof window !== 'undefined' ? window : globalThis);
