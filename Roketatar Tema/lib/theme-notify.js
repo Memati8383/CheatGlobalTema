@@ -913,4 +913,12 @@
     function vxWatchMark(key) {
         savePref(key, String(Date.now()));
     }
+    function vxIdleRun(fn, delay) {
+        const go = () => {
+            if (typeof requestIdleCallback === 'function') requestIdleCallback(fn, { timeout: 2500 });
+            else fn();
+        };
+        setTimeout(go, delay || 0);
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
