@@ -881,4 +881,14 @@
         }
     }
 
+    async function vxRunNewMessageCheck(force = true) {
+        if (!vxAdminSettings().newMessage) return;
+        const changed = await vxCheckNewMessages(force, true);
+        vxMsgLastCheckAt = Date.now();
+        if (changed) {
+            vxMsgStableCount = 0;
+            vxAutoReloadIfHome();
+        } else vxMsgStableCount = Math.min(10, vxMsgStableCount + 1);
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
