@@ -906,4 +906,8 @@
         thread: 'roketatar-watch-thread-ts',
         msg: 'roketatar-watch-msg-ts'
     };
+    function vxWatchFresh(key, ms) {
+        const t = Number(loadPref(key, '0')) || 0;
+        return Date.now() - t < ms;
+    }
 })(typeof window !== 'undefined' ? window : globalThis);
