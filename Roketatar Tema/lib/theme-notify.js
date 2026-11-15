@@ -891,4 +891,19 @@
         } else vxMsgStableCount = Math.min(10, vxMsgStableCount + 1);
     }
 
+    function vxScheduleNewMessageCheck() {
+        clearTimeout(vxMsgTimer);
+        const delay = vxMsgStableCount === 0 ? 90000 : vxMsgStableCount < 3 ? 150000 : 240000;
+        vxMsgTimer = setTimeout(async () => {
+            await vxRunNewMessageCheck(true);
+            vxScheduleNewMessageCheck();
+        }, delay);
+    }
+
+    // Sayfa yüklemesinde 3 tam sayfa fetch yerine seyrek, boşta tetiklenen kontrol.
+    const VX_WATCH_TS = {
+        admin: 'roketatar-watch-admin-ts',
+        thread: 'roketatar-watch-thread-ts',
+        msg: 'roketatar-watch-msg-ts'
+    };
 })(typeof window !== 'undefined' ? window : globalThis);
