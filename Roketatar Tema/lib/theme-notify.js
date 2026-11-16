@@ -946,4 +946,29 @@
         });
     }
 
+    function initNewThreadWatcher() {
+        // Misafir için bildirim izleme yok: boşa sayfa fetch'i ve DOM parse etmeyiz.
+        try {
+            const v = window.XF && window.XF.config && window.XF.config.visitor;
+            if (!v || !v.user_id) return;
+        } catch (_) {
+            /* XF.config yoksa misafir say */
+        }
+        if (vxThreadTimer) return;
+        vxIdleRun(() => {
+            if (vxWatchFresh(VX_WATCH_TS.thread, 45000)) {
+                vxScheduleNewThreadCheck();
+                return;
+            }
+            vxRunNewThreadCheck(true).then(() => vxWatchMark(VX_WATCH_TS.thread));
+            vxScheduleNewThreadCheck();
+        }, 1800);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && Date.now() - vxThreadLastCheckAt > 10000 && !vxWatchFresh(VX_WATCH_TS.thread, 45000)) {
+                vxRunNewThreadCheck(true).then(() => vxWatchMark(VX_WATCH_TS.thread));
+                vxScheduleNewThreadCheck();
+            }
+        });
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
