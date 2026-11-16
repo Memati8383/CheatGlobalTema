@@ -971,4 +971,103 @@
         });
     }
 
+    function initAdminOnlineWatcher() {
+        // Misafir için bildirim izleme yok: boşa sayfa fetch'i ve DOM parse etmeyiz.
+        try {
+            const v = window.XF && window.XF.config && window.XF.config.visitor;
+            if (!v || !v.user_id) return;
+        } catch (_) {
+            /* XF.config yoksa misafir say */
+        }
+        if (vxAdminTimer) return;
+        vxUpdateNotifyToolbar();
+        vxIdleRun(() => {
+            if (vxWatchFresh(VX_WATCH_TS.admin, 45000)) {
+                vxScheduleAdminCheck();
+                return;
+            }
+            vxRunAdminCheck(true).then(() => vxWatchMark(VX_WATCH_TS.admin));
+            vxScheduleAdminCheck();
+        }, 1000);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && Date.now() - vxAdminLastCheckAt > 10000 && !vxWatchFresh(VX_WATCH_TS.admin, 45000)) {
+                vxRunAdminCheck(true).then(() => vxWatchMark(VX_WATCH_TS.admin));
+                vxScheduleAdminCheck();
+            }
+        });
+        window.addEventListener('storage', (e) => {
+            if ([VX_ADMIN_ENABLED_KEY, VX_ADMIN_SCOPE_KEY, VX_ADMIN_OFFLINE_KEY, VX_ADMIN_SOUND_KEY, VX_NEWTHREAD_ENABLED_KEY, VX_NEWMESSAGE_ENABLED_KEY].includes(e.key)) {
+                vxUpdateNotifyPopoverUI();
+                vxUpdateNotifyToolbar();
+            }
+        });
+    }
+
+    root.__rkNotify = Object.assign(root.__rkNotify || {}, {
+        VX_ADMIN_SCOPE_KEY,
+        VX_ADMIN_OFFLINE_KEY,
+        VX_ADMIN_SOUND_KEY,
+        VX_NEWTHREAD_ENABLED_KEY,
+        VX_NEWTHREAD_LAST_KEY,
+        VX_NEWMESSAGE_ENABLED_KEY,
+        VX_NEWMESSAGE_LAST_KEY,
+        vxNotifyPopBound,
+        vxAdminSettings,
+        vxIsAdminNotifyEnabled,
+        vxHasExtNotify,
+        vxNotifyPermState,
+        vxUpdateNotifyToolbar,
+        vxUpdateNotifyPopoverUI,
+        vxCloseNotifyPopover,
+        vxRequestBrowserNotifyPermission,
+        vxEnsureNotifyPopover,
+        vxOpenNotifyPopover,
+        vxArmAudioUnlock,
+        vxEnsureAudio,
+        vxPlayAdminPing,
+        vxPlayOfflinePing,
+        vxPushToast,
+        vxPageNotify,
+        vxSendSystemNotify,
+        vxPlayThreadPing,
+        vxPlayMessagePing,
+        vxNotifyNewMessage,
+        vxNotifyNewThread,
+        vxNotifyAdminChange,
+        vxNameFromAdminKey,
+        vxCheckAdminOnline,
+        vxAdminLastCheckAt,
+        vxAdminStableCount,
+        vxRunAdminCheck,
+        vxScheduleAdminCheck,
+        VX_NOTIFIED_RECENT_KEY,
+        vxCurrentUsername,
+        vxWasRecentlyNotified,
+        vxMarkNotified,
+        vxThreadTimer,
+        vxThreadChecking,
+        vxThreadLastCheckAt,
+        vxThreadStableCount,
+        vxCheckNewThreads,
+        vxRunNewThreadCheck,
+        vxScheduleNewThreadCheck,
+        vxMsgTimer,
+        vxMsgChecking,
+        vxMsgLastCheckAt,
+        vxMsgStableCount,
+        vxCheckNewMessages,
+        vxRunNewMessageCheck,
+        vxScheduleNewMessageCheck,
+        initNewMessageWatcher,
+        initNewThreadWatcher,
+        initAdminOnlineWatcher,
+        bind(deps) {
+            if (deps && typeof deps.load === 'function') loadPref = deps.load;
+            if (deps && typeof deps.save === 'function') savePref = deps.save;
+            if (deps && typeof deps.fetchHtml === 'function') vxFetchHtml = deps.fetchHtml;
+            if (deps && typeof deps.parseStructItems === 'function') vxParseStructItems = deps.parseStructItems;
+            if (deps && typeof deps.parseOnlineStaff === 'function') vxParseOnlineStaff = deps.parseOnlineStaff;
+            if (deps && typeof deps.updateStaffOnline === 'function') vxUpdateStaffOnline = deps.updateStaffOnline;
+        }
+    });
 })(typeof window !== 'undefined' ? window : globalThis);
