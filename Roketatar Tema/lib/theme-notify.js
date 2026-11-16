@@ -921,4 +921,29 @@
         setTimeout(go, delay || 0);
     }
 
+    function initNewMessageWatcher() {
+        // Misafir için bildirim izleme yok: boşa sayfa fetch'i ve DOM parse etmeyiz.
+        try {
+            const v = window.XF && window.XF.config && window.XF.config.visitor;
+            if (!v || !v.user_id) return;
+        } catch (_) {
+            /* XF.config yoksa misafir say */
+        }
+        if (vxMsgTimer) return;
+        vxIdleRun(() => {
+            if (vxWatchFresh(VX_WATCH_TS.msg, 45000)) {
+                vxScheduleNewMessageCheck();
+                return;
+            }
+            vxRunNewMessageCheck(true).then(() => vxWatchMark(VX_WATCH_TS.msg));
+            vxScheduleNewMessageCheck();
+        }, 2600);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && Date.now() - vxMsgLastCheckAt > 10000 && !vxWatchFresh(VX_WATCH_TS.msg, 45000)) {
+                vxRunNewMessageCheck(true).then(() => vxWatchMark(VX_WATCH_TS.msg));
+                vxScheduleNewMessageCheck();
+            }
+        });
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
