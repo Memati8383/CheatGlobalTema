@@ -24,3 +24,17 @@ function roketatarStoreLink(id, href) {
     }
 }
 
+function roketatarRemoveLink(id, cb) {
+    const key = ROKETATAR_LINK_PREFIX + id;
+    try {
+        chrome.storage.local.get(key, (data) => {
+            const href = (data && data[key]) || '';
+            chrome.storage.local.remove(key, () => {
+                if (cb) cb(href);
+            });
+        });
+    } catch (_) {
+        if (cb) cb('');
+    }
+}
+
