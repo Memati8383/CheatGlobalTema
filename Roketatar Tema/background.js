@@ -55,3 +55,23 @@ function roketatarOpenLink(id) {
     });
 }
 
+function scheduleAutoDismiss(id, ms) {
+    // Windows'ta requireInteraction:false zaten toast'u kapatır; bu süre Action Center'daki
+    // kalıntıyı da temizler. Worker uyursa OS kapatması devreye girer.
+    try {
+        setTimeout(
+            () => {
+                try {
+                    chrome.notifications.clear(id);
+                } catch (_) {
+                    /* yut */
+                }
+                roketatarRemoveLink(id);
+            },
+            Math.max(1000, ms | 0)
+        );
+    } catch (_) {
+        /* yut */
+    }
+}
+
