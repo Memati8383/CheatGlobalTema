@@ -75,3 +75,90 @@ function scheduleAutoDismiss(id, ms) {
     }
 }
 
+function roketatarCreate(id, options, done) {
+    chrome.notifications.create(id, options, () => {
+        const err = chrome.runtime.lastError;
+        if (!err) {
+            done(true);
+            return;
+        }
+        // Eski Chrome butonları veya yüksek priority'yi reddederse sade sürüme düş
+        const safe = {
+            type: 'basic',
+            iconUrl: options.iconUrl,
+            title: options.title,
+            message: options.message
+        };
+        chrome.notifications.create(id, safe, () => {
+            const err2 = chrome.runtime.lastError;
+            done(!err2);
+        });
+    });
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (!msg || msg.type !== 'roketatar-notify') return false;
+    if (sender.id !== chrome.runtime.id) return false;
+
+    const kind = NOTIFY_TYPES[msg.kind] ? msg.kind : DEFAULT_KIND;
+    const spec = NOTIFY_TYPES[kind];
+
+    const title = String(msg.title || 'Roketatar');
+    const message = String(msg.body || msg.message || '');
+    const context = String(msg.context || 'CheatGlobal');
+
+    // Aynı bildirimi birkaç saniye içinde tekrar üretme (periyodik tarama gürültüsü)
+    const fp = kind + '|' + title + '|' + message;
+    const now = Date.now();
+    for (const [k, t] of recentFingerprints) {
+        if (now - t > FINGERPRINT_TTL_MS) recentFingerprints.delete(k);
+    }
+    if (recentFingerprints.has(fp)) {
+        try {
+            sendResponse({ ok: true, id: null, deduped: true });
+        } catch (_) {
+            /* yut */
+        }
+        return false;
+    }
+    recentFingerprints.set(fp, now);
+
+    const id = 'rk-' + kind + '-' + now + '-' + Math.random().toString(36).slice(2, 8);
+
+    const duration = typeof msg.duration === 'number' && msg.duration > 0 ? msg.duration : spec.duration;
+
+    (async () => {
+        const iconUrl = await roketatarResolveIcon(msg, spec);
+        const options = {
+            type: 'basic',
+            iconUrl,
+            title,
+            message,
+            contextMessage: context,
+            priority: spec.priority,
+            requireInteraction: false,
+            silent: false
+        };
+        if (msg.href && Array.isArray(msg.buttons) && msg.buttons.length) {
+            options.buttons = msg.buttons.slice(0, 2).map((b) => ({
+                title: String((b && b.title) || 'Aç').slice(0, 24)
+            }));
+        }
+        if (msg.href) roketatarStoreLink(id, msg.href);
+
+        roketatarCreate(id, options, (ok) => {
+            if (ok) scheduleAutoDismiss(id, duration);
+            try {
+                sendResponse({ ok, id: ok ? id : null });
+            } catch (_) {
+                /* yut */
+            }
+        });
+    })();
+    return true;
+});
+
+// Bildirim ikonu: uzak görsele (ör. yönetici avatarı) izin ver, başarısızsa tür ikonuna düş
+const rkIconCache = new Map();
+const RK_ICON_CACHE_TTL_MS = 10 * 60 * 1000;
+
