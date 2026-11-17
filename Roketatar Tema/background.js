@@ -162,3 +162,81 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 const rkIconCache = new Map();
 const RK_ICON_CACHE_TTL_MS = 10 * 60 * 1000;
 
+async function roketatarResolveIcon(msg, spec) {
+    const raw = String(msg.iconFile || '').trim();
+    if (/^https?:\/\//i.test(raw)) {
+        const hit = rkIconCache.get(raw);
+        if (hit && Date.now() - hit.ts < RK_ICON_CACHE_TTL_MS) return hit.data;
+        try {
+            const res = await fetch(raw, { credentials: 'omit' });
+            if (res.ok) {
+                const blob = await res.blob();
+                if ((blob.type || '').startsWith('image/')) {
+                    const buf = new Uint8Array(await blob.arrayBuffer());
+                    let binary = '';
+                    for (let i = 0; i < buf.length; i += 0x8000) {
+                        binary += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+                    }
+                    const data = 'data:' + blob.type + ';base64,' + btoa(binary);
+                    if (rkIconCache.size > 100) rkIconCache.clear();
+                    rkIconCache.set(raw, { data, ts: Date.now() });
+                    return data;
+                }
+            }
+        } catch (_) {
+            console.warn('[Roketatar] fetch/parse hatası:', _);
+        }
+        return chrome.runtime.getURL(spec.icon || FALLBACK_ICON);
+    }
+    if (raw) return chrome.runtime.getURL(raw);
+    return chrome.runtime.getURL(spec.icon || FALLBACK_ICON);
+}
+
+chrome.notifications.onClicked.addListener((id) => {
+    roketatarOpenLink(id);
+});
+
+chrome.notifications.onButtonClicked.addListener((id, buttonIndex) => {
+    roketatarOpenLink(id);
+});
+
+chrome.notifications.onClosed.addListener((id) => {
+    roketatarRemoveLink(id);
+});
+
+// ---------------------------------------------------------------- konu medya embed indirme (YouTube)
+// Akış: içerik betiği video kimliğini yollar → burada ilgili YouTube istemcisiyle
+// oynatıcı yanıtı çözülür → en iyi akış chrome.downloads ile indirilir.
+
+const RK_UA_DESKTOP = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+const RK_UA_ANDROID_VR = 'com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip';
+const RK_YT_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+const RK_EMBED_CACHE_TTL_MS = 5 * 60 * 1000;
+const rkEmbedCache = new Map();
+
+// YouTube istemci adayları: biri reddederse sıradakine geçilir.
+// ANDROID_VR başta: 2026 itibarıyla PoToken istemeyen, akış URL'i döndüren istemci.
+// WEB_EMBEDDED_PLAYER/ANDROID artık PoToken ya da oturum istiyor — yedekte duruyor.
+const RK_YT_CLIENTS = [
+    {
+        name: 'ANDROID_VR',
+        version: '1.62.27',
+        num: '28',
+        ua: RK_UA_ANDROID_VR,
+        extra: {
+            androidSdkVersion: 32,
+            osName: 'Android',
+            osVersion: '12L',
+            userAgent: RK_UA_ANDROID_VR
+        }
+    },
+    { name: 'WEB_EMBEDDED_PLAYER', version: '2.20250101.00.00', num: '56', ua: RK_UA_DESKTOP },
+    {
+        name: 'ANDROID',
+        version: '19.35.36',
+        num: '3',
+        ua: 'com.google.android.youtube/19.35.36 (Linux; U; Android 11) gzip',
+        extra: { androidSdkVersion: 30, osName: 'Android', osVersion: '11' }
+    }
+];
+
