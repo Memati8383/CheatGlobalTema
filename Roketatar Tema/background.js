@@ -38,3 +38,20 @@ function roketatarRemoveLink(id, cb) {
     }
 }
 
+function roketatarOpenLink(id) {
+    roketatarRemoveLink(id, (href) => {
+        try {
+            chrome.notifications.clear(id);
+        } catch (_) {
+            /* yut */
+        }
+        if (href) {
+            try {
+                chrome.tabs.create({ url: href });
+            } catch (_) {
+                /* yut */
+            }
+        }
+    });
+}
+
