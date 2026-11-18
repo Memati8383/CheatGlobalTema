@@ -274,3 +274,41 @@ async function rkYtPlayer(ctx, client, videoId) {
 
 // streamingData içinden indirilebilir akışları çıkar; ilerici (sesli) varsa onu, yoksa
 // en iyi video + en iyi ses çiftini döndür.
+function rkYtPickStreams(data) {
+    const sd = data && data.streamingData;
+    if (!sd) return null;
+    const title = (data.videoDetails && data.videoDetails.title) || '';
+    const formats = (sd.formats || []).filter((f) => f && f.url);
+    const audioBearing = formats.filter((f) => f.audioQuality || f.audioSampleRate);
+    const mp4 = (a, b) => {
+        const am = /mp4/i.test(a.mimeType || '');
+        const bm = /mp4/i.test(b.mimeType || '');
+        if (am !== bm) return am ? -1 : 1;
+        return (b.height || 0) - (a.height || 0) || (b.bitrate || 0) - (a.bitrate || 0);
+    };
+    if (audioBearing.length) {
+        const best = audioBearing.sort(mp4)[0];
+        return {
+            title,
+            kind: 'progressive',
+            url: best.url,
+            ext: /webm/i.test(best.mimeType || '') ? 'webm' : 'mp4',
+            quality: best.qualityLabel || best.quality || '',
+            hasAudio: true
+        };
+    }
+    const adaptive = (sd.adaptiveFormats || []).filter((f) => f && f.url);
+    const videos = adaptive.filter((f) => /^video\//i.test(f.mimeType || '') && (f.height || 0) <= 1080).sort((a, b) => (b.height || 0) - (a.height || 0) || (b.bitrate || 0) - (a.bitrate || 0));
+    const audios = adaptive.filter((f) => /^audio\//i.test(f.mimeType || '')).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
+    if (!videos.length) return null;
+    const v = videos[0];
+    return {
+        title,
+        kind: 'split',
+        quality: v.qualityLabel || String(v.height || ''),
+        video: { url: v.url, ext: /webm/i.test(v.mimeType || '') ? 'webm' : 'mp4' },
+        audio: audios.length ? { url: audios[0].url, ext: 'm4a' } : null,
+        hasAudio: false
+    };
+}
+
