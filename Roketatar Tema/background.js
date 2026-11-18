@@ -240,3 +240,16 @@ const RK_YT_CLIENTS = [
     }
 ];
 
+async function rkYtEmbedContext(videoId) {
+    // Embed sayfasından geçerli innertube anahtarı + sürüm çekilir (sabit anahtar gömülmez).
+    const res = await fetch('https://www.youtube.com/embed/' + encodeURIComponent(videoId) + '?hl=tr', {
+        headers: { 'User-Agent': RK_UA_DESKTOP },
+        credentials: 'omit'
+    });
+    if (!res.ok) return null;
+    const html = await res.text();
+    const km = html.match(/"INNERTUBE_API_KEY":"([^"]+)"/);
+    const vm = html.match(/"INNERTUBE_CLIENT_VERSION":"([^"]+)"/);
+    return { key: km ? km[1] : '', version: vm ? vm[1] : '' };
+}
+
