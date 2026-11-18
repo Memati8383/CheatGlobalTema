@@ -253,3 +253,24 @@ async function rkYtEmbedContext(videoId) {
     return { key: km ? km[1] : '', version: vm ? vm[1] : '' };
 }
 
+async function rkYtPlayer(ctx, client, videoId) {
+    const version = client.name === 'WEB_EMBEDDED_PLAYER' && ctx.version ? ctx.version : client.version;
+    const c = { clientName: client.name, clientVersion: version, hl: 'tr', gl: 'TR', ...(client.extra || {}) };
+    const url = 'https://www.youtube.com/youtubei/v1/player?prettyPrint=false' + (ctx.key ? '&key=' + ctx.key : '');
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'User-Agent': client.ua,
+            'X-Youtube-Client-Name': client.num,
+            'X-Youtube-Client-Version': version
+        },
+        credentials: 'omit',
+        body: JSON.stringify({ context: { client: c }, videoId, contentCheckOk: true, racyCheckOk: true })
+    });
+    if (!res.ok) return null;
+    return res.json();
+}
+
+// streamingData içinden indirilebilir akışları çıkar; ilerici (sesli) varsa onu, yoksa
+// en iyi video + en iyi ses çiftini döndür.
