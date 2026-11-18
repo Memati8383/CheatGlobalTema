@@ -312,3 +312,22 @@ function rkYtPickStreams(data) {
     };
 }
 
+async function rkYtResolve(videoId) {
+    const hit = rkEmbedCache.get(videoId);
+    if (hit && Date.now() - hit.ts < RK_EMBED_CACHE_TTL_MS) return hit.data;
+    const ctx = await rkYtEmbedContext(videoId).catch(() => null);
+    for (const client of RK_YT_CLIENTS) {
+        try {
+            const data = await rkYtPlayer(ctx || { key: '', version: '' }, client, videoId);
+            const pick = rkYtPickStreams(data);
+            if (pick) {
+                rkEmbedCache.set(videoId, { data: pick, ts: Date.now() });
+                return pick;
+            }
+        } catch (_) {
+            console.warn('[Roketatar] YouTube çözümleme adımı hatası:', _);
+        }
+    }
+    return null;
+}
+
