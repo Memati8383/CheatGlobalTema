@@ -356,3 +356,24 @@ function rkChromeDownload(opts) {
 
 // YouTube dışı sağlayıcılar: sayfadaki doğrudan mp4 bağlantısını bul.
 // og:video meta, <video>/<source> etiketi ve gömülü JSON'daki kaçışlı URL'ler.
+function rkGenericCollectUrls(html) {
+    const out = [];
+    const push = (u) => {
+        if (!u) return;
+        let s = String(u)
+            .replace(/\\u0026/g, '&')
+            .replace(/\\\//g, '/')
+            .replace(/&amp;/g, '&')
+            .replace(/^"|"$/g, '');
+        if (!/^https?:\/\//i.test(s)) return;
+        if (!/\.mp4(?:[?#]|$)/i.test(s)) return;
+        if (!out.includes(s)) out.push(s);
+    };
+    for (const m of html.matchAll(/<meta[^>]+(?:property|name)=["'](?:og:video(?::url|:secure_url)?|twitter:player:stream)["'][^>]*content=["']([^"']+)["']/gi)) {
+        push(m[1]);
+    }
+    for (const m of html.matchAll(/<source[^>]+src=["']([^"']+)["']/gi)) push(m[1]);
+    for (const m of html.matchAll(/https?:\\?\/\\?\/[^"'\s<>]+?\.mp4[^"'\s<>]*/gi)) push(m[0]);
+    return out;
+}
+
