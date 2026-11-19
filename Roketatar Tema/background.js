@@ -393,3 +393,30 @@ async function rkGenericResolve(url) {
     return { url: urls[0] };
 }
 
+async function rkEmbedDownload(msg) {
+    if (msg.provider === 'youtube') {
+        const videoId = String(msg.videoId || '');
+        if (!RK_YT_ID_RE.test(videoId)) return { ok: false, error: 'geçersiz video kimliği' };
+        const pick = await rkYtResolve(videoId);
+        if (!pick) return { ok: false, error: 'video akışı çözülemedi' };
+        return rkYtDownloadPick(pick, videoId);
+    }
+    // Diğer sağlayıcılar: verilen sayfa bağlantısından doğrudan mp4 çıkar.
+    let target = '';
+    try {
+        target = new URL(String(msg.url || '')).href;
+    } catch (_) {
+        target = '';
+    }
+    if (!target || !/^https?:\/\//i.test(target)) return { ok: false, error: 'geçersiz medya bağlantısı' };
+    const pick = await rkGenericResolve(target).catch((e) => {
+        console.warn('[Roketatar] genel medya çözümleme hatası:', e);
+        return null;
+    });
+    if (!pick) return { ok: false, error: 'video akışı çözülemedi' };
+    const base = rkSanitizeFileName((msg.name || msg.provider || 'video') + '-' + Date.now());
+    const dl = await rkChromeDownload({ url: pick.url, filename: base + '.mp4' });
+    if (dl.error) return { ok: false, error: dl.error };
+    return { ok: true, filename: base + '.mp4' };
+}
+
