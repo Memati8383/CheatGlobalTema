@@ -377,3 +377,19 @@ function rkGenericCollectUrls(html) {
     return out;
 }
 
+async function rkGenericResolve(url) {
+    const res = await fetch(url, {
+        headers: {
+            'User-Agent': RK_UA_DESKTOP,
+            'Accept-Language': 'tr,en;q=0.9',
+            Accept: 'text/html,application/xhtml+xml'
+        },
+        credentials: 'omit'
+    });
+    if (!res.ok) return null;
+    const html = await res.text();
+    const urls = rkGenericCollectUrls(html);
+    if (!urls.length) return null;
+    return { url: urls[0] };
+}
+
