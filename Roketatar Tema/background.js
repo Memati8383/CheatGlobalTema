@@ -341,3 +341,18 @@ function rkSanitizeFileName(name) {
     );
 }
 
+function rkChromeDownload(opts) {
+    return new Promise((resolve) => {
+        try {
+            chrome.downloads.download(opts, (id) => {
+                const err = chrome.runtime.lastError;
+                resolve({ id: id || null, error: err ? err.message || 'indirme başlatılamadı' : '' });
+            });
+        } catch (_) {
+            resolve({ id: null, error: 'downloads API yok' });
+        }
+    });
+}
+
+// YouTube dışı sağlayıcılar: sayfadaki doğrudan mp4 bağlantısını bul.
+// og:video meta, <video>/<source> etiketi ve gömülü JSON'daki kaçışlı URL'ler.
