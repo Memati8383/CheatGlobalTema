@@ -420,3 +420,44 @@ async function rkEmbedDownload(msg) {
     return { ok: true, filename: base + '.mp4' };
 }
 
+async function rkYtDownloadPick(pick, videoId) {
+    const base = rkSanitizeFileName(pick.title || 'video-' + videoId);
+    if (pick.kind === 'split') {
+        const v = await rkChromeDownload({ url: pick.video.url, filename: base + ' [video].' + pick.video.ext });
+        if (v.error) return { ok: false, error: v.error };
+        if (pick.audio) {
+            const a = await rkChromeDownload({ url: pick.audio.url, filename: base + ' [ses].m4a' });
+            return { ok: true, filename: base + ' [video].' + pick.video.ext, split: true, audioError: a.error || '' };
+        }
+        return { ok: true, filename: base + ' [video].' + pick.video.ext, split: true };
+    }
+    const res = await rkChromeDownload({ url: pick.url, filename: base + '.' + pick.ext });
+    if (res.error) return { ok: false, error: res.error };
+    return { ok: true, filename: base + '.' + pick.ext };
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (!msg || msg.type !== 'rk-embed-download') return false;
+    if (sender.id !== chrome.runtime.id) return false;
+    rkEmbedDownload(msg)
+        .then((r) => {
+            try {
+                sendResponse(r);
+            } catch (_) {
+                /* yut */
+            }
+        })
+        .catch((e) => {
+            console.warn('[Roketatar] embed indirme hatası:', e);
+            try {
+                sendResponse({ ok: false, error: 'beklenmeyen hata' });
+            } catch (_) {
+                /* yut */
+            }
+        });
+    return true;
+});
+
+// Otomatik güncelleme — ortak modül (self-update.js)
+importScripts('update-store.js', 'self-update.js');
+rkInitSelfUpdate('https://raw.githubusercontent.com/Memati8383/CheatGlobalTema/main/Roketatar%20Tema/manifest.json', '../crx/roketatar-tema.crx');
