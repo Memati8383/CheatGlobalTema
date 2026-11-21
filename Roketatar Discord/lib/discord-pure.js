@@ -27,4 +27,23 @@
     // ------------------------------------------------------------
     // Dil & hece yardımcıları (kelime zamanlaması için)
     // ------------------------------------------------------------
+    function detectLyricsLang(texts) {
+        let letters = 0,
+            special = 0,
+            trHits = 0;
+        const trWord = /^(ve|bir|bu|ben|sen|biz|siz|için|icin|çok|cok|sana|bana|seni|beni|değil|degil|gibi|kadar|artık|artik|yok|neden|şimdi|simdi|hala)$/i;
+        for (const t of texts) {
+            const s = String(t || '');
+            const lm = s.match(/\p{L}/gu);
+            letters += lm ? lm.length : 0;
+            const sm = s.match(/[ığşİĞŞ]/g);
+            special += sm ? sm.length : 0;
+            for (const w of s.split(/\s+/)) {
+                if (trWord.test(w.replace(/[^\p{L}]/gu, ''))) trHits++;
+            }
+        }
+        if (letters === 0) return 'other';
+        return special / letters >= 0.012 || trHits >= 4 ? 'tr' : 'other';
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
