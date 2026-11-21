@@ -63,4 +63,20 @@
         return Math.max(1, n);
     }
     // 5-Dizeli Pencere Hesaplayıcı (2 Önceki, 1 Aktif, 2 Sonraki)
+    function get5LineWindow(lines, activeIdx) {
+        const slots = [];
+        for (let offset = -2; offset <= 2; offset++) {
+            const idx = activeIdx + offset;
+            if (idx >= 0 && idx < lines.length) {
+                slots.push({ text: lines[idx].text, idx: idx, offset: offset });
+            } else {
+                slots.push({ text: '', idx: -1, offset: offset });
+            }
+        }
+        return slots;
+    }
+
+    // Birim testleri için dışa açık (davranış değişmez).
+
+    root.__rkPure = Object.assign(root.__rkPure || {}, { cleanSongTitle, detectLyricsLang, countSyllables, get5LineWindow, TITLE_NOISE_WORDS, TITLE_BRACKET_NOISE_RE });
 })(typeof window !== 'undefined' ? window : globalThis);
