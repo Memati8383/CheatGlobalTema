@@ -46,4 +46,21 @@
         return special / letters >= 0.012 || trHits >= 4 ? 'tr' : 'other';
     }
 
+    function countSyllables(word, lang) {
+        const w = String(word || '')
+            .toLowerCase()
+            .replace(/[^\p{L}]/gu, '');
+        if (!w) return 0;
+        if (lang === 'tr') {
+            // Türkçede her ünlü bir hecedir
+            const v = w.match(/[aeıioöuüâîû]/g);
+            return Math.max(1, v ? v.length : 0);
+        }
+        // İngilizce & diğerleri: ünlü grupları, sondaki sessiz "e" düşülür
+        const groups = w.match(/[aeiouyáàâäãåéèêëíìîïóòôöõúùûüıø]+/g);
+        let n = groups ? groups.length : 0;
+        if (n > 1 && /[^aeiouy]e$/.test(w) && !/[^aeiouy]le$/.test(w)) n -= 1;
+        return Math.max(1, n);
+    }
+    // 5-Dizeli Pencere Hesaplayıcı (2 Önceki, 1 Aktif, 2 Sonraki)
 })(typeof window !== 'undefined' ? window : globalThis);
