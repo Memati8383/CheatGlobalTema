@@ -51,4 +51,16 @@
         return parseInt(last[1], 10) * 60 + parseInt(last[2], 10);
     }
 
+    function isLrcComplete(data, durationSec) {
+        if (!data || !data.syncedLyrics) return false;
+        if (durationSec > 45) {
+            const lastSec = parseLastLrcTime(data.syncedLyrics);
+            return lastSec / durationSec >= 0.7;
+        }
+        return true;
+    }
+
+    // /api/get doğrudan kayıt döndürürken findBestLrcMatch'in süzgeçlerinden geçmez.
+    // Süre 45 sn'den fazla saparsa sözler şarkıya oturuyor mu diye kapsamaya bakılır;
+    // süre tutsa bile sözlerin şarkıyı aşıp aşmadığı (%135 üstü) reddedilir.
 })(typeof window !== 'undefined' ? window : globalThis);
