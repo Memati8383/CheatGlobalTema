@@ -43,4 +43,12 @@
             .trim();
     }
 
+    function parseLastLrcTime(lrcText) {
+        if (!lrcText || typeof lrcText !== 'string') return 0;
+        const matches = [...lrcText.matchAll(/\[(\d{2}):(\d{2})(?:\.(\d{2,3}))?\]/g)];
+        if (matches.length === 0) return 0;
+        const last = matches[matches.length - 1];
+        return parseInt(last[1], 10) * 60 + parseInt(last[2], 10);
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
