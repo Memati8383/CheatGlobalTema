@@ -63,4 +63,19 @@
     // /api/get doğrudan kayıt döndürürken findBestLrcMatch'in süzgeçlerinden geçmez.
     // Süre 45 sn'den fazla saparsa sözler şarkıya oturuyor mu diye kapsamaya bakılır;
     // süre tutsa bile sözlerin şarkıyı aşıp aşmadığı (%135 üstü) reddedilir.
+    function isAcceptableLyrics(data, durationSec) {
+        if (!data) return false;
+        if (data.instrumental) return true; // söz yok ama kayıt geçerli: enstrümantal
+        if (!data.syncedLyrics && !data.plainLyrics) return false;
+        if (!(durationSec > 0)) return true;
+        const metaOk = !(data.duration > 0) || Math.abs(data.duration - durationSec) <= MAX_DURATION_DRIFT_SEC;
+        if (data.syncedLyrics && durationSec > 45) {
+            const cov = parseLastLrcTime(data.syncedLyrics) / durationSec;
+            if (cov > 1.35 || cov < 0.5) return false; // sözler şarkıya oturmuyor
+            if (!metaOk && !(cov >= 0.75 && cov <= 1.2)) return false;
+            return true;
+        }
+        return metaOk;
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
