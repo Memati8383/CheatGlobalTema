@@ -223,4 +223,62 @@
 
     // /api/v2/search özet kayıtları (söz metni yok, sadece bayraklar) üzerinde aynı süzgeçler:
     // sanatçı, başlık, süre, sürüm. Sıralı aday listesi döner; tam kayıt yalnız kazananlar için çekilir.
+    function rankLrcCandidates(results, cleanTitle, artist, durationSec) {
+        if (!Array.isArray(results) || results.length === 0) return [];
+        const nTitle = norm(cleanTitle);
+        const nArtist = norm(artist);
+        const hasRealArtist = Boolean(nArtist && !/^(youtube|premid|music|vevo|watch together|topic)$/i.test(nArtist));
+        const out = [];
+
+        for (const r of results) {
+            if (!r || !(r.hasSyncedLyrics || r.hasPlainLyrics)) continue;
+            if (r.instrumental) continue;
+            let rTitle = norm(r.trackName);
+            const rArtist = norm(r.artistName);
+            if (hasRealArtist && nArtist.length >= 3) {
+                rTitle = rTitle.replace(nArtist, '').replace(/\s+/g, ' ').trim();
+            }
+            let artistScore;
+            if (hasRealArtist) {
+                if (rArtist === nArtist) artistScore = 50;
+                else if (rArtist.includes(nArtist) || nArtist.includes(rArtist)) artistScore = 35;
+                else continue;
+            } else {
+                artistScore = 15;
+                if (COVER_LABEL_RE.test(`${r.trackName || ''} ${r.artistName || ''} ${r.albumName || ''}`)) continue;
+            }
+            let titleScore;
+            if (rTitle === nTitle) titleScore = 60;
+            else if (rTitle.includes(nTitle) || nTitle.includes(rTitle)) titleScore = 45;
+            else {
+                const rWords = rTitle.split(' ').filter((w) => w.length > 1);
+                const nWords = nTitle.split(' ').filter((w) => w.length > 1);
+                if (nWords.length === 0 || rWords.length === 0) continue;
+                const common = nWords.filter((w) => rWords.includes(w));
+                const ratio = common.length / Math.min(nWords.length, rWords.length);
+                if (ratio >= 0.5) titleScore = Math.round(ratio * 40);
+                else continue;
+            }
+            const candLabel = `${r.trackName || ''} ${r.albumName || ''}`;
+            if (VERSION_MISMATCH_RE.test(candLabel) && !VERSION_MISMATCH_RE.test(cleanTitle)) continue;
+            let durationScore = 0;
+            if (durationSec > 0 && r.duration > 0) {
+                const diff = Math.abs(r.duration - durationSec);
+                // Özette kapsama yok: büyük sapma elemek değil sıralamada geriye atmak.
+                // (Süresi tutmayan ama sözleri şarkıya oturan kayıtlar tam kayıtta kapsamayla kurtulur.)
+                if (diff <= 2) durationScore = 40;
+                else if (diff <= 4) durationScore = 30;
+                else if (diff <= 8) durationScore = 20;
+                else if (diff <= 15) durationScore = 8;
+                else if (diff <= 30) durationScore = -10;
+                else durationScore = -60;
+            }
+            const syncBonus = r.hasSyncedLyrics ? 35 : 0;
+            out.push({ id: r.id, score: artistScore + titleScore + durationScore + syncBonus, trackName: r.trackName });
+        }
+        out.sort((a, b) => b.score - a.score);
+        return out;
+    }
+
+    // Düz Metin Şarkı Sözlerini Akıllı Zamanlayıcıyla Satırlara Dönüştür
 })(typeof window !== 'undefined' ? window : globalThis);
