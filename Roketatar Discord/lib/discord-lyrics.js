@@ -106,4 +106,121 @@
     // Süre farkı bu eşiği aşan kayıt, şarkının başka bir sürümüdür: senkronu kaydırır, hiç almamak daha iyi.
     const MAX_DURATION_DRIFT_SEC = 45;
 
+    function findBestLrcMatch(results, cleanTitle, artist, durationSec) {
+        if (!Array.isArray(results) || results.length === 0) return null;
+
+        const nTitle = norm(cleanTitle);
+        const nArtist = norm(artist);
+        const hasRealArtist = Boolean(nArtist && !/^(youtube|premid|music|vevo|watch together|topic)$/i.test(nArtist));
+
+        let best = null;
+        let bestScore = -999;
+        const minPassScore = getStrictMatch() ? 65 : 45;
+
+        for (const r of results) {
+            if (!r || (!r.syncedLyrics && !r.plainLyrics)) continue;
+            let rTitle = norm(r.trackName);
+            const rArtist = norm(r.artistName);
+
+            // Eğer trackName içinde artist adı varsa ("Linkin Park - In The End"), temizle
+            if (hasRealArtist && nArtist.length >= 3) {
+                rTitle = rTitle.replace(nArtist, '').replace(/\s+/g, ' ').trim();
+            }
+
+            // 1. SANATÇI KONTROLÜ
+            let artistScore = 0;
+            if (hasRealArtist) {
+                if (rArtist === nArtist) {
+                    artistScore = 50;
+                } else if (rArtist.includes(nArtist) || nArtist.includes(rArtist)) {
+                    artistScore = 35;
+                } else {
+                    continue;
+                }
+            } else {
+                artistScore = 15;
+                // Sanatçı bilinmiyorken cover/remix/karaoke kaydı seçmek yanlış söz gösterir.
+                if (COVER_LABEL_RE.test(`${r.trackName || ''} ${r.artistName || ''} ${r.albumName || ''}`)) continue;
+            }
+
+            // 2. BAŞLIK EŞLEŞTİRME
+            let titleScore = 0;
+            if (rTitle === nTitle) {
+                titleScore = 60;
+            } else if (rTitle.includes(nTitle) || nTitle.includes(rTitle)) {
+                titleScore = 45;
+            } else {
+                const rWords = rTitle.split(' ').filter((w) => w.length > 1);
+                const nWords = nTitle.split(' ').filter((w) => w.length > 1);
+                if (nWords.length === 0 || rWords.length === 0) continue;
+
+                const common = nWords.filter((w) => rWords.includes(w));
+                const ratio = common.length / Math.min(nWords.length, rWords.length);
+                if (ratio >= 0.5) {
+                    titleScore = Math.round(ratio * 40);
+                } else {
+                    continue;
+                }
+            }
+
+            // 3. KAPSAMA (COVERAGE) — süre kapısından önce hesaplanır: metadata süresi yanlış olsa bile
+            // sözlerin şarkıya oturup oturmadığı buradan anlaşılır.
+            let coverageScore = 0;
+            let cov = 0;
+            if (r.syncedLyrics && durationSec > 45) {
+                cov = parseLastLrcTime(r.syncedLyrics) / durationSec;
+                if (cov > 1.3) {
+                    coverageScore = -70; // Kayıt şarkıdan çok uzun: sözler baştan sona kayar
+                } else if (cov > 1.15) {
+                    coverageScore = -15; // Hafif taşma: sonda kayma
+                } else if (cov >= 0.8) {
+                    coverageScore = 50; // Şarkının sonuna kadar tam kapsıyor
+                } else if (cov >= 0.65) {
+                    coverageScore = 20;
+                } else if (cov < 0.55) {
+                    coverageScore = -80; // Yarıda kesilmiş taslak!
+                }
+                const lineCount = (r.syncedLyrics.match(/\n/g) || []).length;
+                coverageScore += Math.min(25, Math.floor(lineCount * 0.4));
+            }
+
+            // 4. SÜRE (DURATION) DOĞRULAMASI
+            let durationScore = 0;
+            if (durationSec > 0 && r.duration > 0) {
+                const diff = Math.abs(r.duration - durationSec);
+                // Metadata süresi 45 sn'den fazla sapıyorsa başka sürüm demektir: yalnızca sözlerin
+                // kapsaması şarkıya oturuyorsa (%75-120) kabul edilir, yoksa elenir.
+                if (diff > MAX_DURATION_DRIFT_SEC && !(cov >= 0.75 && cov <= 1.2)) continue;
+                if (diff <= 2) durationScore = 40;
+                else if (diff <= 4) durationScore = 30;
+                else if (diff <= 8) durationScore = 20;
+                else if (diff <= 15) durationScore = 8;
+                else if (diff <= 30) durationScore = -10;
+                else durationScore = -40;
+            }
+
+            // Yanlış sürüm koruması: istenmeyen canlı / remix / akustik / karaoke vb. sürümler elenir
+            // (süre aynı olsa bile zaman damgaları farklıdır → söz kayar).
+            let versionPenalty = 0;
+            if (r.instrumental) continue;
+            const candLabel = `${r.trackName || ''} ${r.albumName || ''}`;
+            if (VERSION_MISMATCH_RE.test(candLabel) && !VERSION_MISMATCH_RE.test(cleanTitle)) {
+                continue;
+            }
+
+            // Senkronlu söz önceliği (syncedLyrics varsa +35 puan öncelik bonusu)
+            const syncBonus = r.syncedLyrics ? 35 : 0;
+
+            const totalScore = artistScore + titleScore + durationScore + syncBonus + coverageScore + versionPenalty;
+            if (totalScore >= minPassScore && totalScore > bestScore) {
+                bestScore = totalScore;
+                best = r;
+            }
+        }
+
+        return best;
+    }
+
+    // /api/v2/search özet kayıtları (söz metni yok, sadece bayraklar) üzerinde aynı süzgeçler:
+    // sanatçı, başlık, süre, sürüm. Sıralı aday listesi döner; tam kayıt yalnız kazananlar için çekilir.
 })(typeof window !== 'undefined' ? window : globalThis);
