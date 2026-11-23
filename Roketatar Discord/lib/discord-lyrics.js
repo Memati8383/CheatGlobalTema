@@ -315,4 +315,16 @@
     }
 
     // Vokal dizesinin doğal bitiş süresini tahmin et (Enstrümantal solo aralarını tespit etmek için)
+    function estimateVocalDuration(lineText, gap, lang) {
+        if (!lineText || lineText === '♪') return 1.0;
+        const words = lineText.trim().split(/\s+/).filter(Boolean);
+        if (words.length === 0) return 1.0;
+        const syl = words.reduce((acc, w) => acc + countSyllables(w, lang), 0);
+        // Cömert tahmin: uzatılan notaları yanlışlıkla "enstrümantal" ilan etmemek için pay bırakılır
+        const maxVocal = Math.max(1.8, syl * 0.3 + 0.8);
+        const minBreak = 2.2;
+        return Math.min(gap - minBreak, maxVocal);
+    }
+
+    // Spotify gibi otomatik Enstrümantal Bölüm / Solo Tespiti (Akıllı '♪' Enjeksiyonu)
 })(typeof window !== 'undefined' ? window : globalThis);
