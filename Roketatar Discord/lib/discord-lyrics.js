@@ -281,4 +281,38 @@
     }
 
     // Düz Metin Şarkı Sözlerini Akıllı Zamanlayıcıyla Satırlara Dönüştür
+    function convertPlainLyricsToTimedLines(plainText, durationSec) {
+        if (!plainText || typeof plainText !== 'string') return [];
+        const rawLines = plainText
+            .split(/\r?\n/)
+            .map((l) => l.trim())
+            .filter((l) => l.length > 0 && !/^\[[a-zA-Z0-9_\-\.\:\s]+\]$/.test(l));
+        if (rawLines.length === 0) return [];
+
+        const totalDur = durationSec && durationSec > 15 ? durationSec : rawLines.length * 3.8;
+        const startSec = Math.min(5.0, Math.max(1.5, totalDur * 0.04));
+        const endSec = Math.max(startSec + 5.0, totalDur * 0.95);
+        const spanSec = endSec - startSec;
+
+        const lineWeights = rawLines.map((line) => {
+            const clean = line.replace(/[^a-zA-Z0-9çğıöşüÇĞİÖŞÜ]/g, '');
+            const vowels = (clean.match(/[aeıioöuüAEIİOÖUÜ]/g) || []).length;
+            return Math.max(1.0, clean.length * 0.4 + vowels * 0.8);
+        });
+        const totalWeight = lineWeights.reduce((a, b) => a + b, 0);
+
+        let currentTime = startSec;
+        const lines = [];
+        for (let i = 0; i < rawLines.length; i++) {
+            lines.push({
+                time: Math.round(currentTime * 100) / 100,
+                text: rawLines[i]
+            });
+            const lineAllocSec = (lineWeights[i] / totalWeight) * spanSec;
+            currentTime += lineAllocSec;
+        }
+        return lines;
+    }
+
+    // Vokal dizesinin doğal bitiş süresini tahmin et (Enstrümantal solo aralarını tespit etmek için)
 })(typeof window !== 'undefined' ? window : globalThis);
