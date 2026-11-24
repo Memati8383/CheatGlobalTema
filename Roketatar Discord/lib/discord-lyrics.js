@@ -427,4 +427,11 @@
 
     // lrc.red dosyası kelime damgalarını satır içinde taşır: [00:19.76]<00:19.76>When <00:20.11>you
     // Satır damgası kalır, kelime damgaları düşer; kalan gövde parseLRC'nin beklediği düz LRC olur.
+    function stripWordTags(lrcText) {
+        if (!lrcText || typeof lrcText !== 'string') return '';
+        return lrcText.replace(/<\d{1,2}:\d{2}(?:[.,]\d{1,3})?>/g, '');
+    }
+
+    // lrc.red: satır içi kelime damgaları korunur → her satıra opsiyonel `words: [{time,text}]`
+    // eklenir (kelime-kelime karaoke için). Sözsüz satırlarda alan yok.
 })(typeof window !== 'undefined' ? window : globalThis);
