@@ -418,4 +418,13 @@
     }
 
     // Enstrümantal / boş / yalnızca nota işaretli satır mı? (widget.js'teki tanımın aynısı)
+    function isInstrumentalLine(text) {
+        if (!text) return true;
+        const t = text.trim();
+        if (!t) return true;
+        return /^([♪♫♩♬\s\-_.,~*#]+|\((instrumental|solo|music|enstrümantal|beat drop|intro|outro|applause)\)|\[(instrumental|solo|music|enstrümantal|beat drop|intro|outro|applause)\])$/i.test(t);
+    }
+
+    // lrc.red dosyası kelime damgalarını satır içinde taşır: [00:19.76]<00:19.76>When <00:20.11>you
+    // Satır damgası kalır, kelime damgaları düşer; kalan gövde parseLRC'nin beklediği düz LRC olur.
 })(typeof window !== 'undefined' ? window : globalThis);
