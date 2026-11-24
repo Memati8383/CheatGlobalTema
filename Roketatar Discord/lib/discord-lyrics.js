@@ -434,4 +434,30 @@
 
     // lrc.red: satır içi kelime damgaları korunur → her satıra opsiyonel `words: [{time,text}]`
     // eklenir (kelime-kelime karaoke için). Sözsüz satırlarda alan yok.
+    function parseLrcRed(lrcText, durationSec = 0) {
+        if (typeof lrcText !== 'string') return { lines: [], headerOffsetMs: 0 };
+        const parsed = parseLRC(stripWordTags(lrcText), durationSec);
+        const timeOf = (mm, ss, frac) => parseInt(mm, 10) * 60 + parseInt(ss, 10) + (frac ? parseFloat('0.' + frac) : 0);
+        const wordMap = new Map();
+        for (const raw of lrcText.split(/\r?\n/)) {
+            const lm = /^\[(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?\](.*)$/.exec(raw);
+            if (!lm) continue;
+            const lineTime = timeOf(lm[1], lm[2], lm[3]);
+            const words = [];
+            const wre = /<(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?>([^<]*)/g;
+            let wm;
+            while ((wm = wre.exec(lm[4])) !== null) {
+                const text = wm[4];
+                if (text && text.trim()) words.push({ time: Math.round(timeOf(wm[1], wm[2], wm[3]) * 100) / 100, text });
+            }
+            if (words.length) wordMap.set(Math.round(lineTime * 100), words);
+        }
+        for (const l of parsed.lines) {
+            const w = wordMap.get(Math.round(l.time * 100));
+            if (w) l.words = w;
+        }
+        return parsed;
+    }
+
+    // lrcmux JSON satırları: { text, start (ms), end (ms) } → standart LRC metni.
 })(typeof window !== 'undefined' ? window : globalThis);
