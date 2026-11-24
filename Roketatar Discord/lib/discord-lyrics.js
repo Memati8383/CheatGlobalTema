@@ -327,4 +327,51 @@
     }
 
     // Spotify gibi otomatik Enstrümantal Bölüm / Solo Tespiti (Akıllı '♪' Enjeksiyonu)
+    function injectInstrumentalBreaks(parsedLines, durationSec = 0) {
+        if (!parsedLines || parsedLines.length === 0) return [];
+        const enriched = [];
+        const lyricsLang = detectLyricsLang(parsedLines.map((l) => l.text));
+
+        // 1. Şarkı Başı Enstrümantal İntro (Intro Solo Break)
+        if (parsedLines[0].time >= 5.0) {
+            enriched.push({ time: 0.0, text: '♪', isInstrumental: true });
+        }
+
+        for (let i = 0; i < parsedLines.length; i++) {
+            const cur = parsedLines[i];
+            enriched.push(cur);
+
+            if (i < parsedLines.length - 1) {
+                const next = parsedLines[i + 1];
+                const gap = next.time - cur.time;
+
+                // İki satır arasında 5.5 saniyeden uzun boşluk varsa ve şu anki satır enstrüman değilse
+                if (gap >= 5.5 && cur.text !== '♪' && !isInstrumentalLine(cur.text)) {
+                    const vocalDur = estimateVocalDuration(cur.text, gap, lyricsLang);
+                    if (gap - vocalDur >= 2.2) {
+                        const breakStart = Math.round((cur.time + vocalDur) * 100) / 100;
+                        enriched.push({
+                            time: breakStart,
+                            text: '♪',
+                            isInstrumental: true
+                        });
+                    }
+                }
+            } else if (durationSec > 0 && durationSec - cur.time >= 8.0 && cur.text !== '♪' && !isInstrumentalLine(cur.text)) {
+                // Şarkı Sonu Enstrümantal Çıkış (Outro Break)
+                const vocalDur = estimateVocalDuration(cur.text, durationSec - cur.time, lyricsLang);
+                if (durationSec - cur.time - vocalDur >= 3.0) {
+                    const breakStart = Math.round((cur.time + vocalDur) * 100) / 100;
+                    enriched.push({
+                        time: breakStart,
+                        text: '♪',
+                        isInstrumental: true
+                    });
+                }
+            }
+        }
+
+        return enriched;
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
