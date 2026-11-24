@@ -374,4 +374,48 @@
         return enriched;
     }
 
+    function parseLRC(lrcText, durationSec = 0) {
+        if (!lrcText) return { lines: [], headerOffsetMs: 0 };
+        let headerOffsetMs = 0;
+        const offsetTag = /\[offset:\s*([+-]?\d+)\s*\]/i.exec(lrcText);
+        if (offsetTag) {
+            headerOffsetMs = parseInt(offsetTag[1], 10) || 0;
+        }
+
+        const lines = lrcText.split('\n');
+        const result = [];
+        // [mm:ss], [mm:ss.xx], [mm:ss.xxx], [mm:ss,xx], [mm:ss:xx] hepsi desteklenir
+        const timeReg = /\[(\d{2}):(\d{2})(?:[.,:](\d{1,3}))?\]/g;
+        for (const line of lines) {
+            if (/^\[(ti|ar|al|au|by|offset|length|re|ve):/i.test(line)) continue;
+            let match;
+            timeReg.lastIndex = 0;
+            const timestamps = [];
+            while ((match = timeReg.exec(line)) !== null) {
+                const min = parseInt(match[1], 10);
+                const sec = parseInt(match[2], 10);
+                const rawFrac = match[3];
+                let fraction = 0;
+                if (rawFrac) {
+                    if (rawFrac.length === 3) fraction = parseInt(rawFrac, 10) / 1000;
+                    else if (rawFrac.length === 2) fraction = parseInt(rawFrac, 10) / 100;
+                    else fraction = parseInt(rawFrac, 10) / 10;
+                }
+                timestamps.push(min * 60 + sec + fraction);
+            }
+            const text = line.replace(/\[\d{2}:\d{2}(?:[.,:]\d{1,3})?\]/g, '').trim();
+            // Zaman damgası olan boş satırlar enstrümantal / vokal molasıdır (donmayı engeller)
+            if (timestamps.length > 0) {
+                const cleanedText = text || '♪';
+                for (const t of timestamps) {
+                    result.push({ time: t, text: cleanedText });
+                }
+            }
+        }
+        result.sort((a, b) => a.time - b.time);
+        const enriched = injectInstrumentalBreaks(result, durationSec);
+        return { lines: enriched, headerOffsetMs };
+    }
+
+    // Enstrümantal / boş / yalnızca nota işaretli satır mı? (widget.js'teki tanımın aynısı)
 })(typeof window !== 'undefined' ? window : globalThis);
