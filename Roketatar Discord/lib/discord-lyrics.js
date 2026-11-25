@@ -460,4 +460,20 @@
     }
 
     // lrcmux JSON satırları: { text, start (ms), end (ms) } → standart LRC metni.
+    function linesToLrc(lines) {
+        if (!Array.isArray(lines) || lines.length === 0) return '';
+        const out = [];
+        for (const l of lines) {
+            if (!l || typeof l.text !== 'string') continue;
+            const text = l.text.replace(/\s+/g, ' ').trim();
+            if (!text) continue;
+            const ms = Number.isFinite(l.start) ? l.start : 0;
+            const sec = Math.max(0, ms / 1000);
+            const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+            const ss = (sec % 60).toFixed(2).padStart(5, '0');
+            out.push(`[${mm}:${ss}]${text}`);
+        }
+        return out.join('\n');
+    }
+
 })(typeof window !== 'undefined' ? window : globalThis);
