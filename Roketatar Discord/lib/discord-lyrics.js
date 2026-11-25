@@ -484,4 +484,65 @@
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#039;');
     }
+    function render5LineHtml(stageId, lines, activeIdx) {
+        const slots = get5LineWindow(lines, activeIdx);
+        return `
+            <div class="rk-dw-5line-container">
+                <div class="rk-dw-5line-stage" id="${stageId}">
+                    ${slots
+                        .map(
+                            (s, i) => `
+                        <div class="rk-dw-5line-slot slot-${i} ${s.offset === 0 ? 'is-active' : ''} ${s.text === '♪' ? 'is-inst' : ''}" data-idx="${s.idx}" title="Bu satıra senkronla">
+                            ${s.text === '♪' ? '<span class="rk-dw-slot-note">♪</span>' : esc(s.text) || '&nbsp;'}
+                        </div>
+                    `
+                        )
+                        .join('')}
+                </div>
+                <div class="rk-dw-sync-bar">
+                    <div class="rk-dw-sync-row">
+                        <span class="rk-dw-sync-label" title="Senkron ayarı">&#9881;</span>
+                        <button type="button" class="rk-dw-sync-btn" data-nudge="-500" title="500ms Geri">-500ms</button>
+                        <button type="button" class="rk-dw-sync-btn" data-nudge="-100" title="100ms Geri">-100ms</button>
+                        <button type="button" class="rk-dw-sync-btn" data-nudge="100" title="100ms İleri">+100ms</button>
+                        <button type="button" class="rk-dw-sync-btn" data-nudge="500" title="500ms İleri">+500ms</button>
+                        <button type="button" class="rk-dw-sync-btn is-reset" data-nudge="0" title="Sıfırla / Otomatiğe dön">&#8635;</button>
+                    </div>
+                    <div class="rk-dw-sync-row">
+                        <div class="rk-dw-sync-ms-wrap" title="Doğrudan milisaniye (ms) yazabilir veya +/- butonlarıyla 50ms değiştirebilirsin">
+                            <button type="button" class="rk-dw-sync-ms-step" id="rk-dw-sync-step-minus" title="50ms Geri al">-</button>
+                            <input type="number" step="1" class="rk-dw-sync-ms-input" id="rk-dw-sync-ms-input" placeholder="0" title="Milisaniye: yazarak veya ↑/↓ (Shift=10ms) ile ince ayar yap">
+                            <span class="rk-dw-sync-ms-unit">ms</span>
+                            <button type="button" class="rk-dw-sync-ms-step" id="rk-dw-sync-step-plus" title="50ms İleri al">+</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    const api = {
+        esc,
+        isInstrumentalLine,
+        render5LineHtml,
+        norm,
+        parseLastLrcTime,
+        isLrcComplete,
+        isAcceptableLyrics,
+        chooseBetterLyrics,
+        VERSION_MISMATCH_RE,
+        findBestLrcMatch,
+        rankLrcCandidates,
+        convertPlainLyricsToTimedLines,
+        estimateVocalDuration,
+        injectInstrumentalBreaks,
+        parseLRC,
+        stripWordTags,
+        parseLrcRed,
+        linesToLrc,
+        bind(deps) {
+            if (deps && typeof deps.getStrict === 'function') getStrictMatch = deps.getStrict;
+        }
+    };
+    root.__rkLyrics = Object.assign(root.__rkLyrics || {}, api);
 })(typeof window !== 'undefined' ? window : globalThis);
