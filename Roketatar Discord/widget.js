@@ -89,6 +89,21 @@
     }
 
     // Tek bir kelimenin zamanlama ağırlığı + ardından gelen nefes payı
+    function wordTimingInfo(word, lang) {
+        const trimmed = String(word || '').trim();
+        const core = trimmed.replace(/^[(\[{"'“‘]+|[)\]},;:!?.…"'”’]+$/g, '');
+        const syl = Math.max(1, countSyllables(core, lang));
+        let weight = syl;
+        // "Tavsi-", "ha-" gibi takılmalar kısa sürer
+        if (/^[(\[]?\p{L}{1,6}-+[)\]]?[,.]?$/u.test(trimmed)) weight *= 0.6;
+        // "yannnnn", "oooff" gibi uzatmalar daha uzun sürer
+        if (/(\p{L})\1{2,}/iu.test(core)) weight *= 1.8;
+        let pauseAfter = 0;
+        if (/[.!?…]["')\]]?$/.test(trimmed)) pauseAfter = 0.2;
+        else if (/[,;:]["')\]]?$/.test(trimmed)) pauseAfter = 0.11;
+        return { syl, weight: Math.max(0.3, weight), pauseAfter };
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
