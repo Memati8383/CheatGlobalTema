@@ -42,6 +42,17 @@
         return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
+    function rkWidgetVersion() {
+        try {
+            if (typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.getManifest === 'function') {
+                return String(chrome.runtime.getManifest().version || '');
+            }
+        } catch (_) {
+            /* yut */
+        }
+        return '';
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
