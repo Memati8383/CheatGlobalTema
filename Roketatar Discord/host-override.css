@@ -1,0 +1,13 @@
+/* Roketatar Discord — host DOM (XenForo) override kuralları (G14).
+   widget.css içinde host DOM'una yazan !important kuralları buraya taşındı. */
+
+[data-status='youtube'] .rk-dw-brand {
+    color: #ff5555 !important;
+}
+
+/* Tema sağ dock'u ile çakışmayı önle: dock görünürken widget'ı sola kaydır */
+@media (min-width: 900px) {
+    html:not([data-soft-off='1']) body:has(#soft-spatial-dock) #rk-discord-widget {
+        right: 84px !important;
+    }
+}
