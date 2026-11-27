@@ -241,6 +241,12 @@
         };
     }
 
+    function resolveTempo(cachedTempo, lines) {
+        return cachedTempo && cachedTempo.sylPerSec && cachedTempo.lang ? cachedTempo : computeTrackTempo(lines);
+    }
+
+    // Şarkının gerçek "hece/saniye" hızını, kesintisiz (kısa aralıklı) satırlardan ölçer.
+    // Satır aralığı nefes/duraklama da içerdiği için en yavaş oranlar değil, %70'lik dilim alınır.
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
