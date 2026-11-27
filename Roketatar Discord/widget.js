@@ -229,6 +229,18 @@
         return null;
     }
 
+    function makeDefaultTempo(lang) {
+        return {
+            lang: lang || 'other',
+            sylPerSec: 4.2,
+            secPerSyl: 1 / 4.2,
+            wordsPerSec: 2.4,
+            secPerWord: 1 / 2.4,
+            isSlow: false,
+            isFast: false
+        };
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
