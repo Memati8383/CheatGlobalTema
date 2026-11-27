@@ -104,6 +104,13 @@
         return { syl, weight: Math.max(0.3, weight), pauseAfter };
     }
 
+    function isInstrumentalLine(text) {
+        if (!text) return true;
+        const t = text.trim();
+        if (!t) return true;
+        return /^([♪♫♩♬\s\-_.,~*#]+|\((instrumental|solo|music|enstrümantal|beat drop|intro|outro|applause)\)|\[(instrumental|solo|music|enstrümantal|beat drop|intro|outro|applause)\])$/i.test(t);
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
