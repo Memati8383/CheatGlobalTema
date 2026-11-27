@@ -111,6 +111,124 @@
         return /^([♪♫♩♬\s\-_.,~*#]+|\((instrumental|solo|music|enstrümantal|beat drop|intro|outro|applause)\)|\[(instrumental|solo|music|enstrümantal|beat drop|intro|outro|applause)\])$/i.test(t);
     }
 
+    function getActiveMusicSession(data) {
+        if (!data) return null;
+
+        // 1. Spotify Önceliği
+        if (data.listening_to_spotify && data.spotify) {
+            const sp = data.spotify;
+            return {
+                type: 'spotify',
+                track_id: sp.track_id || sp.sync_id || sp.song,
+                song: sp.song,
+                artist: sp.artist,
+                album: sp.album,
+                album_art_url: sp.album_art_url,
+                timestamps: sp.timestamps,
+                badgeIcon: '🟢',
+                badgeText: 'Spotify',
+                badgeClass: 'rk-dw-badge-spotify'
+            };
+        }
+
+        // 1b. Rustify (3. parti Spotify istemcisi) — Discord'da ayrı aktivite olarak görünür,
+        //     Lanyard'ın spotify alanı boş gelir; details=şarkı, state=sanatçı.
+        const rustifyAct = (data.activities || []).find((a) => a && /rustify/i.test(a.name || ''));
+        if (rustifyAct && (rustifyAct.details || rustifyAct.state)) {
+            const rs = rustifyAct;
+            const rsImg = resolveAssetUrl(rs.application_id, rs.assets?.large_image) || rs.assets?.large_image || '';
+            return {
+                type: 'spotify',
+                track_id: rs.details_url || rs.details + '_' + rs.state,
+                song: rs.details || '',
+                artist: rs.state || '',
+                album: 'Spotify',
+                album_art_url: rsImg,
+                timestamps: rs.timestamps,
+                badgeIcon: '🎵',
+                badgeText: 'Rustify',
+                badgeClass: 'rk-dw-badge-spotify'
+            };
+        }
+
+        // 2. PreMiD YouTube & YouTube Music Entegrasyonu (Gelişmiş Başlık Ayrıştırma)
+        const ytAct = (data.activities || []).find(
+            (a) => (a.name === 'YouTube' || a.name === 'YouTube Music' || (a.name === 'PreMiD' && a.details) || a.name === 'Watch Together') && (a.details || a.state)
+        );
+
+        if (ytAct) {
+            let rawDetails = (ytAct.details || '').trim();
+            let rawState = (ytAct.state || '').trim();
+
+            let artist = '';
+            let song = rawDetails;
+
+            // Çoklu ayraç desteği: hyphen (-), en-dash (–), em-dash (—), pipe (|), colon (:)
+            const sepRegex = /\s+[-–—|:]\s+/;
+
+            if (sepRegex.test(rawDetails)) {
+                const parts = rawDetails.split(sepRegex);
+                artist = parts[0].trim();
+                song = parts.slice(1).join(' - ').trim();
+            } else if (rawState && sepRegex.test(rawState)) {
+                const parts = rawState.split(sepRegex);
+                artist = parts[0].trim();
+                song = parts.slice(1).join(' - ').trim();
+            } else if (rawState) {
+                if (/^by\s+/i.test(rawState)) {
+                    artist = rawState.replace(/^by\s+/i, '').trim();
+                } else if (!/^(playing|listening|watching|video|stream)/i.test(rawState) && !/\d+\s*(views|görüntülenme)/i.test(rawState)) {
+                    artist = rawState;
+                }
+            }
+
+            artist = artist
+                .replace(/\s*-\s*Topic$/i, '')
+                .replace(/VEVO$/i, '')
+                .replace(/\s*[\[\(].*?[\]\)]/g, '')
+                .trim();
+
+            // Plak şirketi ve kanal isimlerini sanatçı olarak algılamayı önle
+            if (/^(netd|pollen|vevo|wmg|sony|universal|warnermusic|muzik|müzik|records|entertainment|production|yapım)/i.test(artist.replace(/\s+/g, ''))) {
+                artist = '';
+            }
+
+            const cleanSong = cleanSongTitle(song) || cleanSongTitle(rawDetails) || ytAct.name;
+            const channelClean = rawState.replace(/^by\s+/i, '').trim();
+            const isLabelChannel = /^(netd|pollen|vevo|wmg|sony|universal|warnermusic|muzik|müzik|records|entertainment|production|yapım)/i.test(channelClean.replace(/\s+/g, ''));
+            const cleanArt = cleanSongTitle(artist) || (!isLabelChannel && !channelClean.includes('views') ? cleanSongTitle(channelClean) : '');
+            const largeImg = resolveAssetUrl(ytAct.application_id, ytAct.assets?.large_image);
+
+            // PreMiD Duraklatma (Paused) Tespiti
+            const isPaused = Boolean(
+                (ytAct.assets?.small_text && /pause|durdur/i.test(ytAct.assets.small_text)) ||
+                (ytAct.assets?.small_image && /pause/i.test(ytAct.assets.small_image)) ||
+                (ytAct.state && /paused/i.test(ytAct.state)) ||
+                (ytAct.details && /paused/i.test(ytAct.details))
+            );
+
+            // timestamps.start key'e EKLENMEZ; böylece pause/unpause'da şarkı ID'si değişmez ve sözler sıfırlanmaz!
+            const uniqueKey = `yt_${cleanSong}_${cleanArt}`.toLowerCase().replace(/[^a-z0-9_]/g, '_');
+
+            return {
+                type: 'youtube',
+                track_id: uniqueKey,
+                isPaused: isPaused,
+                raw_title: rawDetails,
+                song: cleanSong,
+                artist: cleanArt,
+                album: ytAct.name || 'YouTube',
+                album_art_url: largeImg || 'https://www.youtube.com/s/desktop/f1725b81/img/favicon_144x144.png',
+                timestamps: ytAct.timestamps || { start: serverNow() },
+                badgeIcon: isPaused ? '⏸' : '▶',
+                badgeText: isPaused ? 'Durduruldu' : ytAct.name || 'YouTube',
+                badgeClass: isPaused ? 'rk-dw-badge-paused' : 'rk-dw-badge-youtube'
+            };
+        }
+
+        return null;
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
