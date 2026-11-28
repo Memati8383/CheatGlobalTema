@@ -337,6 +337,13 @@
         classic: { label: 'Klasik', icon: '♫', desc: 'Sade Minimalist Dize' }
     };
 
+    function cycleLyricStyle() {
+        const keys = Object.keys(LYRIC_STYLES);
+        const curIdx = keys.indexOf(lyricStylePreference);
+        const next = keys[(curIdx + 1) % keys.length];
+        saveLyricStyle(next);
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
