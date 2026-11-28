@@ -344,6 +344,17 @@
         saveLyricStyle(next);
     }
 
+    function saveLyricStyle(style) {
+        if (!LYRIC_STYLES[style]) style = 'aurora';
+        lyricStylePreference = style;
+        chrome.storage.local.set({ [STORAGE_KEY_LYRIC_STYLE]: style });
+        applyLyricStyle(style);
+        showSyncToast(`✦ Söz Stili: ${LYRIC_STYLES[style].label} (${LYRIC_STYLES[style].desc})`, 1300);
+        if (currentPresence && !isEditing) {
+            renderPresence(currentPresence);
+        }
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
