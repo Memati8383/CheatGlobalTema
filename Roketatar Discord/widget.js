@@ -355,6 +355,62 @@
         }
     }
 
+    function applyLyricStyle(style) {
+        const wEl = document.getElementById('rk-discord-widget');
+        if (wEl) wEl.setAttribute('data-lyric-style', style);
+        const streamEl = rkGet('rk-dw-stream-container');
+        if (streamEl) streamEl.setAttribute('data-lyric-style', style);
+    }
+
+    // ============================================================
+    // Çalışma zamanı durumu (varlık, soket, sahne, ölçüler)
+    // ============================================================
+    let currentUserId = null;
+    let currentPartnerId = null;
+    let cachedPartner = null;
+    let ws = null;
+    let heartbeatTimer = null;
+    let fallbackPollTimer = null;
+    let liveTickerTimer = null;
+    let isCollapsed = false;
+    let isObsMode = false;
+    let isEditing = false;
+    let currentPresence = null;
+    let partnerPresence = null;
+    let widgetEl = null;
+    let floatingStreamEl = null;
+    let currentConstellationLineIdx = -1;
+    let currentConstellationWordIdx = -1;
+    let isZoomed = false;
+    let zoomedWordIdx = -1;
+    let lastTrackPlaybackKey = '';
+    let lastTrackId = '';
+    let lastValidElapsedMs = 0;
+    let lastValidTrackStart = 0;
+    let lastKnownTrackDurationMs = 0;
+    let currentLyricsFetchSeq = 0;
+    let reconnectTimer = null;
+    let reconnectAttempts = 0;
+    let persistLyricsTimer = null;
+    let currentTrackTempo = makeDefaultTempo();
+    let currentTrackAutoOffsetMs = 0;
+    let perTrackOffsets = {};
+
+    // --- Söz senkronu: sunucu saati, otomatik offset, kaynak sırası ---
+    const memoryLyricsCache = {};
+    let currentLyricsTrackId = null;
+    let currentLyricsLines = []; // [{ time: number, text: string }]
+    let isLyricsLoading = false;
+    let showWidget5Line = false;
+    let lastActiveLyricIdx = -1;
+    let lastScatterLineIdx = -1;
+    let lastScatterWordIdx = -1;
+    let lyricOffsetMs = 0;
+    // Sistem saati ile sunucu (Discord/Lanyard) saati arasındaki fark. Yerel saat kaymışsa
+    // (ör. +25 sn) şarkı sözü senkronu sistemli olarak kayar; bu farkı düzeltiyoruz.
+    let serverClockOffsetMs = 0;
+    let clockSyncInFlight = false;
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
