@@ -247,6 +247,96 @@
 
     // Şarkının gerçek "hece/saniye" hızını, kesintisiz (kısa aralıklı) satırlardan ölçer.
     // Satır aralığı nefes/duraklama da içerdiği için en yavaş oranlar değil, %70'lik dilim alınır.
+    function computeTrackTempo(lines) {
+        if (!Array.isArray(lines) || lines.length < 2) return makeDefaultTempo();
+        const isSung = (l) => Boolean(l && l.text && !l.isInstrumental && !isInstrumentalLine(l.text));
+        const lang = detectLyricsLang(lines.filter(isSung).map((l) => l.text));
+
+        const rates = [];
+        for (let i = 0; i < lines.length - 1; i++) {
+            const cur = lines[i];
+            const next = lines[i + 1];
+            if (!isSung(cur) || !next || next.isInstrumental) continue;
+            const gap = next.time - cur.time;
+            if (gap < 0.5 || gap > 7.5) continue;
+            const syl = cur.text
+                .split(/\s+/)
+                .filter(Boolean)
+                .reduce((a, w) => a + countSyllables(w, lang), 0);
+            if (syl < 2) continue;
+            rates.push(syl / gap);
+        }
+        if (rates.length < 4) return makeDefaultTempo(lang);
+
+        rates.sort((a, b) => a - b);
+        const sylPerSec = Math.max(1.6, Math.min(9.5, rates[Math.floor((rates.length - 1) * 0.7)]));
+        const wordsPerSec = sylPerSec / (lang === 'tr' ? 2.2 : 1.4);
+        return {
+            lang,
+            sylPerSec,
+            secPerSyl: 1 / sylPerSec,
+            wordsPerSec,
+            secPerWord: 1 / wordsPerSec,
+            isSlow: sylPerSec < 3.0,
+            isFast: sylPerSec > 6.0
+        };
+    }
+
+    if (window.__CG_DISCORD_WIDGET_LOADED__) return;
+    window.__CG_DISCORD_WIDGET_LOADED__ = true;
+
+    // ============================================================
+    // Depolama anahtarları, tercihler ve sabitler
+    // ============================================================
+    const STORAGE_KEY_ID = 'rk_discord_user_id';
+    const STORAGE_KEY_PARTNER = 'rk_discord_partner_id';
+    const STORAGE_KEY_CACHED_PARTNER = 'rk_dw_cached_partner';
+    const STORAGE_KEY_COLLAPSED = 'rk_dw_collapsed';
+    const STORAGE_KEY_WIDTH = 'rk_dw_custom_width';
+    const STORAGE_KEY_HEIGHT = 'rk_dw_custom_height';
+    const STORAGE_KEY_FLOATING_LYRICS = 'rk_dw_floating_lyrics';
+    const STORAGE_KEY_OFFSET = 'rk_dw_lyric_offset';
+    const STORAGE_KEY_TRACK_OFFSETS = 'rk_dw_track_offsets';
+    const STORAGE_KEY_VIEW_MODE = 'rk_dw_view_mode'; // 'cover' | 'lyrics' (default: 'cover')
+    const STORAGE_KEY_LYRIC_STYLE = 'rk_dw_lyric_style'; // 'aurora' | 'neon' | 'cinema' | 'classic' (default: 'aurora')
+    const STORAGE_KEY_SPOTIFY_LYRICS = 'rk_dw_spotify_lyrics'; // boolean (default: true)
+    const STORAGE_KEY_YT_LYRICS = 'rk_dw_yt_lyrics'; // boolean (default: false)
+    const STORAGE_KEY_STRICT_MATCH = 'rk_dw_strict_match'; // boolean (default: true)
+    const STORAGE_KEY_WORD_STRETCH = 'rk_dw_word_stretch'; // boolean (default: true)
+    const STORAGE_KEY_AUTO_SYNC = 'rk_dw_auto_sync'; // boolean (default: true)
+    const STORAGE_KEY_LRC_CACHE = 'rk_dw_lrc_cache_v2'; // chrome.storage.local: { cacheKey: {lines, tempo, ...} }
+
+    const NOT_FOUND_TTL_MS = 5 * 60 * 1000; // "söz bulunamadı" sonucu 5 dk hatırlanır
+    // Kaynak listesi değişince eski negatif kayıt geçersiz olur (yeni kaynak eklenince hemen denenir)
+    const LYRICS_SOURCE_VERSION = 'lrclib+lrcmux+lrcred+lyricsdb-v1';
+    const MAX_PERSISTED_LYRICS = 120; // kalıcı söz önbelleği üst sınırı (şarkı sayısı)
+    const MAX_TRACK_OFFSETS = 400; // şarkı başına kayıtlı ofset üst sınırı
+
+    const DEFAULT_WIDGET_WIDTH = 326;
+    let customWidth = DEFAULT_WIDGET_WIDTH;
+    let customHeight = null;
+    let isFloatingLyricsEnabled = true;
+    let viewModePreference = 'cover';
+    let lyricStylePreference = 'aurora';
+    let isSpotifyLyricsEnabled = true;
+    let isYouTubeLyricsEnabled = false;
+    let isStrictMatchEnabled = true;
+    // Katı eşleşme tercihini lirik modülüne canlı getter olarak bağla (bellekte sabit kalmasın).
+    try {
+        window.__rkLyrics && window.__rkLyrics.bind({ getStrict: () => isStrictMatchEnabled });
+    } catch (_) {
+        /* yut */
+    }
+    let isWordStretchEnabled = true;
+    let isAutoSyncEnabled = true;
+
+    const LYRIC_STYLES = {
+        aurora: { label: 'Aurora', icon: '✦', desc: 'İpek Şampanya & Krom Işıltı' },
+        neon: { label: 'Neon', icon: '⚡', desc: 'Cyberpunk Apple Music Glow' },
+        cinema: { label: 'Sinema', icon: '🎬', desc: 'Tipografik Altyazı & Odak' },
+        classic: { label: 'Klasik', icon: '♫', desc: 'Sade Minimalist Dize' }
+    };
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
