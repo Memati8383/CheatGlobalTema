@@ -475,6 +475,13 @@
         return typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
     }
 
+    function getLyricsCacheKey(song, artist) {
+        return `rk_dw_lrc_${cleanSongTitle(song)}_${cleanSongTitle(artist)}`.toLowerCase();
+    }
+
+    // Bulunan sözler forumun localStorage'ı yerine eklentinin kendi deposuna (chrome.storage.local) yazılır.
+    // En fazla MAX_PERSISTED_LYRICS şarkı tutulur (en yeniler kalır).
+    const MAX_MEMORY_LYRICS = 150;
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
