@@ -471,6 +471,10 @@
         }, durationMs);
     }
 
+    function hasChromeStorage() {
+        return typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
