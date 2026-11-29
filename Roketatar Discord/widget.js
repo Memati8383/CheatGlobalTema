@@ -417,6 +417,27 @@
 
     // Lanyard REST cevabındaki HTTP Date başlığından saat kaymasını hesapla. Date başlığı
     // saniyeye yuvarlanmıştır (±500ms); RTT'nin ortasına göre farkı alırız.
+    async function syncServerClock() {
+        if (clockSyncInFlight || !currentUserId) return;
+        clockSyncInFlight = true;
+        const t0 = Date.now();
+        try {
+            const r = await fetchJson(`https://api.lanyard.rest/v1/users/${encodeURIComponent(currentUserId)}`);
+            const t1 = Date.now();
+            if (r && r.date) {
+                const parsed = Date.parse(r.date);
+                if (!isNaN(parsed)) {
+                    const mid = (t0 + t1) / 2;
+                    const offset = Math.round(parsed + 500 - mid);
+                    if (Math.abs(offset) < 120000) serverClockOffsetMs = offset;
+                }
+            }
+        } catch (_) {
+            console.warn('[Roketatar] fetch/parse hatası:', _);
+        }
+        clockSyncInFlight = false;
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
