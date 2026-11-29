@@ -411,6 +411,12 @@
     let serverClockOffsetMs = 0;
     let clockSyncInFlight = false;
 
+    function serverNow() {
+        return Date.now() + serverClockOffsetMs;
+    }
+
+    // Lanyard REST cevabındaki HTTP Date başlığından saat kaymasını hesapla. Date başlığı
+    // saniyeye yuvarlanmıştır (±500ms); RTT'nin ortasına göre farkı alırız.
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
