@@ -438,6 +438,39 @@
         clockSyncInFlight = false;
     }
 
+    function showSyncToast(message, durationMs = 2800) {
+        let toastEl = rkGet('rk-dw-sync-toast');
+        if (!toastEl) {
+            toastEl = document.createElement('div');
+            toastEl.id = 'rk-dw-sync-toast';
+            toastEl.className = 'rk-dw-sync-toast';
+            document.body.appendChild(toastEl);
+        }
+        // Mesaj şarkı sözü içerebilir; innerHTML yerine yalnızca textContent kullan (XSS koruması)
+        toastEl.textContent = '';
+        const inner = document.createElement('div');
+        inner.className = 'rk-dw-sync-toast-inner';
+        const icon = document.createElement('span');
+        icon.className = 'rk-dw-sync-toast-icon';
+        icon.textContent = '🎯';
+        const text = document.createElement('span');
+        text.className = 'rk-dw-sync-toast-text';
+        text.textContent = String(message == null ? '' : message);
+        inner.appendChild(icon);
+        inner.appendChild(text);
+        toastEl.appendChild(inner);
+        toastEl.classList.remove('is-leaving');
+        toastEl.classList.add('is-visible');
+
+        clearTimeout(toastEl.__rk_timer);
+        toastEl.__rk_timer = setTimeout(() => {
+            toastEl.classList.add('is-leaving');
+            setTimeout(() => {
+                toastEl.classList.remove('is-visible', 'is-leaving');
+            }, 350);
+        }, durationMs);
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
