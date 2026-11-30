@@ -518,6 +518,20 @@
     }
 
     // Ayarlar değişince (ör. Katı Doğrulama) "bulunamadı" kayıtları yeniden denensin
+    function clearNotFoundCache() {
+        for (const k of Object.keys(memoryLyricsCache)) {
+            if (memoryLyricsCache[k] && memoryLyricsCache[k].notFound) delete memoryLyricsCache[k];
+        }
+        try {
+            for (let i = sessionStorage.length - 1; i >= 0; i--) {
+                const k = sessionStorage.key(i);
+                if (k && k.startsWith('rk_dw_lrc_')) sessionStorage.removeItem(k);
+            }
+        } catch (_) {
+            console.warn('[Roketatar] storage hatası:', _);
+        }
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
