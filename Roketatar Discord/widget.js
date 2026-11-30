@@ -482,6 +482,13 @@
     // Bulunan sözler forumun localStorage'ı yerine eklentinin kendi deposuna (chrome.storage.local) yazılır.
     // En fazla MAX_PERSISTED_LYRICS şarkı tutulur (en yeniler kalır).
     const MAX_MEMORY_LYRICS = 150;
+    function trimMemoryCache() {
+        const keys = Object.keys(memoryLyricsCache);
+        if (keys.length <= MAX_MEMORY_LYRICS) return;
+        keys.sort((a, b) => (memoryLyricsCache[a].cachedAt || 0) - (memoryLyricsCache[b].cachedAt || 0));
+        for (const k of keys.slice(0, keys.length - MAX_MEMORY_LYRICS)) delete memoryLyricsCache[k];
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
