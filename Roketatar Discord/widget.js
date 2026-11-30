@@ -489,6 +489,35 @@
         for (const k of keys.slice(0, keys.length - MAX_MEMORY_LYRICS)) delete memoryLyricsCache[k];
     }
 
+    function persistLyricsCache() {
+        trimMemoryCache();
+        if (!hasChromeStorage()) return;
+        clearTimeout(persistLyricsTimer);
+        persistLyricsTimer = setTimeout(() => {
+            try {
+                const entries = Object.entries(memoryLyricsCache)
+                    .filter(([, v]) => v && !v.notFound && Array.isArray(v.lines) && v.lines.length > 0)
+                    .sort((a, b) => (b[1].cachedAt || 0) - (a[1].cachedAt || 0))
+                    .slice(0, MAX_PERSISTED_LYRICS);
+                const out = {};
+                for (const [k, v] of entries) {
+                    out[k] = {
+                        // _prep gibi geçici alanlar kaydedilmez
+                        lines: v.lines.map((l) => (l.isInstrumental ? { time: l.time, text: l.text, isInstrumental: true } : { time: l.time, text: l.text })),
+                        tempo: v.tempo,
+                        autoOffsetMs: v.autoOffsetMs || 0,
+                        hasSynced: Boolean(v.hasSynced),
+                        cachedAt: v.cachedAt || Date.now()
+                    };
+                }
+                chrome.storage.local.set({ [STORAGE_KEY_LRC_CACHE]: out });
+            } catch (_) {
+                console.warn('[Roketatar] storage hatası:', _);
+            }
+        }, 1500);
+    }
+
+    // Ayarlar değişince (ör. Katı Doğrulama) "bulunamadı" kayıtları yeniden denensin
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
