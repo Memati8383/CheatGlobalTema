@@ -532,6 +532,76 @@
         }
     }
 
+    function tryLoadLyricsSync(trackId, song, artist, durationSec = 0) {
+        if (!trackId || !song) return false;
+        const cacheKey = getLyricsCacheKey(song, artist);
+
+        const isCachedComplete = (cached) => {
+            if (!cached || !Array.isArray(cached.lines) || cached.lines.length === 0) return true;
+            if (durationSec > 45) {
+                const lastLine = cached.lines[cached.lines.length - 1];
+                const lastTime = lastLine && typeof lastLine.time === 'number' ? lastLine.time : 0;
+                if (lastTime < durationSec * 0.65) return false;
+            }
+            return true;
+        };
+
+        let cached = memoryLyricsCache[cacheKey];
+        if (!cached) {
+            // Sadece "bulunamadı" kayıtları sessionStorage'da tutulur
+            try {
+                const raw = sessionStorage.getItem(cacheKey);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.notFound) {
+                        cached = parsed;
+                        memoryLyricsCache[cacheKey] = parsed;
+                    }
+                }
+            } catch (_) {
+                console.warn('[Roketatar] fetch/parse hatası:', _);
+            }
+        }
+        if (!cached) return false;
+
+        if (cached.notFound) {
+            // Sözü olmayan şarkıda her denemede 4-6 istek atmamak için 5 dk boyunca tekrar sorma
+            const fresh = cached.cachedAt && Date.now() - cached.cachedAt < NOT_FOUND_TTL_MS;
+            const sameSources = cached.sources === LYRICS_SOURCE_VERSION;
+            if (fresh && sameSources) {
+                currentLyricsTrackId = trackId;
+                currentLyricsLines = [];
+                currentTrackAutoOffsetMs = 0;
+                return true;
+            }
+            delete memoryLyricsCache[cacheKey];
+            try {
+                sessionStorage.removeItem(cacheKey);
+            } catch (_) {
+                console.warn('[Roketatar] storage hatası:', _);
+            }
+            return false;
+        }
+
+        if (!isCachedComplete(cached)) {
+            delete memoryLyricsCache[cacheKey];
+            persistLyricsCache();
+            return false;
+        }
+
+        currentLyricsTrackId = trackId;
+        currentLyricsLines = cached.lines || [];
+        currentTrackTempo = resolveTempo(cached.tempo, currentLyricsLines);
+        cached.tempo = currentTrackTempo;
+        currentTrackAutoOffsetMs = cached.autoOffsetMs || 0;
+        return true;
+    }
+
+    // ------------------------------------------------------------
+    // Ağ katmanı: istekler arka plan servis çalışanı (background.js) üzerinden yapılır.
+    // Böylece sayfanın CSP/CORS kurallarından bağımsız çalışır. Servis çalışanına ulaşılamazsa
+    // doğrudan fetch'e düşülür.
+    // ------------------------------------------------------------
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
