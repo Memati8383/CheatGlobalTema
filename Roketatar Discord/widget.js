@@ -629,6 +629,32 @@
     // FILL: lrclib.net portalından alınan genel Lrclib-App-Id (gizli değil). Boşsa gönderilmez.
     const LYRICS_APP_ID = '';
 
+    async function fetchJson(url) {
+        if (!FETCH_ALLOWLIST.some((re) => re.test(String(url || '')))) {
+            return { ok: false, status: 0, json: null, text: null };
+        }
+        const viaBg = await bgFetchJson(url);
+        if (viaBg && typeof viaBg.status === 'number' && viaBg.status > 0) return viaBg;
+        try {
+            // Arka plan yolu yoksa doğrudan istek: başlık yine de kimlik bildirir
+            const headers = { Accept: 'application/json', 'Lrclib-Client': LYRICS_CLIENT_ID };
+            if (LYRICS_APP_ID) headers['Lrclib-App-Id'] = LYRICS_APP_ID;
+            const res = await fetch(url, { headers });
+            const raw = await res.text().catch(() => null);
+            let json = null;
+            let text = null;
+            try {
+                json = raw ? JSON.parse(raw) : null;
+            } catch (_) {
+                text = raw;
+            }
+            const retryAfter = parseInt(res.headers.get('Retry-After') || '0', 10) || 0;
+            return { ok: res.ok, status: res.status, json, text, retryAfter };
+        } catch (_) {
+            return { ok: false, status: 0, json: null, text: null };
+        }
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
