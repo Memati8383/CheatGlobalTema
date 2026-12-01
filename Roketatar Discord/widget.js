@@ -673,6 +673,25 @@
     }
 
     // LyricsDB yedek kaynağı: LRC metni döner (text/plain). Çeviri/okunuş olmadan istenir.
+    async function lyricsDbFuzzy(cleanTitle, cleanArt, durationSec) {
+        if (!cleanTitle) return null;
+        const enc = encodeURIComponent;
+        // "Sanatçı - Şarkı" biçiminde gelen başlıklarda (PreMiD/YouTube) sanatçıyı başlıktan düşür
+        let title = cleanTitle;
+        if (cleanArt) {
+            const escArt = cleanArt.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            title = title.replace(new RegExp(`^\\s*${escArt}\\s*[-–—|]\\s*`, 'i'), '').trim() || title;
+        }
+        let url = `https://lyricsdb.kollod.dev/api/lyrics/fuzzy?title=${enc(title)}` + `&artist=${enc(cleanArt || '')}&format=lrc&translation=none&pronunciation=none`;
+        if (durationSec > 0) url += `&duration=${Math.round(durationSec)}`;
+        const r = await fetchJson(url);
+        if (!r || !r.ok) return null;
+        const raw = typeof r.text === 'string' ? r.text : r.json && typeof r.json.lrc === 'string' ? r.json.lrc : '';
+        if (!raw || !/\[\d{2}:\d{2}/.test(raw)) return null;
+        return raw;
+    }
+
+    // lrcmux: Deezer + KuGou + YouTube Music birleşik kaynağı (satır/kelime senkron JSON).
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
