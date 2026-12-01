@@ -602,6 +602,33 @@
     // Böylece sayfanın CSP/CORS kurallarından bağımsız çalışır. Servis çalışanına ulaşılamazsa
     // doğrudan fetch'e düşülür.
     // ------------------------------------------------------------
+    function bgFetchJson(url) {
+        return new Promise((resolve) => {
+            try {
+                if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.sendMessage) return resolve(null);
+                chrome.runtime.sendMessage({ action: 'CG_FETCH_JSON', url }, (resp) => {
+                    if (chrome.runtime.lastError || !resp) return resolve(null);
+                    resolve(resp);
+                });
+            } catch (_) {
+                resolve(null);
+            }
+        });
+    }
+
+    const FETCH_ALLOWLIST = [
+        /^https:\/\/lrclib\.net\/api\/(get|search|v2\/search)(\/|\?|$)/,
+        /^https:\/\/api\.lrcmux\.dev\//,
+        /^https:\/\/lrc\.red\//,
+        /^https:\/\/lyricsdb\.kollod\.dev\/api\/lyrics(\?|$)/,
+        /^https:\/\/api\.deezer\.com\/(search|track\/\d+)(\?|$)/,
+        /^https:\/\/api\.lanyard\.rest\/v1\/users\//
+    ];
+    // Tarayıcı User-Agent yazamaz; LRCLIB kendi başlığını kabul ediyor (kimlikli istemci ~90 istek/dk).
+    const LYRICS_CLIENT_ID = 'rk-discord-widget-extension/1.0 (https://cheatglobal.com)';
+    // FILL: lrclib.net portalından alınan genel Lrclib-App-Id (gizli değil). Boşsa gönderilmez.
+    const LYRICS_APP_ID = '';
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
