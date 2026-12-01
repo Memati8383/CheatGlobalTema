@@ -655,6 +655,24 @@
         }
     }
 
+    async function lrclibJson(url) {
+        for (let attempt = 0; attempt < 2; attempt++) {
+            const r = await fetchJson(url);
+            if (r && r.ok) return r.json;
+            // LRCLIB kısa pencerede 429 dönebiliyor; Retry-After ne diyorsa o kadar bekle
+            // (yoksa 1.5 sn) ve bir kez tekrar dene. 503 (bakım/yoğunluk) için de aynı.
+            const retryable = r && (r.status === 429 || r.status === 503);
+            if (retryable && attempt === 0) {
+                const waitMs = r.status === 429 ? Math.min(10000, Math.max(1500, (r.retryAfter || 0) * 1000)) : 1200;
+                await new Promise((resolve) => setTimeout(resolve, waitMs));
+                continue;
+            }
+            return null;
+        }
+        return null;
+    }
+
+    // LyricsDB yedek kaynağı: LRC metni döner (text/plain). Çeviri/okunuş olmadan istenir.
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
