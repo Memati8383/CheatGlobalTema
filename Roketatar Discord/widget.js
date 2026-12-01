@@ -692,6 +692,26 @@
     }
 
     // lrcmux: Deezer + KuGou + YouTube Music birleşik kaynağı (satır/kelime senkron JSON).
+    async function lrcMuxLyrics(cleanTitle, cleanArt, durationSec) {
+        if (!cleanTitle) return null;
+        const enc = encodeURIComponent;
+        let url = `https://api.lrcmux.dev/get?title=${enc(cleanTitle)}&artist=${enc(cleanArt || '')}`;
+        if (durationSec > 0) url += `&duration=${Math.round(durationSec)}`;
+        const r = await fetchJson(url);
+        if (!r || !r.ok || !r.json || !Array.isArray(r.json.lines)) return null;
+        // KuGou kaynaklı sonuçlar Türkçe karakterleri düşürebiliyor ("Kırdı" → "Krld"):
+        // başlık/sanatçı Türkçe harf içeriyor ama sözlerde hiç yoksa bu kaydı reddet.
+        const srcId = (r.json.meta && r.json.meta.source && r.json.meta.source.id) || '';
+        const trCharRe = /[çğıöşüÇĞİÖŞÜ]/;
+        const textAll = r.json.lines.map((l) => (l && l.text) || '').join(' ');
+        if (srcId === 'kugou' && trCharRe.test(`${cleanTitle} ${cleanArt || ''}`) && !trCharRe.test(textAll)) return null;
+        const lrc = linesToLrc(r.json.lines);
+        if (!lrc || (lrc.match(/^\[\d{2}:\d{2}/gm) || []).length < 2) return null;
+        return { lrc, source: srcId || 'lrcmux' };
+    }
+
+    // Deezer açık API'sinden ISRC: lrc.red kataloğu ISRC anahtarlı olduğu için birebir kaydı bulur.
+    // (Anahtar gerekmez; sadece başlık/sanatçı araması boş dönerse çağrılır.)
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
