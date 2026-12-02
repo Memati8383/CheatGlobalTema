@@ -712,6 +712,28 @@
 
     // Deezer açık API'sinden ISRC: lrc.red kataloğu ISRC anahtarlı olduğu için birebir kaydı bulur.
     // (Anahtar gerekmez; sadece başlık/sanatçı araması boş dönerse çağrılır.)
+    async function deezerIsrc(cleanTitle, cleanArt) {
+        if (!cleanTitle) return '';
+        const enc = encodeURIComponent;
+        const q = `${cleanTitle} ${cleanArt || ''}`.trim();
+        const s = await fetchJson(`https://api.deezer.com/search?q=${enc(q)}&limit=5`);
+        const rows = s && s.ok && s.json && Array.isArray(s.json.data) ? s.json.data : [];
+        const nt = norm(cleanTitle);
+        const na = norm(cleanArt || '');
+        // Deezer basit aramada başka şarkıyı da döndürebiliyor: başlık+sanatçı doğrulanır
+        const hit = rows.find((r) => {
+            const rt = norm(r && r.title);
+            const ra = norm(r && r.artist && r.artist.name);
+            const titleOk = rt && (rt.includes(nt) || nt.includes(rt));
+            const artistOk = !na || (ra && (ra.includes(na) || na.includes(ra)));
+            return titleOk && artistOk;
+        });
+        if (!hit || !hit.id) return '';
+        const t = await fetchJson(`https://api.deezer.com/track/${hit.id}`);
+        return t && t.ok && t.json && typeof t.json.isrc === 'string' ? t.json.isrc : '';
+    }
+
+    // lrc.red: ISRC anahtarlı açık katalog. Önce metin araması, boşsa Deezer ISRC'si → /s/<isrc>.lrc
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
