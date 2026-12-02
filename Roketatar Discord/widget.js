@@ -1009,6 +1009,19 @@
     }
 
     // 5-Dizeli Pencere Hesaplayıcı (2 Önceki, 1 Aktif, 2 Sonraki)
+    function get5LineWindow(lines, activeIdx) {
+        const slots = [];
+        for (let offset = -2; offset <= 2; offset++) {
+            const idx = activeIdx + offset;
+            if (idx >= 0 && idx < lines.length) {
+                slots.push({ text: lines[idx].text, idx: idx, offset: offset });
+            } else {
+                slots.push({ text: '', idx: -1, offset: offset });
+            }
+        }
+        return slots;
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
