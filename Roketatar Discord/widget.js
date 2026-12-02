@@ -734,6 +734,50 @@
     }
 
     // lrc.red: ISRC anahtarlı açık katalog. Önce metin araması, boşsa Deezer ISRC'si → /s/<isrc>.lrc
+    async function lrcRedLyrics(cleanTitle, cleanArt, durationSec) {
+        if (!cleanTitle) return null;
+        const enc = encodeURIComponent;
+        const q = `${cleanTitle} ${cleanArt || ''}`.trim();
+        const s = await fetchJson(`https://lrc.red/search.json?q=${enc(q)}`);
+        const hits = s && s.ok && s.json && Array.isArray(s.json.hits) ? s.json.hits : [];
+        const nt = norm(cleanTitle);
+        const na = norm(cleanArt || '');
+        let isrc = '';
+        if (hits.length) {
+            // başlık ve (biliniyorsa) sanatçı eşleşmesi; sonra süre yakınlığı
+            const cands = hits.filter((h) => {
+                const ht = norm(h.title);
+                const ha = norm(h.artist);
+                if (!ht) return false;
+                const titleOk = ht.includes(nt) || nt.includes(ht) || nt.split(' ').some((w) => w.length > 3 && ht.includes(w));
+                if (!titleOk) return false;
+                if (na && na.length > 2) {
+                    const first = na.split(' ')[0];
+                    if (ha && !ha.includes(first) && !first.includes(ha.split(' ')[0] || '')) return false;
+                }
+                return true;
+            });
+            const pool = (cands.length ? cands : hits).slice();
+            pool.sort((a, b) => {
+                const da = durationSec > 0 ? Math.abs((a.duration || 0) - durationSec) : 0;
+                const db = durationSec > 0 ? Math.abs((b.duration || 0) - durationSec) : 0;
+                return da - db;
+            });
+            const pick = pool[0];
+            if (pick && pick.isrc && durationSec > 0 && pick.duration && Math.abs(pick.duration - durationSec) > 12) {
+                isrc = ''; // sürüm tutmuyor
+            } else if (pick && pick.isrc) {
+                isrc = pick.isrc;
+            }
+        }
+        if (!isrc) isrc = await deezerIsrc(cleanTitle, cleanArt);
+        if (!isrc) return null;
+        const l = await fetchJson(`https://lrc.red/s/${enc(isrc)}.lrc`);
+        const raw = l && l.ok && typeof l.text === 'string' ? l.text : '';
+        if (!raw) return null;
+        return { lrc: stripWordTags(raw), wordSource: raw, source: 'lrcred' };
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
