@@ -778,6 +778,237 @@
         return { lrc: stripWordTags(raw), wordSource: raw, source: 'lrcred' };
     }
 
+    async function fetchLyrics(trackId, song, artist, album, durationSec, sessionType = 'spotify') {
+        if (!trackId || !song) return;
+
+        // Platform izin kontrolü: YouTube varsayılan olarak kapalıdır veya ayardan kapatılabilir
+        if (sessionType === 'youtube' && !isYouTubeLyricsEnabled) {
+            currentLyricsLines = [];
+            isLyricsLoading = false;
+            return;
+        }
+        if (sessionType === 'spotify' && !isSpotifyLyricsEnabled) {
+            currentLyricsLines = [];
+            isLyricsLoading = false;
+            return;
+        }
+
+        // Zaten bu şarkı ID'si işleniyorsa veya tamamlandıysa mükerrer istek atma!
+        if (currentLyricsTrackId === trackId) return;
+
+        const cleanTitle = cleanSongTitle(song);
+        const cleanArt = cleanSongTitle(artist);
+        const cacheKey = getLyricsCacheKey(song, artist);
+
+        // 1. Hızlı önbellek kontrolü (Tamlık doğrulaması ile)
+        if (tryLoadLyricsSync(trackId, song, artist, durationSec)) {
+            isLyricsLoading = false;
+            updateFloatingStreamVisibility();
+            updateLiveTick();
+            return;
+        }
+
+        const fetchSeq = ++currentLyricsFetchSeq;
+        currentLyricsTrackId = trackId;
+        isLyricsLoading = true;
+
+        try {
+            const hasRealArtist = Boolean(cleanArt && !/^(youtube|premid|music|vevo|watch together)$/i.test(cleanArt));
+            const enc = encodeURIComponent;
+            const stale = () => fetchSeq !== currentLyricsFetchSeq || currentLyricsTrackId !== trackId;
+            let data = null;
+
+            // Arama adımı: v2 özet aramasıyla adaylar süzülür, tam kayıt yalnız en iyi 3 aday için çekilir.
+            // (v1 /api/search her çağrıda ~300 KB söz gövdesi indiriyordu.)
+            const searchStep = async (query, title, art) => {
+                if (isLrcComplete(data, durationSec)) return;
+                const summaries = await lrclibJson(`https://lrclib.net/api/v2/search?${query}`);
+                if (stale()) return;
+                const ranked = rankLrcCandidates(summaries, title, art, durationSec);
+                for (const cand of ranked.slice(0, 3)) {
+                    const full = await lrclibJson(`https://lrclib.net/api/get/${cand.id}`);
+                    if (stale()) return;
+                    if (!full) continue;
+                    const best = findBestLrcMatch([full], title, art, durationSec);
+                    if (!best) continue;
+                    data = chooseBetterLyrics(data, best, durationSec);
+                    if (isLrcComplete(data, durationSec)) return;
+                }
+            };
+
+            // 1-2. Tam eşleşme: /api/get (önce süre ile, sonra süresiz)
+            if (hasRealArtist) {
+                const base = `track_name=${enc(cleanTitle)}&artist_name=${enc(cleanArt)}`;
+                if (durationSec > 0) {
+                    data = await lrclibJson(`https://lrclib.net/api/get?${base}&duration=${Math.round(durationSec)}`);
+                }
+                if (!data || (!data.syncedLyrics && !data.plainLyrics)) {
+                    data = await lrclibJson(`https://lrclib.net/api/get?${base}`);
+                }
+                // Doğrudan get kayıtları eşleştirme süzgecinden geçmez: süre/kapsama kontrolü burada
+                if (data && typeof isAcceptableLyrics === 'function' && !isAcceptableLyrics(data, durationSec)) {
+                    data = null;
+                }
+                if (stale()) return;
+
+                // 3. Parametreli arama
+                await searchStep(base, cleanTitle, cleanArt);
+            }
+
+            // 4. Genel arama
+            await searchStep(`q=${enc(hasRealArtist ? `${cleanTitle} ${cleanArt}` : cleanTitle)}`, cleanTitle, hasRealArtist ? cleanArt : '');
+
+            // 5. Birincil sanatçı (ör. "Şanışer ft. Sezen Aksu" yerine "Şanışer")
+            if (hasRealArtist && !isLrcComplete(data, durationSec)) {
+                const primaryArt = cleanArt.split(/\s+(?:feat\.|ft\.|with|x|&)\s+/i)[0].trim();
+                if (primaryArt && primaryArt !== cleanArt) {
+                    await searchStep(`q=${enc(`${cleanTitle} ${primaryArt}`)}`, cleanTitle, primaryArt);
+                }
+            }
+
+            // 6. Başlıkta eğik çizgi / alt başlık (ör. "Ayy / Ben Hala Rüyada" -> "Ayy")
+            if (!isLrcComplete(data, durationSec) && (cleanTitle.includes('/') || cleanTitle.includes(' - '))) {
+                const altTitle = cleanTitle.split(/[\/\-]/)[0].trim();
+                if (altTitle && altTitle.length >= 2) {
+                    await searchStep(`q=${enc(hasRealArtist ? `${altTitle} ${cleanArt}` : altTitle)}`, altTitle, hasRealArtist ? cleanArt : '');
+                }
+            }
+
+            // 7. Parantezsiz başlık (ör. "Song (with X)" -> "Song")
+            if (!isLrcComplete(data, durationSec)) {
+                const bareTitle = cleanTitle
+                    .replace(/\s*[\[\(][^\]\)]*[\]\)]\s*/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                if (bareTitle && bareTitle !== cleanTitle && bareTitle.length >= 2) {
+                    await searchStep(`q=${enc(hasRealArtist ? `${bareTitle} ${cleanArt}` : bareTitle)}`, bareTitle, hasRealArtist ? cleanArt : '');
+                }
+            }
+
+            // 8-9. lrc.red (ISRC) + lrcmux (Deezer/KuGou/YTMusic) paralel denenir.
+            // İkisi de bağımsız kaynak: sırayla beklemek yerine birlikte koşar, lrc.red önce tercih edilir.
+            if (!isLrcComplete(data, durationSec) && (!data || !data.syncedLyrics)) {
+                const [m, rr] = await Promise.all([lrcMuxLyrics(cleanTitle, cleanArt, durationSec).catch(() => null), lrcRedLyrics(cleanTitle, cleanArt, durationSec).catch(() => null)]);
+                if (stale()) return;
+                const pick = rr && rr.lrc ? { lrc: rr.lrc, wordSource: rr.wordSource, source: rr.source } : m && m.lrc ? { lrc: m.lrc, source: 'lrcmux:' + m.source } : null;
+                if (pick) {
+                    data = {
+                        syncedLyrics: pick.lrc,
+                        wordSource: pick.wordSource || null,
+                        plainLyrics: null,
+                        duration: durationSec,
+                        trackName: cleanTitle,
+                        artistName: cleanArt,
+                        source: pick.source
+                    };
+                }
+            }
+
+            // 10. Yedek kaynak: LyricsDB — hâlâ boşsa tek deneme.
+            // Taze çekim 6/dk ile sınırlı olduğu için sadece data boşken çağrılır.
+            if (!data || (!data.syncedLyrics && !data.plainLyrics)) {
+                const lrcText = await lyricsDbFuzzy(cleanTitle, cleanArt, durationSec);
+                if (stale()) return;
+                if (lrcText) {
+                    const parsed = parseLRC(lrcText, durationSec);
+                    if (parsed.lines.length > 0) {
+                        data = {
+                            syncedLyrics: lrcText,
+                            plainLyrics: null,
+                            duration: durationSec,
+                            trackName: cleanTitle,
+                            artistName: cleanArt,
+                            source: 'lyricsdb'
+                        };
+                    }
+                }
+            }
+
+            // Yarış Durumu Koruması (Race condition shield)
+            if (stale()) return;
+
+            if (data && (data.syncedLyrics || data.plainLyrics)) {
+                let parsedLines = [];
+                let autoMs = 0;
+
+                if (data.syncedLyrics) {
+                    // lrc.red kaydı kelime damgalarını taşıyorsa kelime zamanları da çıkarılır
+                    const parsed = data.wordSource ? parseLrcRed(data.wordSource, durationSec || data.duration || 0) : parseLRC(data.syncedLyrics, durationSec || data.duration || 0);
+                    parsedLines = parsed.lines;
+                    // Yalnızca LRC dosyasının kendi [offset:] etiketi uygulanır (tahmine dayalı ofset yok)
+                    autoMs = Math.max(-2000, Math.min(2000, -parsed.headerOffsetMs));
+                } else if (data.plainLyrics) {
+                    parsedLines = convertPlainLyricsToTimedLines(data.plainLyrics, durationSec || data.duration || 0);
+                    autoMs = 0;
+                }
+
+                if (parsedLines.length > 0) {
+                    currentLyricsLines = parsedLines;
+                    currentTrackTempo = computeTrackTempo(parsedLines);
+                    currentTrackAutoOffsetMs = isAutoSyncEnabled ? autoMs : 0;
+
+                    const cachePayload = {
+                        lines: parsedLines,
+                        tempo: currentTrackTempo,
+                        autoOffsetMs: currentTrackAutoOffsetMs,
+                        hasSynced: Boolean(data.syncedLyrics),
+                        cachedAt: Date.now()
+                    };
+                    memoryLyricsCache[cacheKey] = cachePayload;
+                    persistLyricsCache();
+                } else {
+                    currentLyricsLines = [];
+                    currentTrackAutoOffsetMs = 0;
+                }
+            } else if (data && data.instrumental) {
+                // Enstrümantal parça: söz yok, "bulunamadı" demek yanlış — tek nota satırı göster
+                const instLines = [{ time: 0, text: '♪', isInstrumental: true }];
+                currentLyricsLines = instLines;
+                currentTrackTempo = makeDefaultTempo();
+                currentTrackAutoOffsetMs = 0;
+                memoryLyricsCache[cacheKey] = {
+                    lines: instLines,
+                    tempo: currentTrackTempo,
+                    autoOffsetMs: 0,
+                    hasSynced: false,
+                    instrumental: true,
+                    cachedAt: Date.now()
+                };
+                persistLyricsCache();
+            } else {
+                currentLyricsLines = [];
+                currentTrackAutoOffsetMs = 0;
+                currentTrackTempo = makeDefaultTempo();
+
+                // Negatif önbellekleme: yalnızca bellek + oturum (kalıcı diske yazılmaz), 10 dk geçerli
+                const notFoundPayload = { notFound: true, lines: [], cachedAt: Date.now(), sources: LYRICS_SOURCE_VERSION };
+                memoryLyricsCache[cacheKey] = notFoundPayload;
+                try {
+                    sessionStorage.setItem(cacheKey, JSON.stringify(notFoundPayload));
+                } catch (_) {
+                    console.warn('[Roketatar] storage hatası:', _);
+                }
+            }
+        } catch (_) {
+            if (fetchSeq === currentLyricsFetchSeq) {
+                currentLyricsLines = [];
+                currentTrackAutoOffsetMs = 0;
+            }
+        } finally {
+            if (fetchSeq === currentLyricsFetchSeq) {
+                isLyricsLoading = false;
+                lastRenderedPresenceSignature = ''; // İmzayı temizle, widget arayüzünün kesinlikle güncellenmesini sağla
+                lastActiveLyricIdx = -1;
+                updateFloatingStreamVisibility();
+                if (currentPresence && !isEditing) {
+                    renderPresence(currentPresence);
+                }
+                updateLiveTick();
+            }
+        }
+    }
+
+    // 5-Dizeli Pencere Hesaplayıcı (2 Önceki, 1 Aktif, 2 Sonraki)
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
