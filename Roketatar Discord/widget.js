@@ -1242,6 +1242,19 @@
         }
     }
 
+    function saveCachedPartner(partner) {
+        if (!partner || !partner.id) return;
+        cachedPartner = partner;
+        try {
+            localStorage.setItem(STORAGE_KEY_CACHED_PARTNER, JSON.stringify(partner));
+        } catch (_) {
+            console.warn('[Roketatar] storage hatası:', _);
+        }
+        if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+            chrome.storage.local.set({ [STORAGE_KEY_CACHED_PARTNER]: partner });
+        }
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
