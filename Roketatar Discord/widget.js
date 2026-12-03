@@ -1022,6 +1022,52 @@
         return slots;
     }
 
+    function update5LineStage(stageEl, lines, activeIdx) {
+        if (!stageEl) return;
+        const slots = get5LineWindow(lines, activeIdx);
+        const slotEls = stageEl.querySelectorAll('.rk-dw-5line-slot');
+        if (slotEls.length === 5) {
+            slots.forEach((s, i) => {
+                const el = slotEls[i];
+                // Söz satırları dış kaynaktan gelir (herkes yükleyebilir) -> mutlaka kaçışla
+                const activeLine = activeIdx >= 0 && lines[activeIdx] ? lines[activeIdx] : null;
+                const hasWords = s.offset === 0 && activeLine && Array.isArray(activeLine.words) && activeLine.words.length > 0;
+                const wordsHtml = hasWords
+                    ? activeLine.words
+                          .map((w) => {
+                              const delay = Math.max(0, Math.round((w.time - activeLine.time) * 1000));
+                              return `<span class="rk-dw-word" style="animation-delay:${delay}ms">${esc(w.text)}</span>`;
+                          })
+                          .join('')
+                    : null;
+                const content = s.text === '♪' ? '<span class="rk-dw-slot-note">♪</span>' : wordsHtml || esc(s.text) || '&nbsp;';
+                el.setAttribute('data-idx', s.idx);
+                el.classList.toggle('is-inst', s.text === '♪');
+                if (el.__rk_html !== content) {
+                    el.__rk_html = content;
+                    el.innerHTML = content;
+                    if (s.offset === 0) {
+                        el.classList.remove('rk-dw-slot-bump');
+                        void el.offsetWidth;
+                        el.classList.add('rk-dw-slot-bump');
+                    }
+                }
+            });
+        }
+        const msInput = stageEl.parentElement ? stageEl.parentElement.querySelector('#rk-dw-sync-ms-input') : null;
+        if (msInput && document.activeElement !== msInput) {
+            const musicSession = getActiveMusicSession(currentPresence);
+            if (musicSession) {
+                const cleanKey = `${cleanSongTitle(musicSession.song)}_${cleanSongTitle(musicSession.artist)}`.toLowerCase();
+                const curOff = perTrackOffsets[cleanKey] !== undefined ? perTrackOffsets[cleanKey] : currentTrackAutoOffsetMs + lyricOffsetMs;
+                msInput.value = Math.round(curOff);
+            }
+        }
+    }
+
+    // ============================================================
+    // PREFERENCES & STORAGE
+    // ============================================================
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
