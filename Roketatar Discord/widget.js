@@ -1207,6 +1207,41 @@
         }
     }
 
+    function saveUserId(id, partnerId) {
+        id = String(id || '').trim();
+        partnerId = String(partnerId || '').trim();
+        if (!/^\d{17,21}$/.test(id)) return;
+        if (partnerId && !/^\d{17,21}$/.test(partnerId)) partnerId = '';
+        const prevPartner = currentPartnerId;
+        if ((partnerId || null) !== prevPartner) {
+            // Partner kaldırıldıysa veya değiştiyse eski cache'i temizle
+            // (otomatik yakalanan aynı partner ise cachedPartner korunur)
+            if (!partnerId || (cachedPartner && cachedPartner.id !== partnerId)) {
+                cachedPartner = null;
+                try {
+                    localStorage.removeItem(STORAGE_KEY_CACHED_PARTNER);
+                } catch (_) {
+                    console.warn('[Roketatar] storage hatası:', _);
+                }
+                if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+                    chrome.storage.local.remove(STORAGE_KEY_CACHED_PARTNER);
+                }
+            }
+        }
+        currentUserId = id;
+        currentPartnerId = partnerId || null;
+        try {
+            localStorage.setItem(STORAGE_KEY_ID, id);
+            if (partnerId) localStorage.setItem(STORAGE_KEY_PARTNER, partnerId);
+            else localStorage.removeItem(STORAGE_KEY_PARTNER);
+        } catch (_) {
+            console.warn('[Roketatar] storage hatası:', _);
+        }
+        if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+            chrome.storage.local.set({ [STORAGE_KEY_ID]: id, [STORAGE_KEY_PARTNER]: partnerId });
+        }
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
