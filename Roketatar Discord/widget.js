@@ -1068,6 +1068,145 @@
     // ============================================================
     // PREFERENCES & STORAGE
     // ============================================================
+    function loadSavedPrefs(callback) {
+        const parsePartner = (raw) => {
+            if (!raw) return null;
+            if (typeof raw === 'object') return raw;
+            try {
+                return JSON.parse(raw);
+            } catch (_) {
+                return null;
+            }
+        };
+
+        const keys = [
+            STORAGE_KEY_ID,
+            STORAGE_KEY_PARTNER,
+            STORAGE_KEY_CACHED_PARTNER,
+            STORAGE_KEY_COLLAPSED,
+            STORAGE_KEY_WIDTH,
+            STORAGE_KEY_HEIGHT,
+            STORAGE_KEY_FLOATING_LYRICS,
+            STORAGE_KEY_OFFSET,
+            STORAGE_KEY_VIEW_MODE,
+            STORAGE_KEY_LYRIC_STYLE,
+            STORAGE_KEY_SPOTIFY_LYRICS,
+            STORAGE_KEY_YT_LYRICS,
+            STORAGE_KEY_STRICT_MATCH,
+            STORAGE_KEY_WORD_STRETCH,
+            STORAGE_KEY_AUTO_SYNC,
+            STORAGE_KEY_TRACK_OFFSETS,
+            STORAGE_KEY_LRC_CACHE
+        ];
+
+        const applyPrefs = (res) => {
+            currentUserId = res[STORAGE_KEY_ID] || localStorage.getItem(STORAGE_KEY_ID) || null;
+            currentPartnerId = res[STORAGE_KEY_PARTNER] || localStorage.getItem(STORAGE_KEY_PARTNER) || null;
+            cachedPartner = parsePartner(res[STORAGE_KEY_CACHED_PARTNER]) || parsePartner(localStorage.getItem(STORAGE_KEY_CACHED_PARTNER)) || null;
+            isCollapsed = res[STORAGE_KEY_COLLAPSED] === true || localStorage.getItem(STORAGE_KEY_COLLAPSED) === 'true';
+            isObsMode = localStorage.getItem('rk_dw_obs_mode') === '1';
+            customWidth = parseInt(res[STORAGE_KEY_WIDTH] || localStorage.getItem(STORAGE_KEY_WIDTH) || DEFAULT_WIDGET_WIDTH, 10);
+
+            const rawH = res[STORAGE_KEY_HEIGHT] || localStorage.getItem(STORAGE_KEY_HEIGHT);
+            customHeight = rawH ? parseInt(rawH, 10) : null;
+
+            const rawFL = res[STORAGE_KEY_FLOATING_LYRICS] ?? localStorage.getItem(STORAGE_KEY_FLOATING_LYRICS);
+            isFloatingLyricsEnabled = rawFL === null || rawFL === undefined ? true : rawFL === true || rawFL === 'true';
+
+            const rawVM = res[STORAGE_KEY_VIEW_MODE] ?? localStorage.getItem(STORAGE_KEY_VIEW_MODE);
+            viewModePreference = rawVM === 'cover' ? 'cover' : 'lyrics';
+            showWidget5Line = viewModePreference === 'lyrics';
+
+            const rawLS = res[STORAGE_KEY_LYRIC_STYLE] ?? localStorage.getItem(STORAGE_KEY_LYRIC_STYLE);
+            if (rawLS && LYRIC_STYLES[rawLS]) {
+                lyricStylePreference = rawLS;
+            }
+            applyLyricStyle(lyricStylePreference);
+
+            // Eski sürümler söz önbelleğini forumun localStorage'ına yazıyordu (forum scriptleri okuyabilir,
+            // sınırsız büyür). Hepsini temizle; artık yalnızca eklentinin kendi deposu kullanılıyor.
+            try {
+                for (let i = localStorage.length - 1; i >= 0; i--) {
+                    const k = localStorage.key(i);
+                    if (k && k.startsWith('rk_dw_lrc_')) localStorage.removeItem(k);
+                }
+            } catch (_) {
+                console.warn('[Roketatar] storage hatası:', _);
+            }
+
+            // Kalıcı söz önbelleğini belleğe yükle
+            const storedLrc = res[STORAGE_KEY_LRC_CACHE];
+            if (storedLrc && typeof storedLrc === 'object') {
+                for (const [k, v] of Object.entries(storedLrc)) {
+                    if (v && Array.isArray(v.lines) && v.lines.length > 0 && !memoryLyricsCache[k]) {
+                        memoryLyricsCache[k] = v;
+                    }
+                }
+            }
+
+            const rawSp = res[STORAGE_KEY_SPOTIFY_LYRICS] ?? localStorage.getItem(STORAGE_KEY_SPOTIFY_LYRICS);
+            isSpotifyLyricsEnabled = rawSp === null || rawSp === undefined ? true : rawSp === true || rawSp === 'true';
+
+            const rawYt = res[STORAGE_KEY_YT_LYRICS] ?? localStorage.getItem(STORAGE_KEY_YT_LYRICS);
+            isYouTubeLyricsEnabled = rawYt === true || rawYt === 'true';
+
+            const rawStrict = res[STORAGE_KEY_STRICT_MATCH] ?? localStorage.getItem(STORAGE_KEY_STRICT_MATCH);
+            isStrictMatchEnabled = rawStrict === null || rawStrict === undefined ? true : rawStrict === true || rawStrict === 'true';
+
+            const rawStretch = res[STORAGE_KEY_WORD_STRETCH] ?? localStorage.getItem(STORAGE_KEY_WORD_STRETCH);
+            isWordStretchEnabled = rawStretch === null || rawStretch === undefined ? true : rawStretch === true || rawStretch === 'true';
+
+            const rawAutoSync = res[STORAGE_KEY_AUTO_SYNC] ?? localStorage.getItem(STORAGE_KEY_AUTO_SYNC);
+            isAutoSyncEnabled = rawAutoSync === null || rawAutoSync === undefined ? true : rawAutoSync === true || rawAutoSync === 'true';
+            if (!isAutoSyncEnabled) {
+                currentTrackAutoOffsetMs = 0;
+            }
+
+            // Şarkı başına ofsetler: localStorage + chrome.storage birleştirilir (chrome.storage kazanır)
+            try {
+                const merged = {};
+                const rawTracks = localStorage.getItem(STORAGE_KEY_TRACK_OFFSETS);
+                if (rawTracks) Object.assign(merged, JSON.parse(rawTracks) || {});
+                const csTracks = res[STORAGE_KEY_TRACK_OFFSETS];
+                if (csTracks) Object.assign(merged, typeof csTracks === 'string' ? JSON.parse(csTracks) || {} : csTracks);
+                perTrackOffsets = merged;
+            } catch (_) {
+                console.warn('[Roketatar] fetch/parse hatası:', _);
+            }
+            const rawOffset = res[STORAGE_KEY_OFFSET] ?? localStorage.getItem(STORAGE_KEY_OFFSET);
+            let parsedOffset = 0; // Varsayılan: 0ms tam senkron (önden gitme engellendi)
+            if (rawOffset !== null && rawOffset !== undefined && rawOffset !== '1400' && rawOffset !== '350' && rawOffset !== '0') {
+                const val = parseInt(rawOffset, 10);
+                if (!isNaN(val) && val !== 1400 && val !== 350) parsedOffset = val;
+            }
+            lyricOffsetMs = parsedOffset;
+            if (rawOffset === '1400' || rawOffset === '0') {
+                saveLyricOffset(parsedOffset);
+            }
+            callback();
+        };
+
+        if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+            // Rebrand öncesi cg_* anahtarlarını rk_*'a taşı (ayarlar kaybolmasın)
+            chrome.storage.local.get(null, (all) => {
+                const fixes = {};
+                for (const k of Object.keys(all || {})) {
+                    if (k.startsWith('cg_')) {
+                        const nk = 'rk_' + k.slice(3);
+                        if (all[nk] === undefined) fixes[nk] = all[k];
+                    }
+                }
+                if (Object.keys(fixes).length) {
+                    chrome.storage.local.set(fixes, () => chrome.storage.local.get(keys, applyPrefs));
+                } else {
+                    chrome.storage.local.get(keys, applyPrefs);
+                }
+            });
+        } else {
+            applyPrefs({});
+        }
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
