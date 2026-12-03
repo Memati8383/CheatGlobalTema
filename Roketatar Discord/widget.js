@@ -1255,6 +1255,18 @@
         }
     }
 
+    function saveCollapsed(collapsed) {
+        isCollapsed = collapsed;
+        try {
+            localStorage.setItem(STORAGE_KEY_COLLAPSED, String(collapsed));
+        } catch (_) {
+            console.warn('[Roketatar] storage hatası:', _);
+        }
+        if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+            chrome.storage.local.set({ [STORAGE_KEY_COLLAPSED]: collapsed });
+        }
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
