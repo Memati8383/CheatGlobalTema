@@ -1300,6 +1300,18 @@
         }
     }
 
+    function saveFloatingLyrics(enabled) {
+        isFloatingLyricsEnabled = enabled;
+        try {
+            localStorage.setItem(STORAGE_KEY_FLOATING_LYRICS, String(enabled));
+        } catch (_) {
+            console.warn('[Roketatar] storage hatası:', _);
+        }
+        if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+            chrome.storage.local.set({ [STORAGE_KEY_FLOATING_LYRICS]: enabled });
+        }
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
