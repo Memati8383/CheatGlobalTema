@@ -1267,6 +1267,21 @@
         }
     }
 
+    function saveDimensions(w, h) {
+        customWidth = w;
+        customHeight = h;
+        try {
+            localStorage.setItem(STORAGE_KEY_WIDTH, String(w));
+            if (h) localStorage.setItem(STORAGE_KEY_HEIGHT, String(h));
+            else localStorage.removeItem(STORAGE_KEY_HEIGHT);
+        } catch (_) {
+            console.warn('[Roketatar] storage hatası:', _);
+        }
+        if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+            chrome.storage.local.set({ [STORAGE_KEY_WIDTH]: w, [STORAGE_KEY_HEIGHT]: h });
+        }
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
