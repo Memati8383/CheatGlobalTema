@@ -1282,6 +1282,24 @@
         }
     }
 
+    function resetDimensions() {
+        customWidth = DEFAULT_WIDGET_WIDTH;
+        customHeight = null;
+        if (widgetEl && !isCollapsed) {
+            widgetEl.style.width = DEFAULT_WIDGET_WIDTH + 'px';
+            widgetEl.style.height = '';
+        }
+        try {
+            localStorage.removeItem(STORAGE_KEY_WIDTH);
+            localStorage.removeItem(STORAGE_KEY_HEIGHT);
+        } catch (_) {
+            console.warn('[Roketatar] storage hatası:', _);
+        }
+        if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+            chrome.storage.local.remove([STORAGE_KEY_WIDTH, STORAGE_KEY_HEIGHT]);
+        }
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
