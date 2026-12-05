@@ -1389,6 +1389,12 @@
         persistTrackOffsets();
     }
 
+    function clearPerTrackOffset(trackKey) {
+        if (!trackKey) return;
+        delete perTrackOffsets[trackKey];
+        persistTrackOffsets();
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
