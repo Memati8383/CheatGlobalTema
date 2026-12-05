@@ -1325,6 +1325,42 @@
         }
     }
 
+    function saveLyricsConfig(spOn, ytOn, strictOn, viewPref, stretchOn = isWordStretchEnabled, autoSyncOn = isAutoSyncEnabled) {
+        isSpotifyLyricsEnabled = spOn;
+        isYouTubeLyricsEnabled = ytOn;
+        isStrictMatchEnabled = strictOn;
+        isWordStretchEnabled = stretchOn !== undefined ? Boolean(stretchOn) : true;
+        isAutoSyncEnabled = autoSyncOn !== undefined ? Boolean(autoSyncOn) : true;
+        if (!isAutoSyncEnabled) {
+            currentTrackAutoOffsetMs = 0;
+        }
+        if (viewPref) {
+            viewModePreference = viewPref;
+            showWidget5Line = viewPref === 'lyrics';
+        }
+        try {
+            localStorage.setItem(STORAGE_KEY_SPOTIFY_LYRICS, String(spOn));
+            localStorage.setItem(STORAGE_KEY_YT_LYRICS, String(ytOn));
+            localStorage.setItem(STORAGE_KEY_STRICT_MATCH, String(strictOn));
+            localStorage.setItem(STORAGE_KEY_WORD_STRETCH, String(isWordStretchEnabled));
+            localStorage.setItem(STORAGE_KEY_AUTO_SYNC, String(isAutoSyncEnabled));
+            if (viewPref) localStorage.setItem(STORAGE_KEY_VIEW_MODE, viewPref);
+        } catch (_) {
+            console.warn('[Roketatar] storage hatası:', _);
+        }
+        if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+            const saveObj = {
+                [STORAGE_KEY_SPOTIFY_LYRICS]: spOn,
+                [STORAGE_KEY_YT_LYRICS]: ytOn,
+                [STORAGE_KEY_STRICT_MATCH]: strictOn,
+                [STORAGE_KEY_WORD_STRETCH]: isWordStretchEnabled,
+                [STORAGE_KEY_AUTO_SYNC]: isAutoSyncEnabled
+            };
+            if (viewPref) saveObj[STORAGE_KEY_VIEW_MODE] = viewPref;
+            chrome.storage.local.set(saveObj);
+        }
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
