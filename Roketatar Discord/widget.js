@@ -1361,6 +1361,27 @@
         }
     }
 
+    function persistTrackOffsets() {
+        // En eski kayıtlar atılır (anahtar sırası = ekleme sırası)
+        const keys = Object.keys(perTrackOffsets);
+        if (keys.length > MAX_TRACK_OFFSETS) {
+            for (const k of keys.slice(0, keys.length - MAX_TRACK_OFFSETS)) delete perTrackOffsets[k];
+        }
+        const json = JSON.stringify(perTrackOffsets);
+        try {
+            localStorage.setItem(STORAGE_KEY_TRACK_OFFSETS, json);
+        } catch (_) {
+            console.warn('[Roketatar] storage hatası:', _);
+        }
+        if (hasChromeStorage()) {
+            try {
+                chrome.storage.local.set({ [STORAGE_KEY_TRACK_OFFSETS]: json });
+            } catch (_) {
+                console.warn('[Roketatar] storage hatası:', _);
+            }
+        }
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
