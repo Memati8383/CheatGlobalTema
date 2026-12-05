@@ -1382,6 +1382,13 @@
         }
     }
 
+    function savePerTrackOffset(trackKey, offset) {
+        if (!trackKey) return;
+        delete perTrackOffsets[trackKey]; // sona taşı (en son kullanılan)
+        perTrackOffsets[trackKey] = offset;
+        persistTrackOffsets();
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
