@@ -1418,6 +1418,148 @@
     // ============================================================
     // Yeniden boyutlandırma tutamaçları (sol → genişlik, üst → yükseklik, köşe → ikisi)
     // ============================================================
+    function initResizers() {
+        if (!widgetEl) return;
+
+        let resizerLeft = rkShadowRoot.querySelector('#rk-dw-resizer-left');
+        if (!resizerLeft) {
+            resizerLeft = document.createElement('div');
+            resizerLeft.id = 'rk-dw-resizer-left';
+            resizerLeft.className = 'rk-dw-resizer-left';
+            resizerLeft.setAttribute('title', 'Genişliği Ayarla (Sola Çek) • Çift Tık: Sıfırla');
+            (rkShadowEl || widgetEl).appendChild(resizerLeft);
+        }
+
+        let resizerTop = rkShadowRoot.querySelector('#rk-dw-resizer-top');
+        if (!resizerTop) {
+            resizerTop = document.createElement('div');
+            resizerTop.id = 'rk-dw-resizer-top';
+            resizerTop.className = 'rk-dw-resizer-top';
+            resizerTop.setAttribute('title', 'Yüksekliği Ayarla (Yukarı Çek) • Çift Tık: Sıfırla');
+            (rkShadowEl || widgetEl).appendChild(resizerTop);
+        }
+
+        let resizerCorner = rkShadowRoot.querySelector('#rk-dw-resizer-corner');
+        if (!resizerCorner) {
+            resizerCorner = document.createElement('div');
+            resizerCorner.id = 'rk-dw-resizer-corner';
+            resizerCorner.className = 'rk-dw-resizer-corner';
+            resizerCorner.setAttribute('title', 'Boyutu Ayarla (Çapraz Sürükle) • Çift Tık: Sıfırla');
+            (rkShadowEl || widgetEl).appendChild(resizerCorner);
+        }
+
+        // 1. Sol Tutamaç: Genişlik (Sağa yaslı olduğu için sola çekince büyür)
+        resizerLeft.onmousedown = (e) => {
+            if (isCollapsed) return;
+            e.preventDefault();
+            const startX = e.clientX;
+            const startWidth = widgetEl.offsetWidth;
+            widgetEl.classList.add('is-resizing');
+            document.body.style.cursor = 'ew-resize';
+            document.body.style.userSelect = 'none';
+
+            const onMouseMove = (moveEvent) => {
+                const diff = startX - moveEvent.clientX;
+                const newWidth = Math.max(260, Math.min(560, startWidth + diff));
+                widgetEl.style.width = newWidth + 'px';
+                customWidth = newWidth;
+            };
+
+            const onMouseUp = () => {
+                widgetEl.classList.remove('is-resizing');
+                document.body.style.cursor = '';
+                document.body.style.userSelect = '';
+                window.removeEventListener('mousemove', onMouseMove);
+                window.removeEventListener('mouseup', onMouseUp);
+                saveDimensions(customWidth, customHeight);
+            };
+
+            window.addEventListener('mousemove', onMouseMove);
+            window.addEventListener('mouseup', onMouseUp);
+        };
+
+        // 2. Üst Tutamaç: Yükseklik (Aşağıya yaslı olduğu için yukarı çekince büyür)
+        resizerTop.onmousedown = (e) => {
+            if (isCollapsed) return;
+            e.preventDefault();
+            const startY = e.clientY;
+            const startHeight = widgetEl.offsetHeight;
+            widgetEl.classList.add('is-resizing');
+            document.body.style.cursor = 'ns-resize';
+            document.body.style.userSelect = 'none';
+
+            const onMouseMove = (moveEvent) => {
+                const diff = startY - moveEvent.clientY;
+                const maxHeight = Math.max(260, window.innerHeight - 48);
+                const newHeight = Math.max(200, Math.min(maxHeight, startHeight + diff));
+                widgetEl.style.height = newHeight + 'px';
+                customHeight = newHeight;
+            };
+
+            const onMouseUp = () => {
+                widgetEl.classList.remove('is-resizing');
+                document.body.style.cursor = '';
+                document.body.style.userSelect = '';
+                window.removeEventListener('mousemove', onMouseMove);
+                window.removeEventListener('mouseup', onMouseUp);
+                saveDimensions(customWidth, customHeight);
+            };
+
+            window.addEventListener('mousemove', onMouseMove);
+            window.addEventListener('mouseup', onMouseUp);
+        };
+
+        // 3. Sol-Üst Köşe Tutamacı: Hem genişlik hem yükseklik
+        resizerCorner.onmousedown = (e) => {
+            if (isCollapsed) return;
+            e.preventDefault();
+            const startX = e.clientX;
+            const startY = e.clientY;
+            const startWidth = widgetEl.offsetWidth;
+            const startHeight = widgetEl.offsetHeight;
+            widgetEl.classList.add('is-resizing');
+            document.body.style.cursor = 'nwse-resize';
+            document.body.style.userSelect = 'none';
+
+            const onMouseMove = (moveEvent) => {
+                const diffX = startX - moveEvent.clientX;
+                const newWidth = Math.max(260, Math.min(560, startWidth + diffX));
+                widgetEl.style.width = newWidth + 'px';
+                customWidth = newWidth;
+
+                const diffY = startY - moveEvent.clientY;
+                const maxHeight = Math.max(260, window.innerHeight - 48);
+                const newHeight = Math.max(200, Math.min(maxHeight, startHeight + diffY));
+                widgetEl.style.height = newHeight + 'px';
+                customHeight = newHeight;
+            };
+
+            const onMouseUp = () => {
+                widgetEl.classList.remove('is-resizing');
+                document.body.style.cursor = '';
+                document.body.style.userSelect = '';
+                window.removeEventListener('mousemove', onMouseMove);
+                window.removeEventListener('mouseup', onMouseUp);
+                saveDimensions(customWidth, customHeight);
+            };
+
+            window.addEventListener('mousemove', onMouseMove);
+            window.addEventListener('mouseup', onMouseUp);
+        };
+
+        const onDbl = (e) => {
+            e.stopPropagation();
+            resetDimensions();
+        };
+        resizerLeft.ondblclick = onDbl;
+        resizerTop.ondblclick = onDbl;
+        resizerCorner.ondblclick = onDbl;
+    }
+
+    // ============================================================
+    // DOM / render katmanı (shadow kökü, sürükleme, renk, durum çizimi)
+    // ============================================================
+    // ---- Sürüklenebilir widget: konum hatırlanır ----
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
