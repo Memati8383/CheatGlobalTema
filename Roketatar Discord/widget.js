@@ -1568,6 +1568,17 @@
             return null;
         }
     }
+    function applyWidgetPos(el, x, y) {
+        const w = el.offsetWidth || 326;
+        const h = el.offsetHeight || 120;
+        x = Math.max(4, Math.min(Math.max(4, window.innerWidth - w - 4), x));
+        y = Math.max(4, Math.min(Math.max(4, window.innerHeight - h - 4), y));
+        el.style.setProperty('left', x + 'px', 'important');
+        el.style.setProperty('top', y + 'px', 'important');
+        el.style.setProperty('right', 'auto', 'important');
+        el.style.setProperty('bottom', 'auto', 'important');
+        return { x, y };
+    }
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
