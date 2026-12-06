@@ -1560,6 +1560,14 @@
     // DOM / render katmanı (shadow kökü, sürükleme, renk, durum çizimi)
     // ============================================================
     // ---- Sürüklenebilir widget: konum hatırlanır ----
+    function readWidgetPos() {
+        try {
+            const p = JSON.parse(localStorage.getItem('rk_dw_widget_pos_v1') || 'null');
+            return p && typeof p.x === 'number' && typeof p.y === 'number' ? p : null;
+        } catch (_) {
+            return null;
+        }
+    }
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
