@@ -1407,6 +1407,17 @@
         }
     }
 
+    function getMonitoredIds() {
+        const ids = [];
+        if (currentUserId) ids.push(currentUserId);
+        const pId = currentPartnerId;
+        if (pId && !ids.includes(pId)) ids.push(pId);
+        return ids;
+    }
+
+    // ============================================================
+    // Yeniden boyutlandırma tutamaçları (sol → genişlik, üst → yükseklik, köşe → ikisi)
+    // ============================================================
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
