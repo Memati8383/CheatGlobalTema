@@ -1395,6 +1395,18 @@
         persistTrackOffsets();
     }
 
+    function saveLyricOffset(offset) {
+        lyricOffsetMs = offset;
+        try {
+            localStorage.setItem(STORAGE_KEY_OFFSET, String(offset));
+        } catch (_) {
+            console.warn('[Roketatar] storage hatası:', _);
+        }
+        if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+            chrome.storage.local.set({ [STORAGE_KEY_OFFSET]: offset });
+        }
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
