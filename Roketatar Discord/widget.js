@@ -1579,6 +1579,24 @@
         el.style.setProperty('bottom', 'auto', 'important');
         return { x, y };
     }
+    function reclampWidgetPos(el) {
+        if (!el) return;
+        let hasPos = false;
+        try {
+            hasPos = Boolean(localStorage.getItem('rk_dw_widget_pos_v1'));
+        } catch (_) {
+            console.warn('[Roketatar] storage hatası:', _);
+        }
+        // Sürüklenmiş bir konum varsa ya da inline konum ayarlıysa ekran içine geri sıkıştır
+        if (!hasPos && !el.style.getPropertyValue('left')) return;
+        const r = el.getBoundingClientRect();
+        if (r.left < 4 || r.top < 4 || r.right > window.innerWidth - 4 || r.bottom > window.innerHeight - 4) {
+            applyWidgetPos(el, r.left, r.top);
+        }
+    }
+
+    // ---- Albüm kapağından baskın renk: --accent / --glow'u şarkıya göre canlandır ----
+    const rkAlbumAccentCache = new Map();
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
