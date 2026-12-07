@@ -1640,6 +1640,72 @@
                 .padStart(2, '0');
         return '#' + to(hue2rgb(p, q, h + 1 / 3)) + to(hue2rgb(p, q, h)) + to(hue2rgb(p, q, h - 1 / 3));
     }
+    function applyAlbumAccent(el, url) {
+        if (!el) return;
+        if (!url) {
+            el.style.removeProperty('--accent');
+            el.style.removeProperty('--glow');
+            return;
+        }
+        if (rkAlbumAccentCache.has(url)) {
+            const c = rkAlbumAccentCache.get(url);
+            if (c) {
+                el.style.setProperty('--accent', c);
+                el.style.setProperty('--glow', c);
+            }
+            return;
+        }
+        try {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+                let color = null;
+                try {
+                    const cv = document.createElement('canvas');
+                    cv.width = cv.height = 24;
+                    const ctx = cv.getContext('2d', { willReadFrequently: true });
+                    ctx.drawImage(img, 0, 0, 24, 24);
+                    const d = ctx.getImageData(0, 0, 24, 24).data;
+                    let r = 0,
+                        g = 0,
+                        b = 0,
+                        n = 0;
+                    for (let i = 0; i < d.length; i += 4) {
+                        if (d[i + 3] < 128) continue;
+                        const R = d[i],
+                            G = d[i + 1],
+                            B = d[i + 2];
+                        const mx = Math.max(R, G, B),
+                            mn = Math.min(R, G, B);
+                        if (mx < 40 || mx > 245) continue; // siyah/beyaz atla
+                        if (mx && (mx - mn) / mx < 0.15) continue; // gri atla
+                        r += R;
+                        g += G;
+                        b += B;
+                        n++;
+                    }
+                    if (n) {
+                        const [h, s, l] = rkRgbToHsl(r / n, g / n, b / n);
+                        color = rkHslToHex(h, Math.min(0.78, Math.max(0.55, s)), Math.min(0.62, Math.max(0.46, l)));
+                    }
+                } catch (_) {
+                    color = null;
+                }
+                if (rkAlbumAccentCache.size > 60) rkAlbumAccentCache.clear();
+                rkAlbumAccentCache.set(url, color);
+                if (color) {
+                    el.style.setProperty('--accent', color);
+                    el.style.setProperty('--glow', color);
+                }
+            };
+            img.onerror = () => {};
+            img.src = url;
+        } catch (_) {
+            /* yut */
+        }
+    }
+
+    // Hap/açık geçişinde merkezi koru: küçülünce yukarı kaçmasın, olduğu yerde kalsın
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
