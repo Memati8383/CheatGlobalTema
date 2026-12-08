@@ -1799,6 +1799,19 @@
 
     let rkSheetPromise = null;
 
+    function rkLoadSheet() {
+        if (rkSheetPromise) return rkSheetPromise;
+        rkSheetPromise = fetch(chrome.runtime.getURL('widget.css'))
+            .then((r) => r.text())
+            .then((txt) => {
+                const sh = new CSSStyleSheet();
+                sh.replaceSync(txt);
+                return sh;
+            })
+            .catch(() => null);
+        return rkSheetPromise;
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
