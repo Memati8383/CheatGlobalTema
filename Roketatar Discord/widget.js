@@ -1812,6 +1812,24 @@
         return rkSheetPromise;
     }
 
+    function rkEnsureShadow(host) {
+        if (rkShadowRoot) return;
+        rkShadowRoot = host.attachShadow({ mode: 'open' });
+        rkShadowEl = document.createElement('div');
+        rkShadowEl.className = 'rk-dw-shadow-root';
+        // Stilsiz ilk kare olmasın: sheet hazır olana kadar gizli.
+        rkShadowEl.style.visibility = 'hidden';
+        rkShadowRoot.appendChild(rkShadowEl);
+        rkLoadSheet()
+            .then((sheet) => {
+                if (sheet) rkShadowRoot.adoptedStyleSheets = [sheet];
+                rkShadowEl.style.visibility = '';
+            })
+            .catch(() => {
+                rkShadowEl.style.visibility = '';
+            });
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
