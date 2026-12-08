@@ -1830,6 +1830,16 @@
             });
     }
 
+    function rkGet(id) {
+        if (rkShadowRoot) {
+            const inShadow = rkShadowRoot.getElementById ? rkShadowRoot.getElementById(id) : null;
+            if (inShadow) return inShadow;
+            const q = rkShadowRoot.querySelector('#' + id);
+            if (q) return q;
+        }
+        return document.getElementById(id);
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
