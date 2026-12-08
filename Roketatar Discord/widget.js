@@ -1724,6 +1724,81 @@
         });
     }
 
+    function bindWidgetDrag(el, handle) {
+        let startX = 0,
+            startY = 0,
+            ox = 0,
+            oy = 0,
+            dragging = false,
+            moved = false,
+            pid = null;
+
+        const onMove = (e) => {
+            if (!dragging || e.pointerId !== pid) return;
+            const dx = e.clientX - startX,
+                dy = e.clientY - startY;
+            if (!moved && Math.abs(dx) + Math.abs(dy) <= 8) return;
+            moved = true;
+            el.classList.add('rk-dw-dragging');
+            applyWidgetPos(el, ox + dx, oy + dy);
+            e.preventDefault();
+        };
+        const end = (e) => {
+            if (!dragging) return;
+            if (e && e.pointerId !== undefined && e.pointerId !== pid) return;
+            dragging = false;
+            el.classList.remove('rk-dw-dragging');
+            if (moved) {
+                const r = el.getBoundingClientRect();
+                try {
+                    localStorage.setItem('rk_dw_widget_pos_v1', JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) }));
+                } catch (_) {
+                    console.warn('[Roketatar] storage hatası:', _);
+                }
+            }
+            window.removeEventListener('pointermove', onMove, true);
+            window.removeEventListener('pointerup', end, true);
+            window.removeEventListener('pointercancel', end, true);
+            window.removeEventListener('blur', end, true);
+            pid = null;
+        };
+
+        handle.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return;
+            moved = false;
+            if (e.target.closest && e.target.closest('button, a, input, select, textarea')) return;
+            const r = el.getBoundingClientRect();
+            ox = r.left;
+            oy = r.top;
+            startX = e.clientX;
+            startY = e.clientY;
+            dragging = true;
+            pid = e.pointerId;
+            window.addEventListener('pointermove', onMove, true);
+            window.addEventListener('pointerup', end, true);
+            window.addEventListener('pointercancel', end, true);
+            window.addEventListener('blur', end, true);
+        });
+
+        // Sürükleme bitince tıklamayı yut (collapse/aç tetiklenmesin)
+        el.addEventListener(
+            'click',
+            (e) => {
+                if (moved) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    moved = false;
+                }
+            },
+            true
+        );
+    }
+
+    let rkShadowRoot = null;
+    let rkShadowEl = null;
+
+    let rkSheetPromise = null;
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
