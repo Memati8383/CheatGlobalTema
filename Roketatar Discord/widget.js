@@ -1706,6 +1706,24 @@
     }
 
     // Hap/açık geçişinde merkezi koru: küçülünce yukarı kaçmasın, olduğu yerde kalsın
+    function preserveWidgetCenter(el, mutate) {
+        const r0 = el.getBoundingClientRect();
+        const cx = r0.left + r0.width / 2;
+        const cy = r0.top + r0.height / 2;
+        mutate();
+        requestAnimationFrame(() => {
+            try {
+                const r1 = el.getBoundingClientRect();
+                if (!r1.width || !r1.height) return;
+                applyWidgetPos(el, cx - r1.width / 2, cy - r1.height / 2);
+                const r2 = el.getBoundingClientRect();
+                localStorage.setItem('rk_dw_widget_pos_v1', JSON.stringify({ x: Math.round(r2.left), y: Math.round(r2.top) }));
+            } catch (_) {
+                console.warn('[Roketatar] storage hatası:', _);
+            }
+        });
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
