@@ -1886,6 +1886,21 @@
         return Math.max(160, (winW - 1240) / 2);
     }
 
+    function getOrCreateFloatingStream() {
+        if (!floatingStreamEl || !floatingStreamEl.parentElement) {
+            floatingStreamEl = document.getElementById('rk-dw-floating-lyrics-stream');
+            if (!floatingStreamEl) {
+                floatingStreamEl = document.createElement('div');
+                floatingStreamEl.id = 'rk-dw-floating-lyrics-stream';
+                floatingStreamEl.setAttribute('aria-hidden', 'false');
+                document.body.appendChild(floatingStreamEl);
+            }
+        }
+        const activeTheme = document.documentElement.getAttribute('data-soft-theme');
+        if (activeTheme) floatingStreamEl.setAttribute('data-soft-theme', activeTheme);
+        return floatingStreamEl;
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
