@@ -1873,6 +1873,19 @@
     // Sol taraftaki kayan (constellation) söz sahnesi
     // Kelimeler güvenli alana dağılır, satır satır vurgulanır. Ayrı bir popup değildir.
     // ============================================================
+    function getForumLeftBoundary() {
+        const selectors = ['.p-body-inner', '.p-pageWrapper', '.p-body', '.p-header-inner', '.p-nav-inner'];
+        for (const sel of selectors) {
+            const el = document.querySelector(sel);
+            if (el) {
+                const rect = el.getBoundingClientRect();
+                if (rect.left > 80) return rect.left;
+            }
+        }
+        const winW = window.innerWidth || document.documentElement.clientWidth || 1920;
+        return Math.max(160, (winW - 1240) / 2);
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
