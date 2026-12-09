@@ -1840,6 +1840,39 @@
         return document.getElementById(id);
     }
 
+    function getOrCreateWidget() {
+        if (!widgetEl || !widgetEl.parentElement) {
+            widgetEl = document.getElementById('rk-discord-widget');
+            if (!widgetEl) {
+                widgetEl = document.createElement('div');
+                widgetEl.id = 'rk-discord-widget';
+                widgetEl.setAttribute('role', 'region');
+                widgetEl.setAttribute('aria-label', 'Discord Aktivite Widget');
+                widgetEl.setAttribute('aria-live', 'polite');
+                document.body.appendChild(widgetEl);
+            }
+        }
+        if (!isCollapsed) {
+            if (customWidth) widgetEl.style.width = customWidth + 'px';
+            if (customHeight) widgetEl.style.height = customHeight + 'px';
+        } else {
+            widgetEl.style.width = '';
+            widgetEl.style.height = '';
+        }
+        const activeTheme = document.documentElement.getAttribute('data-soft-theme');
+        if (activeTheme) widgetEl.setAttribute('data-soft-theme', activeTheme);
+        // Kaydedilmiş konum varsa uygula
+        const savedPos = readWidgetPos();
+        if (savedPos) applyWidgetPos(widgetEl, savedPos.x, savedPos.y);
+        rkEnsureShadow(widgetEl);
+        initResizers();
+        return rkShadowEl || widgetEl;
+    }
+
+    // ============================================================
+    // Sol taraftaki kayan (constellation) söz sahnesi
+    // Kelimeler güvenli alana dağılır, satır satır vurgulanır. Ayrı bir popup değildir.
+    // ============================================================
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
