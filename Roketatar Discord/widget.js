@@ -1901,6 +1901,21 @@
         return floatingStreamEl;
     }
 
+    function updateFloatingStreamVisibility() {
+        const el = getOrCreateFloatingStream();
+        const hasMusic = Boolean(getActiveMusicSession(currentPresence));
+        if (!isFloatingLyricsEnabled || !hasMusic || currentLyricsLines.length === 0) {
+            el.classList.add('is-hidden');
+            el.innerHTML = '';
+            lastActiveLyricIdx = -1;
+            currentConstellationLineIdx = -1;
+            currentConstellationWordIdx = -1;
+            return;
+        }
+        el.classList.remove('is-hidden');
+    }
+
+    // 2D Organik Konumlandırma: Her kelime farklı koordinata, aşağıya doğru akış
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
