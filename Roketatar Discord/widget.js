@@ -1979,6 +1979,64 @@
     let lastAppliedStreamWidth = 0;
     let lastAppliedStreamHeight = 0;
 
+    function updateStreamDimensions() {
+        const forumLeft = getForumLeftBoundary();
+        cachedSafeWidth = Math.max(220, Math.min(380, forumLeft - 36));
+        cachedSafeHeight = Math.max(380, Math.min(620, Math.round(window.innerHeight * 0.65)));
+        if (floatingStreamEl && (lastAppliedStreamWidth !== cachedSafeWidth || lastAppliedStreamHeight !== cachedSafeHeight)) {
+            floatingStreamEl.style.width = `${cachedSafeWidth}px`;
+            floatingStreamEl.style.maxWidth = `${cachedSafeWidth}px`;
+            floatingStreamEl.style.height = `${cachedSafeHeight}px`;
+            lastAppliedStreamWidth = cachedSafeWidth;
+            lastAppliedStreamHeight = cachedSafeHeight;
+        }
+    }
+    window.addEventListener('resize', updateStreamDimensions, { passive: true });
+
+    // Global Kısayol: Alt + S ile anında ritme kalibre etme
+    window.addEventListener('keydown', (e) => {
+        if (e.altKey && (e.code === 'KeyS' || e.key === 's' || e.key === 'S')) {
+            // Forumdaki yazı alanlarında / düzenleyicilerde kısayolu devre dışı bırak
+            const t = e.target;
+            if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+
+            const musicSession = getActiveMusicSession(currentPresence);
+            if (!musicSession || currentLyricsLines.length === 0) return;
+            e.preventDefault();
+
+            const cleanKey = `${cleanSongTitle(musicSession.song)}_${cleanSongTitle(musicSession.artist)}`.toLowerCase();
+            const currentOffset = perTrackOffsets[cleanKey] !== undefined ? perTrackOffsets[cleanKey] : currentTrackAutoOffsetMs + lyricOffsetMs;
+            const currentAudioSec = (lastValidElapsedMs + currentOffset) / 1000;
+
+            let bestLine = null;
+            let minDiff = 999;
+            for (const line of currentLyricsLines) {
+                const diff = Math.abs(line.time - currentAudioSec);
+                if (diff < minDiff) {
+                    minDiff = diff;
+                    bestLine = line;
+                }
+            }
+
+            if (bestLine && minDiff < 6.0) {
+                const newOffsetMs = Math.round(bestLine.time * 1000 - lastValidElapsedMs);
+                savePerTrackOffset(cleanKey, newOffsetMs);
+                showSyncToast(`Ritime kalibre edildi: "${bestLine.text.slice(0, 22)}..." (${newOffsetMs > 0 ? '+' : ''}${newOffsetMs}ms kaydedildi)`);
+                updateLiveTick();
+            }
+        }
+    });
+
+    // Kelimeler tahmin edilen zamandan biraz ÖNCE yanar (erken görünmek, geç görünmekten az rahatsız eder)
+    const WORD_LEAD_SEC = 0.1;
+    // Satırın son kelimesinden sonra tüm kelimeler "geçmiş" sayılmadan önceki kısa pay
+    const LINE_TAIL_SEC = 0.35;
+
+    // Satır içi kelime zamanlaması:
+    //  - Şarkının ÖLÇÜLEN hece/saniye hızı kullanılır (sabit varsayım yok)
+    //  - Satır, sonraki satıra kadar boşluğu doldurmaz; şarkıcı sustuktan sonra son kelime "tutulmaz"
+    //  - Süre kelimelere hece ağırlığına göre orantılı dağıtılır; virgül/nokta sonrası nefes payı bırakılır
+    // Dönüş: { starts: [sn], durs: [sn], total: sn } (hepsi satır başlangıcına göre)
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
