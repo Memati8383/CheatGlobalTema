@@ -2037,6 +2037,45 @@
     //  - Satır, sonraki satıra kadar boşluğu doldurmaz; şarkıcı sustuktan sonra son kelime "tutulmaz"
     //  - Süre kelimelere hece ağırlığına göre orantılı dağıtılır; virgül/nokta sonrası nefes payı bırakılır
     // Dönüş: { starts: [sn], durs: [sn], total: sn } (hepsi satır başlangıcına göre)
+    function computeLineWordTiming(words, gap, tempo) {
+        const N = words.length;
+        if (N === 0) return { starts: [], durs: [], total: 0 };
+
+        const lang = (tempo && tempo.lang) || 'other';
+        const secPerSyl = (tempo && tempo.secPerSyl) || 1 / 4.2;
+        const infos = words.map((w) => wordTimingInfo(w, lang));
+        const totalWeight = infos.reduce((a, i) => a + i.weight, 0) || N;
+        const pauseRaw = infos.slice(0, N - 1).reduce((a, i) => a + i.pauseAfter, 0);
+
+        const est = Math.max(0.45, totalWeight * secPerSyl + pauseRaw);
+        let lineDur;
+        if (gap > 0) {
+            // Tahmin boşluğa yakınsa satır boşluğu dolduruyordur; çok kısaysa kalan sessizliktir
+            lineDur = est * 1.3 >= gap ? gap * 0.95 : est;
+            lineDur = Math.min(lineDur, gap * 0.97);
+        } else {
+            lineDur = est; // son satır
+        }
+        lineDur = Math.max(0.3, lineDur);
+
+        const pauseScale = Math.min(1, (lineDur * 0.4) / Math.max(0.001, pauseRaw));
+        const pauses = infos.map((inf, idx) => (idx < N - 1 ? inf.pauseAfter * pauseScale : 0));
+        const pauseSum = pauses.reduce((a, b) => a + b, 0);
+        const wordsTotal = Math.max(0.2, lineDur - pauseSum);
+
+        const starts = [];
+        const durs = [];
+        let t = 0;
+        for (let i = 0; i < N; i++) {
+            const d = Math.max(0.07, (wordsTotal * infos[i].weight) / totalWeight);
+            starts.push(t);
+            durs.push(d);
+            t += d + pauses[i];
+        }
+        return { starts, durs, total: starts[N - 1] + durs[N - 1] };
+    }
+
+    // Canlı Harf Uzatma Efekti: Temiz kelimeden başlar, kademeli olarak +1, +2, en fazla +3 harf uzatır
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
