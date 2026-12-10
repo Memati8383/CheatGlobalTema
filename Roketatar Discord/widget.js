@@ -1957,6 +1957,28 @@
         }
     }
 
+    function applyZoomFocus(streamEl, constEl, wIdx) {
+        if (!isZoomed || !constEl) return;
+        const words = constEl.querySelectorAll('.rk-dw-scatter-word');
+        words.forEach((el) => el.classList.remove('is-zoom-focused'));
+
+        let targetEl = null;
+        if (wIdx !== undefined && wIdx >= 0) {
+            targetEl = constEl.querySelector(`#rk-dw-word-${wIdx}`);
+        }
+        if (!targetEl) {
+            targetEl = constEl.querySelector('.rk-dw-scatter-word.is-current') || constEl.querySelector('.rk-dw-scatter-word:not(.is-future)');
+        }
+        if (targetEl) {
+            targetEl.classList.add('is-zoom-focused');
+        }
+    }
+
+    let cachedSafeWidth = 320;
+    let cachedSafeHeight = 480;
+    let lastAppliedStreamWidth = 0;
+    let lastAppliedStreamHeight = 0;
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
