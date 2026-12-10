@@ -1935,6 +1935,28 @@
         });
     }
 
+    function toggleZoom(targetWordIdx) {
+        const streamEl = getOrCreateFloatingStream();
+        if (!streamEl) return;
+        const constEl = streamEl.querySelector('#rk-dw-constellation');
+        if (!constEl) return;
+
+        isZoomed = !isZoomed;
+        streamEl.classList.toggle('is-zoomed', isZoomed);
+        constEl.classList.toggle('is-zoomed', isZoomed);
+        constEl.style.transform = 'none';
+
+        if (isZoomed) {
+            zoomedWordIdx = targetWordIdx !== undefined ? targetWordIdx : currentConstellationWordIdx;
+            applyZoomFocus(streamEl, constEl, zoomedWordIdx);
+        } else {
+            zoomedWordIdx = -1;
+            constEl.querySelectorAll('.rk-dw-scatter-word').forEach((el) => {
+                el.classList.remove('is-zoom-focused');
+            });
+        }
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
