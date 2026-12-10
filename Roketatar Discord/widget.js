@@ -1916,6 +1916,25 @@
     }
 
     // 2D Organik Konumlandırma: Her kelime farklı koordinata, aşağıya doğru akış
+    function getScatterPositions(words, safeWidth, safeHeight) {
+        const n = words.length;
+        return words.map((w, i) => {
+            // Dikey dağılım: %12'den %82'ye kadar aşağıya doğru
+            const yRatio = n === 1 ? 0.44 : 0.12 + (i / (n - 1)) * 0.7;
+            const y = Math.round(yRatio * (safeHeight - 70));
+
+            // Yatay dağılım: Ekranın sol kenarına asla yapışmasın (min 34px güvenli alan)
+            const hash = ((w.charCodeAt(0) || 65) * 19 + (w.charCodeAt(w.length - 1) || 90) * 11 + i * 43) % 100;
+            const side = i % 2 === 0 ? 0 : 1;
+            const xRatio = side === 0 ? 0.08 + (hash % 28) / 100 : 0.42 + (hash % 34) / 100;
+            const x = Math.max(34, Math.min(safeWidth - 140, Math.round(xRatio * safeWidth)));
+
+            // Hafif organik açı: -6deg ile +6deg arası
+            const rot = -6 + (hash % 13);
+            return { word: w, x, y, rot };
+        });
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
