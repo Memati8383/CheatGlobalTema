@@ -2105,6 +2105,303 @@
     }
 
     // Kinetic Beat Scatter Engine: Anlık çıkış, tek tek vuruş ve 2D dağılım
+    function updateFloatingStreamStage(lines, activeIdx, currentAudioSec) {
+        const streamEl = getOrCreateFloatingStream();
+        if (!streamEl || !isFloatingLyricsEnabled) return;
+
+        if (lastAppliedStreamWidth !== cachedSafeWidth || lastAppliedStreamHeight !== cachedSafeHeight) {
+            updateStreamDimensions();
+        }
+        const safeWidth = cachedSafeWidth;
+        const safeHeight = cachedSafeHeight;
+
+        if (!lines || lines.length === 0 || activeIdx < 0 || activeIdx >= lines.length) {
+            if (streamEl.innerHTML !== '') {
+                streamEl.innerHTML = '';
+                currentConstellationLineIdx = -1;
+                currentConstellationWordIdx = -1;
+            }
+            return;
+        }
+
+        const curLine = lines[activeIdx];
+        if (!curLine) return;
+
+        const isInst = !curLine.text || !curLine.text.trim() || isInstrumentalLine(curLine.text);
+
+        // --- ENSTRÜMANTAL VEYA BOŞ SATIR BÖLÜMÜ ---
+        if (isInst) {
+            if (currentConstellationLineIdx !== activeIdx) {
+                currentConstellationLineIdx = activeIdx;
+                currentConstellationWordIdx = -1;
+                streamEl.innerHTML = `
+                    <div class="rk-dw-inst-break-stage">
+                        <div class="rk-dw-inst-meter-wrap">
+                            <div class="rk-dw-inst-meter-glow"></div>
+                            <div class="rk-dw-inst-sound-bars">
+                                <span class="rk-dw-bar" style="--h: 22px; --d: 0.0s;"></span>
+                                <span class="rk-dw-bar" style="--h: 38px; --d: 0.14s;"></span>
+                                <span class="rk-dw-bar" style="--h: 52px; --d: 0.28s;"></span>
+                                <span class="rk-dw-bar" style="--h: 68px; --d: 0.08s;"></span>
+                                <span class="rk-dw-bar" style="--h: 80px; --d: 0.22s;"></span>
+                                <span class="rk-dw-bar" style="--h: 64px; --d: 0.36s;"></span>
+                                <span class="rk-dw-bar" style="--h: 48px; --d: 0.18s;"></span>
+                                <span class="rk-dw-bar" style="--h: 34px; --d: 0.32s;"></span>
+                                <span class="rk-dw-bar" style="--h: 20px; --d: 0.12s;"></span>
+                            </div>
+                        </div>
+                        <div class="rk-dw-inst-label">M&#220;Z&#304;K</div>
+                    </div>
+                `;
+            }
+            return;
+        }
+
+        const lineStart = curLine.time;
+        const nextLine = activeIdx + 1 < lines.length ? lines[activeIdx + 1] : null;
+
+        // Vakit henüz bu satıra gelmediyse bekle
+        if (currentAudioSec < lineStart) {
+            return;
+        }
+
+        // Satır kelimelerini ve zamanlamasını 1 KEZ hazırla (Sıfır GC baskısı, sıfır donma)
+        if (!curLine._prep) {
+            const rawWords = curLine.text.trim().split(/\s+/).filter(Boolean);
+            const gap = nextLine ? Math.max(0.6, nextLine.time - lineStart) : 0;
+            const timing = computeLineWordTiming(rawWords, gap, currentTrackTempo);
+            curLine._prep = {
+                words: rawWords,
+                rawGap: gap || 3.8,
+                durations: timing.durs,
+                cumOffsets: timing.starts,
+                phraseDur: timing.total
+            };
+        }
+
+        const prep = curLine._prep;
+        const words = prep.words;
+        if (words.length === 0) return;
+        const scaledDurations = prep.durations;
+        const rawGap = prep.rawGap;
+        const phraseDuration = prep.phraseDur;
+        const cumOffsets = prep.cumOffsets;
+
+        const elapsedInLine = Math.max(0, currentAudioSec - lineStart);
+
+        // --- ENSTRÜMANTAL ARA: SADECE iki satır arasında 7.0 saniyeden uzun devasa boşluk varsa ---
+        if (rawGap >= 7.0 && elapsedInLine >= phraseDuration + 1.5) {
+            if (!streamEl.querySelector('.rk-dw-inst-break-stage')) {
+                streamEl.innerHTML = `
+                    <div class="rk-dw-inst-break-stage">
+                        <div class="rk-dw-inst-meter-wrap">
+                            <div class="rk-dw-inst-meter-glow"></div>
+                            <div class="rk-dw-inst-sound-bars">
+                                <span class="rk-dw-bar" style="--h: 22px; --d: 0.0s;"></span>
+                                <span class="rk-dw-bar" style="--h: 38px; --d: 0.14s;"></span>
+                                <span class="rk-dw-bar" style="--h: 52px; --d: 0.28s;"></span>
+                                <span class="rk-dw-bar" style="--h: 68px; --d: 0.08s;"></span>
+                                <span class="rk-dw-bar" style="--h: 80px; --d: 0.22s;"></span>
+                                <span class="rk-dw-bar" style="--h: 64px; --d: 0.36s;"></span>
+                                <span class="rk-dw-bar" style="--h: 48px; --d: 0.18s;"></span>
+                                <span class="rk-dw-bar" style="--h: 34px; --d: 0.32s;"></span>
+                                <span class="rk-dw-bar" style="--h: 20px; --d: 0.12s;"></span>
+                            </div>
+                        </div>
+                        <div class="rk-dw-inst-label">M&#220;Z&#304;KAL ARA</div>
+                    </div>
+                `;
+            }
+            currentConstellationLineIdx = activeIdx;
+            currentConstellationWordIdx = -1;
+            return;
+        }
+
+        // Eğer enstrümantal mola varsa ve şarkı sözüne dönüldüyse temizle
+        if (streamEl.querySelector('.rk-dw-inst-break-stage')) {
+            streamEl.innerHTML = '';
+            currentConstellationLineIdx = -1;
+        }
+
+        // 2. Anlık Kelime Tespiti (Önceden hesaplanmış ofsetlerle, erken yakma payıyla)
+        const tWord = elapsedInLine + WORD_LEAD_SEC;
+        let activeWordIdx = 0;
+        for (let i = words.length - 1; i >= 0; i--) {
+            if (tWord >= cumOffsets[i]) {
+                activeWordIdx = i;
+                break;
+            }
+        }
+        // Şarkıcı satırı bitirdiyse hiçbir kelime "aktif" kalmaz (son kelime boşluk boyunca tutulmaz)
+        if (tWord >= phraseDuration + LINE_TAIL_SEC) {
+            activeWordIdx = words.length;
+        }
+
+        // 3. Yeni Satır: Yeni 2D Constellation oluştur (BUTONSUZ, SERBEST ORGANİK AKIŞ)
+        if (currentConstellationLineIdx !== activeIdx) {
+            currentConstellationLineIdx = activeIdx;
+            currentConstellationWordIdx = -1;
+
+            const positions = getScatterPositions(words, safeWidth, safeHeight);
+
+            streamEl.innerHTML = `
+                <div class="rk-dw-constellation ${isZoomed ? 'is-zoomed' : ''}" id="rk-dw-constellation">
+                    ${positions
+                        .map(
+                            (p, wIdx) => `
+                        <div class="rk-dw-scatter-word is-future"
+                             id="rk-dw-word-${wIdx}"
+                             data-widx="${wIdx}"
+                             title="Tıkla: Odaklan | Sağ Tık veya Alt+Tık: Şarkıyı bu kelimeye kalibre et"
+                             style="left:${p.x}px; top:${p.y}px; --rot:${p.rot}deg; transform: rotate(${p.rot}deg);">
+                            <span class="rk-dw-w-text">${esc(p.word)}</span>
+                            <span class="rk-dw-w-sparkle">&#10022;</span>
+                        </div>
+                    `
+                        )
+                        .join('')}
+                </div>
+            `;
+
+            // Kelimeye Tıklama ile Odaklanma & Sağ Tık / Alt+Tık ile Anında Otomatik Senkron Kalibrasyonu
+            const constEl = streamEl.querySelector('#rk-dw-constellation');
+            if (constEl) {
+                constEl.querySelectorAll('.rk-dw-scatter-word').forEach((wEl) => {
+                    const handleWordCalibration = (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const wIdx = parseInt(wEl.getAttribute('data-widx'), 10);
+                        const musicSession = getActiveMusicSession(currentPresence);
+                        if (!musicSession || isNaN(wIdx)) return;
+
+                        const curPrep = curLine._prep;
+                        if (!curPrep) return;
+
+                        const targetWordSec = curLine.time + (curPrep.cumOffsets[wIdx] || 0);
+                        const cleanKey = `${cleanSongTitle(musicSession.song)}_${cleanSongTitle(musicSession.artist)}`.toLowerCase();
+
+                        const currentOffset = perTrackOffsets[cleanKey] !== undefined ? perTrackOffsets[cleanKey] : currentTrackAutoOffsetMs + lyricOffsetMs;
+
+                        const currentAudioSec = (lastValidElapsedMs + currentOffset) / 1000;
+                        const deltaMs = Math.round((targetWordSec - currentAudioSec) * 1000);
+                        const newOffsetMs = currentOffset + deltaMs;
+
+                        savePerTrackOffset(cleanKey, newOffsetMs);
+
+                        showSyncToast(`"${curPrep.words[wIdx]}" kelimesine kilitlendi! (${newOffsetMs > 0 ? '+' : ''}${newOffsetMs}ms kalıcı kaydedildi)`);
+                        updateLiveTick();
+                    };
+
+                    wEl.addEventListener('contextmenu', handleWordCalibration);
+
+                    wEl.addEventListener('click', (e) => {
+                        if (e.altKey || e.shiftKey || e.ctrlKey) {
+                            handleWordCalibration(e);
+                            return;
+                        }
+                        e.stopPropagation();
+                        const idx = parseInt(wEl.getAttribute('data-widx'), 10);
+                        if (isZoomed && zoomedWordIdx === idx) {
+                            toggleZoom();
+                        } else {
+                            if (!isZoomed) {
+                                toggleZoom(idx);
+                            } else {
+                                zoomedWordIdx = idx;
+                                applyZoomFocus(streamEl, constEl, idx);
+                            }
+                        }
+                    });
+                });
+            }
+
+            if (!streamEl.__rk_click_bound) {
+                streamEl.__rk_click_bound = true;
+                streamEl.addEventListener('click', (e) => {
+                    if (e.target.closest('.rk-dw-scatter-word')) return;
+                    if (isZoomed) {
+                        toggleZoom();
+                    }
+                });
+            }
+        }
+
+        // 4. Kelime Kelime Anlık Vuruş (Real-time Beat Emergence)
+        const constEl = streamEl.querySelector('#rk-dw-constellation');
+        if (!constEl) return;
+
+        if (!constEl.__rk_word_els) {
+            constEl.__rk_word_els = Array.from(constEl.querySelectorAll('.rk-dw-scatter-word'));
+        }
+        const wordEls = constEl.__rk_word_els;
+
+        // Performans Koruması: Sadece kelime indeksi değiştiğinde DOM sınıflarını güncelle
+        if (activeWordIdx !== currentConstellationWordIdx) {
+            for (let wIdx = 0; wIdx < words.length; wIdx++) {
+                const wEl = wordEls[wIdx];
+                if (!wEl) continue;
+
+                // Eski kelimenin harf uzatmasını orijinaline döndür
+                const tSpan = wEl.querySelector('.rk-dw-w-text');
+                if (tSpan && tSpan.textContent !== words[wIdx]) {
+                    tSpan.textContent = words[wIdx];
+                }
+                wEl.classList.remove('is-sustain');
+                wEl.__rk_sustained = false;
+
+                if (wIdx > activeWordIdx) {
+                    if (!wEl.classList.contains('is-future')) {
+                        wEl.className = 'rk-dw-scatter-word is-future';
+                    }
+                } else if (wIdx === activeWordIdx) {
+                    // Karaoke dolgusu: animasyon süresi = kelimenin tahmini süresi,
+                    // geç yakalanırsa negatif gecikmeyle doğru noktadan başlar
+                    if (tSpan) {
+                        const dur = Math.max(0.08, scaledDurations[wIdx]);
+                        const already = Math.max(0, Math.min(dur, tWord - cumOffsets[wIdx]));
+                        tSpan.style.setProperty('--rk-wdur', dur.toFixed(3) + 's');
+                        tSpan.style.setProperty('--rk-wdelay', (-already).toFixed(3) + 's');
+                    }
+                    wEl.className = 'rk-dw-scatter-word is-current rk-dw-slam-hit';
+                    if (isZoomed && (zoomedWordIdx === -1 || zoomedWordIdx === currentConstellationWordIdx)) {
+                        applyZoomFocus(streamEl, constEl, activeWordIdx);
+                    }
+                } else {
+                    if (!wEl.classList.contains('is-past')) {
+                        wEl.className = 'rk-dw-scatter-word is-past';
+                    }
+                }
+            }
+        }
+
+        // 5. Uzayan Vokal (Holding Sustain): yalnızca gerçekten uzun tahmin edilen kelimelerde
+        const activeWEl = activeWordIdx < words.length ? wordEls[activeWordIdx] : null;
+        if (activeWEl) {
+            const curWordDur = scaledDurations[activeWordIdx] || 0.4;
+            const elapsedInWord = Math.max(0, tWord - (cumOffsets[activeWordIdx] || 0));
+
+            const shouldSustain = curWordDur >= 0.7 && elapsedInWord >= 0.2 && elapsedInWord < curWordDur + 0.3;
+            if (shouldSustain !== activeWEl.__rk_sustained) {
+                activeWEl.__rk_sustained = shouldSustain;
+                activeWEl.classList.toggle('is-sustain', shouldSustain);
+            }
+
+            // Canlı Harf Uzatma Efekti (Dynamic Letter Stretch): Temiz kelimeden başlayıp en fazla 3 harf
+            const textSpan = activeWEl.querySelector('.rk-dw-w-text');
+            if (textSpan) {
+                if (isWordStretchEnabled && curWordDur >= 0.6) {
+                    const stretched = stretchWord(words[activeWordIdx], elapsedInWord, curWordDur);
+                    if (textSpan.textContent !== stretched) {
+                        textSpan.textContent = stretched;
+                    }
+                } else if (textSpan.textContent !== words[activeWordIdx]) {
+                    textSpan.textContent = words[activeWordIdx];
+                }
+            }
+        }
+        currentConstellationWordIdx = activeWordIdx;
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
