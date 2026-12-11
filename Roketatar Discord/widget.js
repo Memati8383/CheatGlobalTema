@@ -2076,6 +2076,35 @@
     }
 
     // Canlı Harf Uzatma Efekti: Temiz kelimeden başlar, kademeli olarak +1, +2, en fazla +3 harf uzatır
+    function stretchWord(word, elapsedInWord, curWordDur) {
+        if (!word || !isWordStretchEnabled || curWordDur < 0.6) return word;
+        const progress = Math.min(1.0, Math.max(0, elapsedInWord / Math.max(0.1, curWordDur)));
+
+        // İlk %20'lik dilimde kelime tamamen orijinal ve temiz: "dursa"
+        if (progress < 0.2) return word;
+
+        // %20'den sonra harf harf pürüzsüz artış (+1, +2, maks +3 harf)
+        const norm = (progress - 0.2) / 0.8;
+        const extra = Math.min(3, Math.floor(norm * 3.3) + 1);
+
+        const cleanWord = word.replace(/[.,!?;:"'-]+$/, '');
+        const punct = word.slice(cleanWord.length);
+        const vowels = 'aeıioöuüAEIİOÖUÜ';
+        let targetIdx = -1;
+        for (let i = cleanWord.length - 1; i >= 0; i--) {
+            if (vowels.includes(cleanWord[i])) {
+                targetIdx = i;
+                break;
+            }
+        }
+        if (targetIdx === -1) targetIdx = cleanWord.length - 1;
+        const char = cleanWord[targetIdx].toLowerCase();
+        const prefix = cleanWord.slice(0, targetIdx + 1);
+        const suffix = cleanWord.slice(targetIdx + 1);
+        return prefix + char.repeat(extra) + suffix + punct;
+    }
+
+    // Kinetic Beat Scatter Engine: Anlık çıkış, tek tek vuruş ve 2D dağılım
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
