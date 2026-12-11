@@ -2406,6 +2406,252 @@
         resetDimensions();
     }
 
+    function renderSetupView(errorMsg) {
+        errorMsg = errorMsg || '';
+        const el = getOrCreateWidget();
+        el.className = '';
+        el.removeAttribute('data-status');
+        const prefillPartner = currentPartnerId || cachedPartner?.id || '';
+        el.innerHTML = `
+            <div class="rk-dw-top">
+                <span class="rk-dw-brand">
+                    <svg viewBox="0 0 24 24"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.929 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.894.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/></svg>
+                    <span class="rk-dw-brand-title">DISCORD</span>
+                    <span class="rk-dw-brand-ver" title="Roketatar Discord sürümü">v${esc(rkWidgetVersion())}</span>
+                </span>
+                ${currentUserId ? `<div class="rk-dw-actions"><button type="button" class="rk-dw-btn" id="rk-dw-close-edit">✕</button></div>` : ''}
+            </div>
+            <div class="rk-dw-setup">
+                <div class="rk-dw-setup-title">${currentUserId ? 'Widget & Şarkı Sözü Ayarları' : 'Discord Aktivitenizi Bağlayın'}</div>
+                <div class="rk-dw-setup-desc">
+                    ${currentUserId ? 'Aşağıdan görünüm ve söz ayarlarınızı özelleştirebilir veya ID değiştirebilirsiniz.' : "Discord ID'nizi ve dilerseniz birlikte dinlediğiniz arkadaşınızın ID'sini girin."}
+                </div>
+                <input type="text" class="rk-dw-setup-input" id="rk-dw-id-inp" placeholder="Discord User ID (Sen)" value="${esc(currentUserId || '')}" spellcheck="false" autocomplete="off" />
+                <input type="text" class="rk-dw-setup-input" id="rk-dw-partner-inp" placeholder="Partner / Arkadaş ID (2 Dinleyici İçin)" value="${esc(prefillPartner)}" spellcheck="false" autocomplete="off" />
+                
+                <div class="rk-dw-setup-sec-title">Şarkı Sözü & Görünüm Ayarları</div>
+                <div class="rk-dw-setup-options">
+                    <label class="rk-dw-opt-row">
+                        <input type="checkbox" id="rk-dw-opt-spotify" ${isSpotifyLyricsEnabled ? 'checked' : ''} />
+                        <span>Spotify Şarkı Sözleri (Karaoke)</span>
+                    </label>
+                    <label class="rk-dw-opt-row">
+                        <input type="checkbox" id="rk-dw-opt-yt" ${isYouTubeLyricsEnabled ? 'checked' : ''} />
+                        <span>YouTube Şarkı Sözleri <small style="opacity:0.65;">(Klip introları sebebiyle önerilmez)</small></span>
+                    </label>
+                    <label class="rk-dw-opt-row">
+                        <input type="checkbox" id="rk-dw-opt-strict" ${isStrictMatchEnabled ? 'checked' : ''} />
+                        <span>Katı Doğrulama <small style="opacity:0.65;">(Söz yoksa rastgele şarkı sözü çıkarma)</small></span>
+                    </label>
+                    <label class="rk-dw-opt-row">
+                        <input type="checkbox" id="rk-dw-opt-stretch" ${isWordStretchEnabled ? 'checked' : ''} />
+                        <span>Canlı Harf Uzatma <small style="opacity:0.65;">(iyisin tabiiiii)</small></span>
+                    </label>
+                    <label class="rk-dw-opt-row">
+                        <input type="checkbox" id="rk-dw-opt-autosync" ${isAutoSyncEnabled ? 'checked' : ''} />
+                        <span>Otomatik Şarkı Kalibrasyonu <small style="opacity:0.65;">(LRC ofset etiketi)</small></span>
+                    </label>
+                    <div class="rk-dw-opt-view-box">
+                        <span class="rk-dw-opt-sublabel">Varsayılan Görünüm:</span>
+                        <div class="rk-dw-pills-row">
+                            <button type="button" class="rk-dw-pill-btn ${viewModePreference === 'cover' ? 'is-active' : ''}" id="rk-dw-pill-cover">Albüm Kapağı</button>
+                            <button type="button" class="rk-dw-pill-btn ${viewModePreference === 'lyrics' ? 'is-active' : ''}" id="rk-dw-pill-lyrics">Canlı Şarkı Sözleri</button>
+                        </div>
+                    </div>
+                    <div class="rk-dw-opt-view-box" style="margin-top: 8px;">
+                        <span class="rk-dw-opt-sublabel">Şarkı Sözü Tarzı:</span>
+                        <div class="rk-dw-pills-row" style="flex-wrap: wrap;">
+                            ${Object.entries(LYRIC_STYLES)
+                                .map(
+                                    ([stKey, stVal]) => `
+                                <button type="button" class="rk-dw-pill-btn rk-dw-style-pill ${lyricStylePreference === stKey ? 'is-active' : ''}" data-style="${stKey}">
+                                    ${stVal.icon} ${stVal.label}
+                                </button>
+                            `
+                                )
+                                .join('')}
+                        </div>
+                    </div>
+                </div>
+
+                <div style="font-size:10.5px;color:var(--text-2, #ece7f2);margin-top:6px;margin-bottom:8px;line-height:1.4;opacity:0.85;">
+                    💡 Sol kenardan sürükleyerek boyutu değiştirebilirsiniz.
+                </div>
+                ${
+                    currentUserId
+                        ? `
+                    <button type="button" class="rk-dw-setup-btn" id="rk-dw-save-settings-btn">💾 Ayarları Kaydet & Uygula</button>
+                    <button type="button" class="rk-dw-setup-btn-outline" id="rk-dw-connect-btn" style="margin-top:4px;">Yeniden Bağlan / ID Değiştir</button>
+                `
+                        : `
+                    <button type="button" class="rk-dw-setup-btn" id="rk-dw-connect-btn">Bağlan & Canlı Göster</button>
+                `
+                }
+                <button type="button" class="rk-dw-setup-btn-outline" id="rk-dw-reset-size-btn">Boyutu Varsayılana Sıfırla (326px)</button>
+                <div class="rk-dw-setup-err" id="rk-dw-err-box" style="${errorMsg ? 'display:block;' : ''}">${esc(errorMsg)}</div>
+            </div>
+        `;
+
+        // Ayarlar görünümü açık widget'tan daha uzun olabilir: sürüklenmiş konumu ekran içine geri sıkıştır.
+        requestAnimationFrame(() => {
+            try {
+                reclampWidgetPos(widgetEl);
+            } catch (_) {
+                /* yut */
+            }
+        });
+
+        const inp = el.querySelector('#rk-dw-id-inp');
+        const pInp = el.querySelector('#rk-dw-partner-inp');
+        const btn = el.querySelector('#rk-dw-connect-btn');
+        const saveBtn = el.querySelector('#rk-dw-save-settings-btn');
+        const resetBtn = el.querySelector('#rk-dw-reset-size-btn');
+        const closeBtn = el.querySelector('#rk-dw-close-edit');
+
+        let selectedViewMode = viewModePreference;
+
+        const syncSettingsNow = (feedback = true) => {
+            const optSpotify = el.querySelector('#rk-dw-opt-spotify')?.checked ?? true;
+            const optYt = el.querySelector('#rk-dw-opt-yt')?.checked ?? false;
+            const optStrict = el.querySelector('#rk-dw-opt-strict')?.checked ?? true;
+            const optStretch = el.querySelector('#rk-dw-opt-stretch')?.checked ?? true;
+            const optAutoSync = el.querySelector('#rk-dw-opt-autosync')?.checked ?? true;
+            saveLyricsConfig(optSpotify, optYt, optStrict, selectedViewMode, optStretch, optAutoSync);
+            if (feedback) showSyncToast('💾 Ayar anında kaydedildi', 1100);
+        };
+
+        // Her kutucuk değiştiğinde anında otomatik uygula
+        el.querySelectorAll('.rk-dw-setup-options input[type="checkbox"]').forEach((chk) => {
+            chk.addEventListener('change', () => syncSettingsNow(true));
+        });
+
+        const pillCover = el.querySelector('#rk-dw-pill-cover');
+        const pillLyrics = el.querySelector('#rk-dw-pill-lyrics');
+        if (pillCover && pillLyrics) {
+            pillCover.addEventListener('click', () => {
+                selectedViewMode = 'cover';
+                pillCover.classList.add('is-active');
+                pillLyrics.classList.remove('is-active');
+                syncSettingsNow(false);
+                showSyncToast('Görünüm: Albüm Kapağı yapıldı', 1200);
+            });
+            pillLyrics.addEventListener('click', () => {
+                selectedViewMode = 'lyrics';
+                pillLyrics.classList.add('is-active');
+                pillCover.classList.remove('is-active');
+                syncSettingsNow(false);
+                showSyncToast('Görünüm: Canlı Sözler yapıldı', 1200);
+            });
+        }
+
+        el.querySelectorAll('.rk-dw-style-pill').forEach((pill) => {
+            pill.addEventListener('click', () => {
+                const st = pill.getAttribute('data-style');
+                if (st && LYRIC_STYLES[st]) {
+                    saveLyricStyle(st);
+                    el.querySelectorAll('.rk-dw-style-pill').forEach((p) => p.classList.toggle('is-active', p.getAttribute('data-style') === st));
+                }
+            });
+        });
+
+        if (saveBtn) {
+            saveBtn.addEventListener('click', () => {
+                const val = inp.value.trim();
+                const pVal = pInp.value.trim();
+
+                syncSettingsNow(false);
+
+                if (!val && currentUserId) {
+                    disconnectWidget();
+                    return;
+                }
+
+                if (val && val !== currentUserId) {
+                    if (!/^\d{17,21}$/.test(val)) {
+                        renderSetupView('Geçerli bir ana Discord ID girin (17-21 haneli sayı).');
+                        return;
+                    }
+                    saveUserId(val, pVal);
+                    if (pVal && (!cachedPartner || cachedPartner.id !== pVal)) {
+                        cachedPartner = { id: pVal, name: 'Arkadaşın', avatar: 'https://cdn.discordapp.com/embed/avatars/0.png' };
+                        saveCachedPartner(cachedPartner);
+                    }
+                    isEditing = false;
+                    connectLanyard();
+                    return;
+                }
+
+                if (pVal !== (currentPartnerId || '')) {
+                    saveUserId(currentUserId, pVal);
+                    if (pVal && (!cachedPartner || cachedPartner.id !== pVal)) {
+                        cachedPartner = { id: pVal, name: 'Arkadaşın', avatar: 'https://cdn.discordapp.com/embed/avatars/0.png' };
+                        saveCachedPartner(cachedPartner);
+                    }
+                }
+
+                isEditing = false;
+                currentLyricsTrackId = null; // Şarkı sözü görünüm ayarı değiştiyse yeniden hesapla
+                showSyncToast('💾 Ayarlar kaydedildi ve uygulandı!', 1800);
+                if (currentPresence) {
+                    renderPresence(currentPresence);
+                }
+            });
+        }
+
+        if (btn) {
+            btn.addEventListener('click', () => {
+                const val = inp.value.trim();
+                const pVal = pInp.value.trim();
+
+                if (!val) {
+                    disconnectWidget();
+                    return;
+                }
+                if (!/^\d{17,21}$/.test(val)) {
+                    renderSetupView('Geçerli bir ana Discord ID girin (17-21 haneli sayı).');
+                    return;
+                }
+                if (pVal && !/^\d{17,21}$/.test(pVal)) {
+                    renderSetupView('Partner ID geçerli bir sayı olmalıdır (17-21 hane).');
+                    return;
+                }
+
+                syncSettingsNow(false);
+
+                btn.textContent = 'Bağlanılıyor...';
+                btn.style.opacity = '0.7';
+                saveUserId(val, pVal);
+                if (pVal && (!cachedPartner || cachedPartner.id !== pVal)) {
+                    cachedPartner = { id: pVal, name: 'Arkadaşın', avatar: 'https://cdn.discordapp.com/embed/avatars/0.png' };
+                    saveCachedPartner(cachedPartner);
+                }
+                isEditing = false;
+                connectLanyard();
+            });
+        }
+
+        if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+                resetWidth();
+                resetBtn.textContent = 'Varsayılan Yapıldı (326px)';
+                setTimeout(() => {
+                    if (resetBtn) resetBtn.textContent = 'Boyutu Varsayılana Sıfırla (326px)';
+                }, 1500);
+            });
+        }
+
+        if (closeBtn) {
+            closeBtn.addEventListener('click', () => {
+                isEditing = false;
+                // Ayarlar görünümünden çıkış: imza aynı olduğu için renderPresence erken dönebilir,
+                // imzayı sıfırlayıp normal widget'ın yeniden çizilmesini garanti et.
+                lastRenderedPresenceSignature = '';
+                if (currentPresence) renderPresence(currentPresence);
+                else renderSetupView();
+            });
+        }
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
