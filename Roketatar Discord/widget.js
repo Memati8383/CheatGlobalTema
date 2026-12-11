@@ -2402,6 +2402,10 @@
         currentConstellationWordIdx = activeWordIdx;
     }
 
+    function resetWidth() {
+        resetDimensions();
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
