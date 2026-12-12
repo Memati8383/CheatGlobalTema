@@ -2652,6 +2652,33 @@
         }
     }
 
+    function disconnectWidget() {
+        // ID kutusu boş bırakılıp Kaydet/Bağlan'a basıldığında buraya düşülür:
+        // önceki haliyle boş ID doğrulamadan geçemediği için kod sessizce hiçbir şey
+        // yapmıyor, eski bağlantı/partner/presence sonsuza kadar bellekte kalıyordu.
+        cleanConnections();
+        currentUserId = null;
+        currentPartnerId = null;
+        cachedPartner = null;
+        currentPresence = null;
+        partnerPresence = null;
+        try {
+            localStorage.removeItem(STORAGE_KEY_ID);
+            localStorage.removeItem(STORAGE_KEY_PARTNER);
+            localStorage.removeItem(STORAGE_KEY_CACHED_PARTNER);
+            sessionStorage.removeItem('rk_dw_last_presence');
+        } catch (_) {
+            console.warn('[Roketatar] storage hatası:', _);
+        }
+        if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+            chrome.storage.local.remove([STORAGE_KEY_ID, STORAGE_KEY_PARTNER, STORAGE_KEY_CACHED_PARTNER]);
+        }
+        isEditing = false;
+        renderSetupView();
+    }
+
+    let lastRenderedPresenceSignature = '';
+    let pendingRenderData = null;
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
