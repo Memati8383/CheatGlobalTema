@@ -2679,6 +2679,19 @@
 
     let lastRenderedPresenceSignature = '';
     let pendingRenderData = null;
+    function getPresenceSignature(p) {
+        if (!p) return '';
+        const m = getActiveMusicSession(p);
+        const mSig = m ? `${m.type}_${m.track_id || m.song}_${m.song}_${m.artist}_${m.isPaused}` : 'none';
+        const actSig = (p.activities || [])
+            .filter((a) => a.type !== 2 && !(a.type === 0 && (a.name === 'PreMiD' || a.name === 'YouTube')))
+            .map((a) => `${a.type}_${a.name}_${a.details}_${a.state}`)
+            .join('|');
+        const hasLyrics = currentLyricsLines.length > 0;
+        return `${p.discord_status}_${mSig}_${actSig}_${showWidget5Line}_${isFloatingLyricsEnabled}_${lyricStylePreference}_${isCollapsed}_ld:${isLyricsLoading}_lx:${hasLyrics}`;
+    }
+
+    // Varlığı ekrana çizer: profil, aktivite kartı, söz sahnesi. İmza aynıysa DOM'a dokunmaz.
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
