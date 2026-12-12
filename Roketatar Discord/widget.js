@@ -2692,6 +2692,686 @@
     }
 
     // Varlığı ekrana çizer: profil, aktivite kartı, söz sahnesi. İmza aynıysa DOM'a dokunmaz.
+    function renderPresence(data) {
+        if (!data || !data.discord_user) return;
+        currentPresence = data;
+        try {
+            sessionStorage.setItem('rk_dw_last_presence', JSON.stringify(data));
+        } catch (_) {
+            console.warn('[Roketatar] storage hatası:', _);
+        }
+
+        // Eğer kullanıcı şu anda ms girişine odaklanmışsa veya yazıyorsa widget DOM'unu bozma;
+        // blur olduğunda ertelenmiş render uygulanır
+        if (document.activeElement && document.activeElement.id === 'rk-dw-sync-ms-input') {
+            pendingRenderData = data;
+            return;
+        }
+        pendingRenderData = null;
+
+        const el = getOrCreateWidget();
+
+        // Discord kapalıysa / çevrimdışıysa widget'ı tamamen gizle (boşuna görünmesin)
+        const statusPre = data.discord_status || 'offline';
+        if (statusPre === 'offline') {
+            el.classList.add('rk-dw-offline-hidden');
+            // shadow içindeki sarmalayıcıyı gizlemek host'un cam kabuğunu gizlemez;
+            // host da (widgetEl) aynı sınıfla gizlenmeli.
+            if (widgetEl) widgetEl.classList.add('rk-dw-offline-hidden');
+            el.setAttribute('data-status', 'offline');
+            lastRenderedPresenceSignature = null;
+            return;
+        }
+        el.classList.remove('rk-dw-offline-hidden');
+        if (widgetEl) widgetEl.classList.remove('rk-dw-offline-hidden');
+
+        const currentSig = getPresenceSignature(data);
+        if (el.innerHTML !== '' && lastRenderedPresenceSignature === currentSig) {
+            // Yapısal hiçbir değişiklik yoksa gereksiz DOM tahribatını ve event listener şişmesini engelle
+            const musicSession = getActiveMusicSession(data);
+            const isSpotify = Boolean(musicSession && musicSession.type === 'spotify');
+            const isYouTube = Boolean(musicSession && musicSession.type === 'youtube');
+            const status = data.discord_status || 'offline';
+            el.setAttribute('data-status', isSpotify ? 'spotify' : isYouTube ? 'youtube' : status);
+            el.setAttribute('data-lyric-style', lyricStylePreference);
+            return;
+        }
+        lastRenderedPresenceSignature = currentSig;
+
+        const u = data.discord_user;
+        const status = data.discord_status || 'offline';
+        const musicSession = getActiveMusicSession(data);
+        const isSpotify = Boolean(musicSession && musicSession.type === 'spotify');
+        const isYouTube = Boolean(musicSession && musicSession.type === 'youtube');
+        const isMusicActive = Boolean(musicSession);
+
+        el.className = isCollapsed ? 'is-collapsed' : '';
+        // Kapsül modu host'un da küçülmesini gerektirir; :host boyutu doc CSS'ten baskındır.
+        if (widgetEl) widgetEl.classList.toggle('is-collapsed', isCollapsed);
+        el.setAttribute('data-status', isSpotify ? 'spotify' : isYouTube ? 'youtube' : status);
+        el.setAttribute('data-lyric-style', lyricStylePreference);
+
+        const avatarUrl = u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=128` : 'https://cdn.discordapp.com/embed/avatars/0.png';
+        const displayName = u.global_name || u.display_name || u.username;
+        const handle = `@${u.username}`;
+
+        const customAct = (data.activities || []).find((a) => a.type === 4);
+        let customStatusHtml = '';
+        if (customAct) {
+            let emojiHtml = '';
+            if (customAct.emoji) {
+                if (customAct.emoji.id) {
+                    emojiHtml = `<img class="emoji" src="https://cdn.discordapp.com/emojis/${encodeURIComponent(customAct.emoji.id)}.png" alt="emoji" />`;
+                } else if (customAct.emoji.name) {
+                    emojiHtml = `<span>${esc(customAct.emoji.name)}</span>`;
+                }
+            }
+            const stateText = customAct.state ? String(customAct.state) : '';
+            if (emojiHtml || stateText) {
+                customStatusHtml = `<div class="rk-dw-custom-status">${emojiHtml}<span>${esc(stateText)}</span></div>`;
+            }
+        }
+
+        // --- Birlikte dinleme: misafir katılımı, host parti, partner eşleşmesi ---
+        let isParty = false;
+        let partyCount = 2;
+        let partyUsers = [];
+
+        const spAct = (data.activities || []).find((a) => a.type === 2 || a.name === 'Spotify' || a.id === 'spotify:1');
+        const partyObj = spAct?.party || {};
+        const partyId = partyObj.id || '';
+        const partySize = Array.isArray(partyObj.size) ? partyObj.size[0] : 0;
+
+        // KONTROL 1: Kullanıcı misafir olarak arkadaşına katılmışsa
+        if (isSpotify && partyId.startsWith('spotify:')) {
+            const hostId = partyId.replace('spotify:', '');
+            if (hostId && hostId !== u.id) {
+                isParty = true;
+                if (!cachedPartner || cachedPartner.id !== hostId) {
+                    fetchJson(`https://api.lanyard.rest/v1/users/${encodeURIComponent(hostId)}`)
+                        .then((r) => r.json)
+                        .then((res) => {
+                            if (res && res.success && res.data && res.data.discord_user) {
+                                const du = res.data.discord_user;
+                                const pAvatar = du.avatar ? `https://cdn.discordapp.com/avatars/${du.id}/${du.avatar}.png?size=128` : 'https://cdn.discordapp.com/embed/avatars/0.png';
+                                const pName = du.global_name || du.display_name || du.username || 'Birlikte Dinlenen Kişi';
+                                cachedPartner = { id: hostId, name: pName, avatar: pAvatar };
+                                saveCachedPartner(cachedPartner);
+                                if (!currentPartnerId) {
+                                    saveUserId(currentUserId, hostId);
+                                    if (ws && ws.readyState === WebSocket.OPEN) {
+                                        ws.send(JSON.stringify({ op: 2, d: { subscribe_to_ids: [currentUserId, hostId] } }));
+                                    }
+                                }
+                                renderPresence(currentPresence);
+                            }
+                        })
+                        .catch(() => {});
+                }
+                const pAvatar = cachedPartner && cachedPartner.id === hostId ? cachedPartner.avatar : 'https://cdn.discordapp.com/embed/avatars/0.png';
+                const pName = cachedPartner && cachedPartner.id === hostId ? cachedPartner.name : 'Birlikte Dinlenen Kişi';
+                partyUsers = [
+                    { avatar: avatarUrl, name: displayName },
+                    { avatar: pAvatar, name: pName }
+                ];
+            }
+        }
+
+        // KONTROL 2: Kullanıcı HOST ve party.size >= 2
+        if (!isParty && isSpotify && partySize >= 2) {
+            isParty = true;
+            partyCount = partySize;
+            let pAvatar = cachedPartner?.avatar || 'https://cdn.discordapp.com/embed/avatars/0.png';
+            let pName = cachedPartner?.name || 'Dinleyici Arkadaş';
+            if (partnerPresence && partnerPresence.discord_user) {
+                const pu = partnerPresence.discord_user;
+                pAvatar = pu.avatar ? `https://cdn.discordapp.com/avatars/${pu.id}/${pu.avatar}.png?size=128` : 'https://cdn.discordapp.com/embed/avatars/0.png';
+                pName = pu.global_name || pu.display_name || pu.username || 'Arkadaşın';
+            }
+            partyUsers = [
+                { avatar: avatarUrl, name: displayName },
+                { avatar: pAvatar, name: pName }
+            ];
+        }
+
+        // KONTROL 3: Partner takip ediliyor ve aynı şarkıyı dinliyorlar
+        if (!isParty && isSpotify && partnerPresence) {
+            const pSpotify = partnerPresence.listening_to_spotify && partnerPresence.spotify;
+            const pAct = (partnerPresence.activities || []).find((a) => a.type === 2 || a.name === 'Spotify' || a.id === 'spotify:1');
+            const pPartyId = pAct?.party?.id || '';
+            const s1 = data.spotify;
+            const s2 = pSpotify ? partnerPresence.spotify : null;
+            const isPartnerJoinedToMe = pPartyId === `spotify:${u.id}`;
+            const isSameSong = Boolean(s2 && (s1.track_id === s2.track_id || (s1.song && s2.song && s1.song.toLowerCase() === s2.song.toLowerCase())));
+
+            if (isPartnerJoinedToMe || isSameSong) {
+                isParty = true;
+                const pu = partnerPresence.discord_user || {};
+                const pAvatar = pu.avatar ? `https://cdn.discordapp.com/avatars/${pu.id}/${pu.avatar}.png?size=128` : 'https://cdn.discordapp.com/embed/avatars/0.png';
+                const pName = pu.global_name || pu.display_name || pu.username || 'Arkadaşın';
+                if (!cachedPartner || cachedPartner.id !== pu.id) {
+                    cachedPartner = { id: pu.id || currentPartnerId, name: pName, avatar: pAvatar };
+                    saveCachedPartner(cachedPartner);
+                }
+                partyUsers = [
+                    { avatar: avatarUrl, name: displayName },
+                    { avatar: pAvatar, name: pName }
+                ];
+            }
+        }
+
+        // ============================================================
+        // Aktiflik sırası: müzik (Spotify/Rustify/YouTube) üstte, oyun altta
+        // ============================================================
+        let topActivityHtml = '';
+        let bottomActivityHtml = '';
+
+        // 1) Üst kart: müzik oturumu
+        if (isMusicActive) {
+            const sp = musicSession;
+            const start = sp.timestamps?.start || 0;
+            const end = sp.timestamps?.end || 0;
+            const durationSec = end > start ? (end - start) / 1000 : 0;
+
+            // F5 veya sayfa geçişinde sözleri yükle (Aynı şarkı için mükerrer network isteklerini engeller)
+            const curTrackKey = `${sp.track_id || sp.song}`.toLowerCase();
+            if (lastTrackId !== curTrackKey || currentLyricsLines.length === 0) {
+                tryLoadLyricsSync(sp.track_id || sp.song, sp.song, sp.artist, durationSec);
+                fetchLyrics(sp.track_id || sp.song, sp.song, sp.artist, sp.album, durationSec, sp.type);
+            }
+
+            const partyHtml =
+                isParty && partyUsers.length >= 2
+                    ? `
+                <div class="rk-dw-listen-along-pill" title="${esc(partyUsers[0].name)} ve ${esc(partyUsers[1].name)} birlikte dinliyor">
+                    <span class="rk-dw-party-label">${esc(partyCount)} Dinleyici</span>
+                    <div class="rk-dw-party-avatars">
+                        ${partyUsers
+                            .slice(0, 2)
+                            .map((p) => `<img class="rk-dw-party-ava rk-dw-party-avatar" src="${esc(p.avatar)}" alt="${esc(p.name)}" />`)
+                            .join('')}
+                    </div>
+                </div>
+            `
+                    : `
+                <span class="rk-dw-act-badge ${esc(sp.badgeClass || '')}">
+                    <span>${esc(sp.badgeIcon || '🎵')}</span>
+                    <span>${esc(sp.badgeText || 'Müzik')}</span>
+                </span>
+            `;
+
+            const lyricsToggleBtn =
+                currentLyricsLines.length > 0
+                    ? `
+                <button type="button" class="rk-dw-lyric-btn ${showWidget5Line ? 'is-active' : ''}" id="rk-dw-toggle-lyrics" title="${showWidget5Line ? 'Kapak Görünümü' : '5-Dize Canlı Karaoke'}">
+                    <span>🎤</span>
+                    <span>${showWidget5Line ? 'Kapak' : 'Sözler'}</span>
+                </button>
+            `
+                    : '';
+
+            const styleToggleBtn =
+                currentLyricsLines.length > 0
+                    ? `
+                <button type="button" class="rk-dw-lyric-btn rk-dw-style-btn" id="rk-dw-toggle-style" title="Söz Stili: ${LYRIC_STYLES[lyricStylePreference]?.desc || 'Tarz Değiştir'}">
+                    <span>${LYRIC_STYLES[lyricStylePreference]?.icon || '✦'}</span>
+                    <span>${LYRIC_STYLES[lyricStylePreference]?.label || 'Stil'}</span>
+                </button>
+            `
+                    : '';
+
+            const streamToggleBtn =
+                currentLyricsLines.length > 0
+                    ? `
+                <button type="button" class="rk-dw-lyric-btn ${isFloatingLyricsEnabled ? 'is-active' : ''}" id="rk-dw-toggle-stream" title="${isFloatingLyricsEnabled ? 'Sol Kayan Sözleri Kapat' : 'Sol Kayan Sözleri Aç'}">
+                    <span>🌊</span>
+                    <span>${isFloatingLyricsEnabled ? 'Sol Açık' : 'Sol Kapalı'}</span>
+                </button>
+            `
+                    : '';
+
+            const bodyContentHtml =
+                showWidget5Line && currentLyricsLines.length > 0
+                    ? `
+                <div class="rk-dw-widget-5line-wrap" data-lyric-style="${esc(lyricStylePreference)}">
+                    ${render5LineHtml('rk-dw-widget-5line', currentLyricsLines, lastActiveLyricIdx)}
+                </div>
+            `
+                    : `
+                <div class="rk-dw-act-body">
+                    <div class="rk-dw-act-art-wrap">
+                        <img class="rk-dw-act-art" src="${esc(sp.album_art_url)}" alt="${esc(sp.album || 'Album Art')}" />
+                    </div>
+                    <div class="rk-dw-act-details">
+                        <div class="rk-dw-act-title" title="${esc(sp.song)}">${esc(sp.song)}</div>
+                        <div class="rk-dw-act-sub" title="${esc(sp.artist)}">${esc(sp.artist)}</div>
+                        <div class="rk-dw-act-sub" title="${esc(sp.album)}">${esc(sp.album)}</div>
+                    </div>
+                </div>
+            `;
+
+            const lyricsStripHtml =
+                currentLyricsLines.length > 0
+                    ? `
+                <div class="rk-dw-lyrics-strip" id="rk-dw-lyrics-strip" title="Tıkla: 5-Dizeli Karaoke Modu">
+                    <span class="rk-dw-lyrics-icon">🎤</span>
+                    <span class="rk-dw-lyrics-text" id="rk-dw-current-lyric">♫</span>
+                </div>
+            `
+                    : isLyricsLoading
+                      ? `
+                <div class="rk-dw-lyrics-strip is-loading">
+                    <span class="rk-dw-lyrics-icon" style="opacity:0.6;">⏳</span>
+                    <span class="rk-dw-lyrics-text">Sözler yükleniyor...</span>
+                </div>
+            `
+                      : `
+                <div class="rk-dw-lyrics-strip is-not-found" title="Bu parça için söz bulunamadı">
+                    <span class="rk-dw-lyrics-icon" style="opacity:0.4;">♪</span>
+                    <span class="rk-dw-lyrics-text" style="opacity:0.6;font-style:italic;">Söz bulunamadı</span>
+                </div>
+            `;
+
+            topActivityHtml = `
+                <div class="rk-dw-activity" data-lyric-style="${esc(lyricStylePreference)}">
+                    <div class="rk-dw-act-header">
+                        ${partyHtml}
+                        <div class="rk-dw-act-tools">
+                            ${lyricsToggleBtn}
+                            ${styleToggleBtn}
+                            ${streamToggleBtn}
+                            <button type="button" class="rk-dw-lyric-btn" id="rk-dw-obs-btn" title="Yayın / OBS Modu (sadece şarkı)"><span>🎥</span></button>
+                            <div class="rk-dw-equalizer"><span></span><span></span><span></span><span></span><span></span></div>
+                        </div>
+                    </div>
+                    ${bodyContentHtml}
+                    <div class="rk-dw-progress-wrap">
+                        <span id="rk-dw-sp-elapsed">0:00</span>
+                        <div class="rk-dw-progress-bar">
+                            <div class="rk-dw-progress-fill" id="rk-dw-sp-fill"></div>
+                        </div>
+                        <span id="rk-dw-sp-total">0:00</span>
+                    </div>
+                    ${lyricsStripHtml}
+                </div>
+            `;
+        } else {
+            // Müzik yoksa: yayın/izleme (PreMiD gibi) kartı denir
+            const streamOrWatchAct = (data.activities || []).find((a) => a.type === 1 || a.type === 3);
+            if (streamOrWatchAct) {
+                const isStream = streamOrWatchAct.type === 1;
+                const largeImg = resolveAssetUrl(streamOrWatchAct.application_id, streamOrWatchAct.assets?.large_image);
+                topActivityHtml = `
+                    <div class="rk-dw-activity">
+                        <div class="rk-dw-act-header">
+                            <span class="rk-dw-act-badge">
+                                <span>${isStream ? '📡' : '📺'}</span>
+                                <span>${isStream ? 'Yayında' : 'İzliyor'}</span>
+                            </span>
+                        </div>
+                        <div class="rk-dw-act-body">
+                            ${largeImg ? `<div class="rk-dw-act-art-wrap"><img class="rk-dw-act-art" src="${esc(largeImg)}" alt="${esc(streamOrWatchAct.name)}" /></div>` : ''}
+                            <div class="rk-dw-act-details">
+                                <div class="rk-dw-act-title" title="${esc(streamOrWatchAct.name)}">${esc(streamOrWatchAct.name)}</div>
+                                ${streamOrWatchAct.details ? `<div class="rk-dw-act-sub" title="${esc(streamOrWatchAct.details)}">${esc(streamOrWatchAct.details)}</div>` : ''}
+                                ${streamOrWatchAct.state ? `<div class="rk-dw-act-sub" title="${esc(streamOrWatchAct.state)}">${esc(streamOrWatchAct.state)}</div>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // 2) Alt kart: oyun aktivitesi (type 0)
+        const gameAct = (data.activities || []).find((a) => a.type === 0);
+        if (gameAct) {
+            const largeImg = resolveAssetUrl(gameAct.application_id, gameAct.assets?.large_image);
+            const smallImg = resolveAssetUrl(gameAct.application_id, gameAct.assets?.small_image);
+
+            bottomActivityHtml = `
+                <div class="rk-dw-activity rk-dw-activity-game">
+                    <div class="rk-dw-act-header">
+                        <span class="rk-dw-act-badge">
+                            <span>🎮</span>
+                            <span>Oynuyor</span>
+                        </span>
+                    </div>
+                    <div class="rk-dw-act-body">
+                        ${
+                            largeImg
+                                ? `
+                            <div class="rk-dw-act-art-wrap">
+                                <img class="rk-dw-act-art" src="${esc(largeImg)}" alt="${esc(gameAct.name)}" />
+                                ${smallImg ? `<img class="rk-dw-act-small-art" src="${esc(smallImg)}" alt="badge" />` : ''}
+                            </div>
+                        `
+                                : ''
+                        }
+                        <div class="rk-dw-act-details">
+                            <div class="rk-dw-act-title" title="${esc(gameAct.name)}">${esc(gameAct.name)}</div>
+                            ${gameAct.details ? `<div class="rk-dw-act-sub" title="${esc(gameAct.details)}">${esc(gameAct.details)}</div>` : ''}
+                            ${gameAct.state ? `<div class="rk-dw-act-sub" title="${esc(gameAct.state)}">${esc(gameAct.state)}</div>` : ''}
+                            ${gameAct.timestamps?.start ? `<div class="rk-dw-act-time" id="rk-dw-elapsed-timer">00:00 süredir</div>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        const hasAnyActivity = Boolean(topActivityHtml || bottomActivityHtml);
+        let combinedActivitiesHtml = '';
+        if (topActivityHtml && bottomActivityHtml) {
+            combinedActivitiesHtml = topActivityHtml + bottomActivityHtml;
+        } else if (topActivityHtml) {
+            combinedActivitiesHtml = topActivityHtml;
+        } else if (bottomActivityHtml) {
+            combinedActivitiesHtml = bottomActivityHtml;
+        } else {
+            combinedActivitiesHtml = `
+                <div class="rk-dw-activity">
+                    <div class="rk-dw-idle">
+                        <span>✦</span> Şu an bir oyun veya müzik oynamıyor
+                    </div>
+                </div>
+            `;
+        }
+
+        el.innerHTML = `
+            <div class="rk-dw-resizer-left" id="rk-dw-resizer-left" title="Genişliği Ayarla (Sola Çek) • Çift Tık: Sıfırla"></div>
+            <div class="rk-dw-resizer-top" id="rk-dw-resizer-top" title="Yüksekliği Ayarla (Yukarı Çek) • Çift Tık: Sıfırla"></div>
+            <div class="rk-dw-resizer-corner" id="rk-dw-resizer-corner" title="Boyutu Ayarla (Çapraz Sürükle) • Çift Tık: Sıfırla"></div>
+            <div class="rk-dw-top">
+                <span class="rk-dw-brand">
+                    <svg viewBox="0 0 24 24"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.929 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.894.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/></svg>
+                    <span class="rk-dw-brand-title">DISCORD</span>
+                    <span class="rk-dw-brand-ver" title="Roketatar Discord sürümü">v${esc(rkWidgetVersion())}</span>
+                    <span class="rk-dw-pulse-dot"></span>
+                </span>
+                <div class="rk-dw-actions">
+                    <button type="button" class="rk-dw-btn" id="rk-dw-edit-btn" title="ID Değiştir / Ayarlar">⚙</button>
+                    <button type="button" class="rk-dw-btn" id="rk-dw-collapse-btn" title="Küçült">─</button>
+                </div>
+            </div>
+
+            <div class="rk-dw-profile" id="rk-dw-profile-head">
+                <div class="rk-dw-avatar-wrap">
+                    <img class="rk-dw-avatar" src="${esc(avatarUrl)}" alt="${esc(displayName)}" />
+                    <span class="rk-dw-status-badge ${esc(status)}"></span>
+                </div>
+                <div class="rk-dw-user-info">
+                    <div class="rk-dw-display-name">${esc(displayName)}</div>
+                    <div class="rk-dw-handle">${esc(handle)}</div>
+                    ${customStatusHtml}
+                </div>
+                ${
+                    isCollapsed && isSpotify
+                        ? `
+                    <div class="rk-dw-equalizer" style="height:11px;margin-left:4px;">
+                        <span></span><span></span><span></span>
+                    </div>
+                `
+                        : ''
+                }
+            </div>
+
+            ${combinedActivitiesHtml}
+        `;
+
+        // Aktivite yoksa (müzik/oyun oynamıyor) alt ölü boşluk kalmasın: sabit yüksekliği kaldır.
+        if (widgetEl && !isCollapsed) {
+            if (!hasAnyActivity) widgetEl.style.height = '';
+            else if (customHeight) widgetEl.style.height = customHeight + 'px';
+        }
+
+        initResizers();
+
+        // Üst çubuktan sürükleme — konum HOST'a (widgetEl) yazılmalı; el shadow içi sarmalayıcı
+        const topBarEl = el.querySelector('.rk-dw-top');
+        if (topBarEl) bindWidgetDrag(widgetEl, topBarEl);
+        // Küçültülmüş (hap) görünümde tüm yüzeyden sürükle
+        if (isCollapsed) bindWidgetDrag(widgetEl, el);
+
+        // İçerik boyutu değişince (hap→açık geçişi, satır ekleme vb.) alt kenar ekran dışına taşmasın
+        requestAnimationFrame(() => {
+            try {
+                reclampWidgetPos(widgetEl);
+            } catch (_) {
+                /* yut */
+            }
+        });
+
+        // OBS / yayın modu: sadece şarkı görünümü
+        el.classList.toggle('is-obs', isObsMode && !isCollapsed);
+        const obsBtn = el.querySelector('#rk-dw-obs-btn');
+        if (obsBtn) {
+            obsBtn.classList.toggle('is-active', isObsMode);
+            obsBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                isObsMode = !isObsMode;
+                try {
+                    localStorage.setItem('rk_dw_obs_mode', isObsMode ? '1' : '0');
+                } catch (_) {
+                    console.warn('[Roketatar] storage hatası:', _);
+                }
+                el.classList.toggle('is-obs', isObsMode && !isCollapsed);
+                obsBtn.classList.toggle('is-active', isObsMode);
+            });
+        }
+
+        // İlerleme çubuğu tıklanabilir → parçayı Spotify'da aç
+        const progressBarEl = el.querySelector('.rk-dw-progress-bar');
+        if (progressBarEl) {
+            progressBarEl.title = "Şarkıyı Spotify'da aç";
+            progressBarEl.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const spNow = getActiveMusicSession(currentPresence);
+                const tid = spNow && spNow.type === 'spotify' ? String(spNow.track_id || '') : '';
+                if (/^[A-Za-z0-9]{22}$/.test(tid)) {
+                    window.open('https://open.spotify.com/track/' + tid, '_blank', 'noopener');
+                }
+            });
+        }
+
+        // Albüm kapağı rengini accent'e uygula
+        try {
+            const spForColor = getActiveMusicSession(currentPresence);
+            applyAlbumAccent(el, spForColor && spForColor.album_art_url ? spForColor.album_art_url : '');
+        } catch (_) {
+            /* yut */
+        }
+
+        const collapseBtn = el.querySelector('#rk-dw-collapse-btn');
+        if (collapseBtn) {
+            collapseBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                preserveWidgetCenter(widgetEl, () => {
+                    saveCollapsed(true);
+                    renderPresence(currentPresence);
+                });
+            });
+        }
+
+        const editBtn = el.querySelector('#rk-dw-edit-btn');
+        if (editBtn) {
+            editBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                isEditing = true;
+                renderSetupView();
+            });
+        }
+
+        const toggleLyricsBtn = el.querySelector('#rk-dw-toggle-lyrics');
+        if (toggleLyricsBtn) {
+            toggleLyricsBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                showWidget5Line = !showWidget5Line;
+                saveViewMode(showWidget5Line ? 'lyrics' : 'cover');
+                renderPresence(currentPresence);
+            });
+        }
+
+        const toggleStyleBtn = el.querySelector('#rk-dw-toggle-style');
+        if (toggleStyleBtn) {
+            toggleStyleBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                cycleLyricStyle();
+            });
+        }
+
+        const toggleStreamBtn = el.querySelector('#rk-dw-toggle-stream');
+        if (toggleStreamBtn) {
+            toggleStreamBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                isFloatingLyricsEnabled = !isFloatingLyricsEnabled;
+                saveFloatingLyrics(isFloatingLyricsEnabled);
+                updateFloatingStreamVisibility();
+                renderPresence(currentPresence);
+            });
+        }
+
+        const lyricsStrip = el.querySelector('#rk-dw-lyrics-strip');
+        if (lyricsStrip) {
+            lyricsStrip.addEventListener('click', (e) => {
+                e.stopPropagation();
+                showWidget5Line = true;
+                saveViewMode('lyrics');
+                renderPresence(currentPresence);
+            });
+        }
+
+        if (isCollapsed) {
+            el.onclick = () =>
+                preserveWidgetCenter(widgetEl, () => {
+                    saveCollapsed(false);
+                    renderPresence(currentPresence);
+                });
+        } else {
+            el.onclick = null;
+        }
+
+        // 5 satırlık sahnede bir satıra tıklayınca o satıra senkronla
+        el.querySelectorAll('.rk-dw-5line-slot').forEach((slotEl) => {
+            slotEl.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const idx = parseInt(slotEl.getAttribute('data-idx'), 10);
+                if (!isNaN(idx) && idx >= 0 && idx < currentLyricsLines.length) {
+                    const targetLine = currentLyricsLines[idx];
+                    const musicSession = getActiveMusicSession(currentPresence);
+                    if (musicSession && targetLine) {
+                        const cleanKey = `${cleanSongTitle(musicSession.song)}_${cleanSongTitle(musicSession.artist)}`.toLowerCase();
+                        const newOffsetMs = Math.round(targetLine.time * 1000 - lastValidElapsedMs);
+                        savePerTrackOffset(cleanKey, newOffsetMs);
+                        showSyncToast(`🎯 "${targetLine.text.slice(0, 24)}..." satırına senkronlandı (${newOffsetMs > 0 ? '+' : ''}${newOffsetMs}ms)`);
+                        updateLiveTick();
+                    }
+                }
+            });
+        });
+
+        // Doğrudan Milisaniye (ms) Girişi & Stepper Butonları
+        const msInput = el.querySelector('#rk-dw-sync-ms-input');
+        const applyMsOffset = (newMs) => {
+            const musicSession = getActiveMusicSession(currentPresence);
+            if (!musicSession) return;
+            const cleanKey = `${cleanSongTitle(musicSession.song)}_${cleanSongTitle(musicSession.artist)}`.toLowerCase();
+            savePerTrackOffset(cleanKey, Math.round(newMs));
+            if (msInput && document.activeElement !== msInput) msInput.value = Math.round(newMs);
+            showSyncToast(`🎯 Senkron ayarlandı: ${newMs > 0 ? '+' : ''}${Math.round(newMs)}ms`, 1800);
+            updateLiveTick();
+        };
+
+        if (msInput) {
+            const clampMs = (v) => Math.max(-60000, Math.min(60000, Math.round(v)));
+            const readMs = () => {
+                const raw = parseInt(msInput.value, 10);
+                return isNaN(raw) ? null : clampMs(raw);
+            };
+            let msDebounce = null;
+            msInput.addEventListener('click', (e) => e.stopPropagation());
+            msInput.addEventListener('change', () => {
+                const val = readMs();
+                if (val !== null) applyMsOffset(val);
+            });
+            // Yazarken canlı uygula (blur/Enter beklemeden) — 1ms hassasiyet
+            msInput.addEventListener('input', () => {
+                clearTimeout(msDebounce);
+                msDebounce = setTimeout(() => {
+                    if (document.activeElement !== msInput) return;
+                    const val = readMs();
+                    if (val !== null) applyMsOffset(val);
+                }, 120);
+            });
+            msInput.addEventListener('keydown', (e) => {
+                e.stopPropagation();
+                if (e.key === 'Enter') {
+                    const val = readMs();
+                    if (val !== null) applyMsOffset(val);
+                    msInput.blur();
+                } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                    // Ok tuşları: 1ms ince ayar (Shift ile 10ms)
+                    e.preventDefault();
+                    const stepSize = e.shiftKey ? 10 : 1;
+                    const cur = readMs();
+                    if (cur === null) return;
+                    const next = clampMs(cur + (e.key === 'ArrowUp' ? stepSize : -stepSize));
+                    msInput.value = String(next);
+                    applyMsOffset(next);
+                }
+            });
+        }
+
+        const stepMinus = el.querySelector('#rk-dw-sync-step-minus');
+        if (stepMinus) {
+            stepMinus.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const musicSession = getActiveMusicSession(currentPresence);
+                if (!musicSession) return;
+                const cleanKey = `${cleanSongTitle(musicSession.song)}_${cleanSongTitle(musicSession.artist)}`.toLowerCase();
+                let currentOffset = perTrackOffsets[cleanKey] !== undefined ? perTrackOffsets[cleanKey] : currentTrackAutoOffsetMs + lyricOffsetMs;
+                applyMsOffset(currentOffset - 50);
+            });
+        }
+
+        const stepPlus = el.querySelector('#rk-dw-sync-step-plus');
+        if (stepPlus) {
+            stepPlus.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const musicSession = getActiveMusicSession(currentPresence);
+                if (!musicSession) return;
+                const cleanKey = `${cleanSongTitle(musicSession.song)}_${cleanSongTitle(musicSession.artist)}`.toLowerCase();
+                let currentOffset = perTrackOffsets[cleanKey] !== undefined ? perTrackOffsets[cleanKey] : currentTrackAutoOffsetMs + lyricOffsetMs;
+                applyMsOffset(currentOffset + 50);
+            });
+        }
+
+        // Hızlı nudge düğmeleri: -500 / -100 / sıfırla / +100 / +500 ms
+        el.querySelectorAll('.rk-dw-sync-btn').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const nudge = parseInt(btn.getAttribute('data-nudge'), 10);
+                const musicSession = getActiveMusicSession(currentPresence);
+                if (!musicSession) return;
+                const cleanKey = `${cleanSongTitle(musicSession.song)}_${cleanSongTitle(musicSession.artist)}`.toLowerCase();
+                let currentOffset = perTrackOffsets[cleanKey] !== undefined ? perTrackOffsets[cleanKey] : currentTrackAutoOffsetMs + lyricOffsetMs;
+                if (nudge === 0) {
+                    clearPerTrackOffset(cleanKey);
+                    const defVal = currentTrackAutoOffsetMs + lyricOffsetMs;
+                    if (msInput) msInput.value = Math.round(defVal);
+                    updateLiveTick();
+                } else {
+                    applyMsOffset(currentOffset + nudge);
+                }
+            });
+        });
+
+        updateFloatingStreamVisibility();
+        updateLiveTick();
+    }
+
+    // ============================================================
+    // Canlı zamanlayıcı — söz/ilerleme her karede duvar saatinden hesaplanır
+    // ============================================================
+    // Canlı saat: ilerlemeyi ve söz penceresini duvar saatinden yeniden hesaplar.
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
