@@ -3372,6 +3372,185 @@
     // Canlı zamanlayıcı — söz/ilerleme her karede duvar saatinden hesaplanır
     // ============================================================
     // Canlı saat: ilerlemeyi ve söz penceresini duvar saatinden yeniden hesaplar.
+    function updateLiveTick() {
+        // Sekme arka plandayken boşuna DOM işi yapma (zaman duvar saatinden hesaplandığı için geri dönünce doğru devam eder)
+        if (document.hidden) return;
+
+        const musicSession = getActiveMusicSession(currentPresence);
+        if (!musicSession) {
+            if (floatingStreamEl && floatingStreamEl.innerHTML !== '') {
+                floatingStreamEl.innerHTML = '';
+                currentConstellationLineIdx = -1;
+                currentConstellationWordIdx = -1;
+            }
+            return;
+        }
+
+        const sp = musicSession;
+        const curTrackKey = `${sp.track_id || sp.song}`.toLowerCase();
+        const rawStart = sp.timestamps?.start || 0;
+        const rawEnd = sp.timestamps?.end || 0;
+
+        if (rawEnd > rawStart) {
+            lastKnownTrackDurationMs = rawEnd - rawStart;
+        }
+        const total = lastKnownTrackDurationMs || Math.max(0, rawEnd - rawStart);
+
+        // Şarkı Değişimi Tespiti: Anında temizlik ve sıfır gecikmeli geçiş
+        if (lastTrackId !== curTrackKey) {
+            lastTrackId = curTrackKey;
+            lastKnownTrackDurationMs = rawEnd > rawStart ? rawEnd - rawStart : 0;
+            lastValidElapsedMs = 0;
+            lastValidTrackStart = rawStart;
+            lastActiveLyricIdx = -1;
+            currentConstellationLineIdx = -1;
+            currentConstellationWordIdx = -1;
+            if (floatingStreamEl) floatingStreamEl.innerHTML = '';
+
+            // Eski şarkının sözlerini hemen sıfırla, yeni şarkının sözlerini anında yükle
+            currentLyricsLines = [];
+            currentLyricsTrackId = null;
+            isLyricsLoading = true;
+            lastRenderedPresenceSignature = '';
+            if (currentPresence && !isEditing) renderPresence(currentPresence);
+
+            const lyricLineEl = rkGet('rk-dw-current-lyric');
+            if (lyricLineEl) lyricLineEl.textContent = '...';
+            const widgetStage = rkGet('rk-dw-widget-5line');
+            if (widgetStage) widgetStage.innerHTML = '';
+
+            const durationSec = rawEnd > rawStart ? (rawEnd - rawStart) / 1000 : 0;
+            tryLoadLyricsSync(sp.track_id || sp.song, sp.song, sp.artist, durationSec);
+            fetchLyrics(sp.track_id || sp.song, sp.song, sp.artist, sp.album, durationSec, sp.type);
+        }
+
+        // İlerleme Hesabı: Yumuşak & Monoton İlerleme (Jitter ve Donma Önleyici Filtre)
+        let elapsed = lastValidElapsedMs;
+        const now = serverNow();
+
+        if (sp.isPaused) {
+            // Şarkı / video DURAKLATILDI (PreMiD veya Spotify Pause):
+            // Saniye sayacı ve sözler dondurulur, süre asla ileri gitmez!
+            elapsed = lastValidElapsedMs;
+        } else if (rawStart > 0) {
+            const rawElapsed = Math.max(0, now - rawStart);
+            const clampedElapsed = total > 0 ? Math.min(total + 10000, rawElapsed) : rawElapsed;
+
+            // Seek / Parça değişimi tespiti:
+            if (lastValidTrackStart !== rawStart || Math.abs(clampedElapsed - lastValidElapsedMs) > 3000) {
+                elapsed = clampedElapsed;
+                lastActiveLyricIdx = -999;
+                currentConstellationLineIdx = -1;
+                currentConstellationWordIdx = -1;
+            } else {
+                // Doğal, kesintisiz, akıcı zaman akışı:
+                // Duvar saati (now - rawStart) doğrudan ve pürüzsüz akar, yapay gecikme veya donma yaşanmaz!
+                elapsed = clampedElapsed;
+            }
+            lastValidElapsedMs = elapsed;
+            lastValidTrackStart = rawStart;
+        }
+
+        // İlerleme çubuğu (Sadece değer değiştiğinde DOM güncellemesi yapar)
+        const elapsedEl = rkGet('rk-dw-sp-elapsed');
+        const totalEl = rkGet('rk-dw-sp-total');
+        const fillEl = rkGet('rk-dw-sp-fill');
+
+        if (elapsedEl) {
+            const formatted = formatDuration(elapsed);
+            if (elapsedEl.__rk_text !== formatted) {
+                elapsedEl.textContent = formatted;
+                elapsedEl.__rk_text = formatted;
+            }
+        }
+        if (totalEl) {
+            const formattedTot = formatDuration(total);
+            if (totalEl.__rk_text !== formattedTot) {
+                totalEl.textContent = formattedTot;
+                totalEl.__rk_text = formattedTot;
+            }
+        }
+        if (fillEl) {
+            if (total > 0) {
+                const pct = Math.min(100, Math.max(0, (elapsed / total) * 100)).toFixed(1);
+                if (fillEl.__rk_pct !== pct) {
+                    fillEl.style.width = `${pct}%`;
+                    fillEl.__rk_pct = pct;
+                }
+            } else {
+                if (fillEl.__rk_pct !== '100') {
+                    fillEl.style.width = '100%';
+                    fillEl.__rk_pct = '100';
+                }
+            }
+        }
+
+        // Şarkı Sözleri: Akıllı Otomatik Senkron & Vurucu Dağılım
+        if (currentLyricsLines.length > 0) {
+            const cleanKey = `${cleanSongTitle(sp.song)}_${cleanSongTitle(sp.artist)}`.toLowerCase();
+            const trackCustomOffset = perTrackOffsets[cleanKey];
+
+            const effectiveOffsetMs = trackCustomOffset !== undefined ? trackCustomOffset : currentTrackAutoOffsetMs + lyricOffsetMs;
+
+            const currentAudioSec = (elapsed + effectiveOffsetMs) / 1000;
+
+            let activeIdx = -1;
+            for (let i = currentLyricsLines.length - 1; i >= 0; i--) {
+                if (currentAudioSec >= currentLyricsLines[i].time) {
+                    activeIdx = i;
+                    break;
+                }
+            }
+
+            if (activeIdx !== lastActiveLyricIdx) {
+                lastActiveLyricIdx = activeIdx;
+                let activeText = '♫';
+                if (activeIdx >= 0) {
+                    const lineRaw = currentLyricsLines[activeIdx].text;
+                    activeText = isInstrumentalLine(lineRaw) ? '♪ (Enstrümantal) ♪' : lineRaw;
+                }
+
+                // 1. Kompakt strip güncelleme
+                const lyricLineEl = rkGet('rk-dw-current-lyric');
+                if (lyricLineEl) {
+                    lyricLineEl.textContent = activeText;
+                }
+
+                // 2. Widget içi 5-Dizeli aşama güncelleme
+                const widgetStage = rkGet('rk-dw-widget-5line');
+                if (widgetStage) {
+                    update5LineStage(widgetStage, currentLyricsLines, activeIdx);
+                }
+
+                try {
+                    window.dispatchEvent(
+                        new CustomEvent('rk_spotify_lyric_update', {
+                            detail: { lyric: activeText, song: sp.song, artist: sp.artist }
+                        })
+                    );
+                } catch (_) {
+                    /* yut */
+                }
+            }
+
+            // 3. Forum solundaki serbest 2D beat-slam akışı
+            if (isFloatingLyricsEnabled) {
+                updateFloatingStreamStage(currentLyricsLines, activeIdx, currentAudioSec);
+            }
+        } else {
+            if (floatingStreamEl && floatingStreamEl.innerHTML !== '') {
+                floatingStreamEl.innerHTML = '';
+                currentConstellationLineIdx = -1;
+            }
+        }
+
+        const gameAct = (currentPresence.activities || []).find((a) => a.type === 0 && a.timestamps?.start);
+        if (gameAct) {
+            const timerEl = rkGet('rk-dw-elapsed-timer');
+            if (timerEl) timerEl.textContent = `${formatDuration(serverNow() - gameAct.timestamps.start)} süredir`;
+        }
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
