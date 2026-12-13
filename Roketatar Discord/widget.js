@@ -3599,6 +3599,32 @@
     // ============================================================
     // Lanyard WebSocket + REST yedeği, yeniden bağlanma
     // ============================================================
+    function cleanConnections() {
+        if (reconnectTimer) {
+            clearTimeout(reconnectTimer);
+            reconnectTimer = null;
+        }
+        if (ws) {
+            // Eski soketin handler'larını sök: kapanırken yeni soketi ezmesin / ikinci bağlantı açtırmasın
+            const old = ws;
+            ws = null;
+            old.onopen = old.onmessage = old.onerror = old.onclose = null;
+            try {
+                old.close();
+            } catch (_) {
+                /* yut */
+            }
+        }
+        if (heartbeatTimer) {
+            clearInterval(heartbeatTimer);
+            heartbeatTimer = null;
+        }
+        if (fallbackPollTimer) {
+            clearInterval(fallbackPollTimer);
+            fallbackPollTimer = null;
+        }
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
