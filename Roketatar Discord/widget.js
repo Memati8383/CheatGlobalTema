@@ -3625,6 +3625,18 @@
         }
     }
 
+    function scheduleReconnect() {
+        if (reconnectTimer) return;
+        reconnectAttempts++;
+        // 4s, 8s, 16s, 30s, 30s ... (üstel geri çekilme)
+        const delay = Math.min(30000, 4000 * Math.pow(2, Math.min(reconnectAttempts - 1, 3)));
+        reconnectTimer = setTimeout(() => {
+            reconnectTimer = null;
+            if (currentUserId && !ws) connectLanyard();
+        }, delay);
+    }
+
+    // Lanyard WebSocket bağlantısını açar; kapanınca üstel geri çekilme ile yeniden dener.
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
