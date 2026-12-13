@@ -3560,6 +3560,45 @@
         liveTickerTimer = setInterval(updateLiveTick, fast ? 80 : 300);
     }
 
+    function stopLiveTicker() {
+        if (liveTickerTimer) {
+            clearInterval(liveTickerTimer);
+            liveTickerTimer = null;
+        }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stopLiveTicker();
+        else {
+            startLiveTicker();
+            updateLiveTick();
+        }
+    });
+
+    document.addEventListener('focusout', (e) => {
+        if (e.target && e.target.id === 'rk-dw-sync-ms-input' && pendingRenderData) {
+            const data = pendingRenderData;
+            pendingRenderData = null;
+            setTimeout(() => {
+                if (data && !isEditing) renderPresence(data);
+            }, 0);
+        }
+    });
+
+    // Tema değişikliğini anında yakala (Roketatar Tema -> CustomEvent)
+    document.addEventListener('roketatar:theme-change', (e) => {
+        const pal = e && e.detail && e.detail.palette;
+        if (!pal) return;
+        const wEl = document.getElementById('rk-discord-widget');
+        if (wEl) wEl.setAttribute('data-soft-theme', pal);
+        if (rkShadowEl) rkShadowEl.setAttribute('data-soft-theme', pal);
+        const fEl = document.getElementById('rk-dw-floating-lyrics-stream');
+        if (fEl) fEl.setAttribute('data-soft-theme', pal);
+    });
+
+    // ============================================================
+    // Lanyard WebSocket + REST yedeği, yeniden bağlanma
+    // ============================================================
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
