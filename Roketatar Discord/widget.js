@@ -3551,6 +3551,15 @@
         }
     }
 
+    function startLiveTicker() {
+        if (liveTickerTimer) clearInterval(liveTickerTimer);
+        liveTickerTimer = null;
+        if (document.hidden) return;
+        // Söz (karaoke) varsa 80ms, yoksa 300ms — boşuna 12.5 Hz dönmeyiz; gizli sekmede durur
+        const fast = currentLyricsLines && currentLyricsLines.length > 0;
+        liveTickerTimer = setInterval(updateLiveTick, fast ? 80 : 300);
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
