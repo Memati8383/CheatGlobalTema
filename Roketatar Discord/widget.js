@@ -3637,6 +3637,97 @@
     }
 
     // Lanyard WebSocket bağlantısını açar; kapanınca üstel geri çekilme ile yeniden dener.
+    function connectLanyard() {
+        cleanConnections();
+        if (!currentUserId) {
+            renderSetupView();
+            return;
+        }
+
+        syncServerClock();
+        fetchRestFallback();
+
+        try {
+            const sock = new WebSocket('wss://api.lanyard.rest/socket');
+            ws = sock;
+
+            sock.onopen = () => {
+                if (ws !== sock) return;
+                if (fallbackPollTimer) {
+                    clearInterval(fallbackPollTimer);
+                    fallbackPollTimer = null;
+                }
+            };
+
+            sock.onmessage = (event) => {
+                if (ws !== sock) return;
+                try {
+                    const msg = JSON.parse(event.data);
+                    const { op, t, d } = msg;
+
+                    if (op === 1) {
+                        const interval = d.heartbeat_interval || 30000;
+                        if (heartbeatTimer) clearInterval(heartbeatTimer);
+                        heartbeatTimer = setInterval(() => {
+                            if (ws === sock && sock.readyState === WebSocket.OPEN) sock.send(JSON.stringify({ op: 3 }));
+                        }, interval);
+
+                        const monIds = getMonitoredIds();
+                        if (monIds.length > 1) {
+                            sock.send(JSON.stringify({ op: 2, d: { subscribe_to_ids: monIds } }));
+                        } else {
+                            sock.send(JSON.stringify({ op: 2, d: { subscribe_to_id: currentUserId } }));
+                        }
+                    }
+
+                    if (op === 0) {
+                        reconnectAttempts = 0;
+                        const effectivePartner = currentPartnerId;
+                        if (t === 'INIT_STATE') {
+                            if (typeof d === 'object' && d !== null && !d.discord_user && d[currentUserId]) {
+                                currentPresence = d[currentUserId];
+                                if (effectivePartner && d[effectivePartner]) partnerPresence = d[effectivePartner];
+                            } else {
+                                currentPresence = d;
+                            }
+                            if (!isEditing) renderPresence(currentPresence);
+                        } else if (t === 'PRESENCE_UPDATE') {
+                            const updatedId = d.user_id || d.discord_user?.id;
+                            if (updatedId === currentUserId) {
+                                currentPresence = d;
+                            } else if (updatedId && updatedId === effectivePartner) {
+                                partnerPresence = d;
+                            }
+                            if (!isEditing && currentPresence) renderPresence(currentPresence);
+                        }
+                    }
+                } catch (e) {
+                    console.error('[Roketatar Discord Widget] WS Parse Error:', e);
+                }
+            };
+
+            sock.onerror = () => {
+                if (ws !== sock) return;
+                startRestFallbackPolling();
+            };
+
+            sock.onclose = () => {
+                // Yalnızca GÜNCEL soket kapandıysa işlem yap; eski soketin olayı yenisini ezmesin
+                if (ws !== sock) return;
+                ws = null;
+                if (heartbeatTimer) {
+                    clearInterval(heartbeatTimer);
+                    heartbeatTimer = null;
+                }
+                startRestFallbackPolling();
+                scheduleReconnect();
+            };
+        } catch (e) {
+            startRestFallbackPolling();
+            scheduleReconnect();
+        }
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
