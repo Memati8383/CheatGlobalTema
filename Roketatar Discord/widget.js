@@ -3854,6 +3854,38 @@
     }
 
     // Güncelleme bildirimi: eklenti sürümü değiştiyse kullanıcıya bir kez toast göster.
+    function announceVersionUpdate() {
+        try {
+            if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) return;
+            if (!chrome.runtime || typeof chrome.runtime.getManifest !== 'function') return;
+            const cur = String(chrome.runtime.getManifest().version || '');
+            if (!cur) return;
+            const k = 'rk_dw_seen_version';
+            chrome.storage.local.get(k, (g) => {
+                const seen = g && g[k];
+                if (seen && String(seen) !== cur) {
+                    try {
+                        showSyncToast(`✨ Roketatar Discord güncellendi: ${seen} → ${cur}`, 4200);
+                    } catch (_) {
+                        /* yut */
+                    }
+                }
+                if (String(seen || '') !== cur) {
+                    try {
+                        chrome.storage.local.set({ [k]: cur });
+                    } catch (_) {
+                        /* yut */
+                    }
+                }
+            });
+        } catch (_) {
+            /* yut */
+        }
+    }
+
+    // ============================================================
+    // Başlatma — tercihleri yükle, önceki oturumun varlığını boncuk gibi göster
+    // ============================================================
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
