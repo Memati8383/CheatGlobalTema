@@ -3728,6 +3728,39 @@
         }
     }
 
+    async function fetchRestFallback() {
+        if (!currentUserId) return;
+        if (ws && ws.readyState === WebSocket.OPEN) {
+            if (fallbackPollTimer) {
+                clearInterval(fallbackPollTimer);
+                fallbackPollTimer = null;
+            }
+            return;
+        }
+        try {
+            const effectivePartner = currentPartnerId;
+            const promises = [fetchJson(`https://api.lanyard.rest/v1/users/${encodeURIComponent(currentUserId)}`).then((r) => r.json)];
+            if (effectivePartner) {
+                promises.push(fetchJson(`https://api.lanyard.rest/v1/users/${encodeURIComponent(effectivePartner)}`).then((r) => r.json));
+            }
+
+            const [userRes, partnerRes] = await Promise.all(promises);
+
+            if (userRes && userRes.success && userRes.data) {
+                currentPresence = userRes.data;
+            } else if (!currentPresence) {
+                renderSetupView('Kullanıcı Lanyard sunucusunda bulunamadı (discord.gg/lanyard).');
+                return;
+            }
+
+            if (partnerRes && partnerRes.success && partnerRes.data) partnerPresence = partnerRes.data;
+
+            if (!isEditing && currentPresence) renderPresence(currentPresence);
+        } catch (_) {
+            console.warn('[Roketatar] fetch/parse hatası:', _);
+        }
+    }
+
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
