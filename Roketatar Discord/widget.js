@@ -3886,6 +3886,51 @@
     // ============================================================
     // Başlatma — tercihleri yükle, önceki oturumun varlığını boncuk gibi göster
     // ============================================================
+    function init() {
+        announceVersionUpdate();
+        loadSavedPrefs(() => {
+            // Her sayfa açılışında eski "bulunamadı" negatif önbelleklerini temizle
+            try {
+                clearNotFoundCache();
+            } catch (_) {
+                /* yut */
+            }
+
+            // Sayfa açılır açılmaz önceki oturumun şarkısını ve sözlerini ANINDA yükle (0.00ms)
+            try {
+                const rawPres = sessionStorage.getItem('rk_dw_last_presence');
+                if (rawPres) {
+                    const parsedPres = JSON.parse(rawPres);
+                    if (parsedPres && parsedPres.discord_user) {
+                        currentPresence = parsedPres;
+                        renderPresence(parsedPres);
+                    }
+                }
+            } catch (_) {
+                console.warn('[Roketatar] fetch/parse hatası:', _);
+            }
+
+            startLiveTicker();
+            if (!currentUserId) renderSetupView();
+            else connectLanyard();
+        });
+    }
+
+    if (document.body) init();
+    else document.addEventListener('DOMContentLoaded', init, { once: true });
+
+    // Pencere boyutu değişince sürüklenmiş widget ekran dışına taşmasın
+    window.addEventListener(
+        'resize',
+        () => {
+            try {
+                if (widgetEl) reclampWidgetPos(widgetEl);
+            } catch (_) {
+                /* yut */
+            }
+        },
+        { passive: true }
+    );
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
