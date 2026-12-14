@@ -3761,6 +3761,99 @@
         }
     }
 
+    function startRestFallbackPolling() {
+        if (ws && ws.readyState === WebSocket.OPEN) return;
+        if (fallbackPollTimer) return;
+        fetchRestFallback();
+        fallbackPollTimer = setInterval(fetchRestFallback, 30000);
+    }
+
+    if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
+        chrome.runtime.onMessage.addListener((req) => {
+            if (req && req.type === 'RK_PAGE_RELOAD') {
+                // Yeni sürüm yüklendi: sayfayı yenile ki güncel içerik betiği çalışsın
+                try {
+                    location.reload();
+                } catch (_) {
+                    /* yut */
+                }
+                return;
+            }
+            if (req && req.action === 'UPDATE_DISCORD_ID' && req.id) {
+                saveUserId(req.id, req.partnerId || '');
+                isEditing = false;
+                connectLanyard();
+            } else if (req && req.action === 'UPDATE_SETTINGS') {
+                // ID ya da partner ID gerçekten değişti mi? (Kaydet her tıklandığında değil,
+                // sadece değer farklıysa yeniden bağlanıp eski/partner verisini temizleyelim)
+                const newId = req.id || currentUserId;
+                const newPartnerId = req.partnerId !== undefined ? req.partnerId || null : currentPartnerId;
+                const idChanged = !!req.id && req.id !== currentUserId;
+                const partnerChanged = req.partnerId !== undefined && newPartnerId !== currentPartnerId;
+
+                if (req.id) saveUserId(req.id, req.partnerId || '');
+
+                if (idChanged || partnerChanged) {
+                    // Eski WS aboneliği ve bellekteki eski presence/partner verisi temizlenmezse,
+                    // ID/partner değiştirilse bile widget eski kişiyle "birlikte dinliyormuş" gibi
+                    // görünmeye devam eder. Önce state'i sıfırla, sonra sokete yeniden bağlan.
+                    currentPresence = null;
+                    partnerPresence = null;
+                    if (!newPartnerId || (cachedPartner && cachedPartner.id !== newPartnerId)) {
+                        cachedPartner = null;
+                        try {
+                            localStorage.removeItem(STORAGE_KEY_CACHED_PARTNER);
+                        } catch (_) {
+                            console.warn('[Roketatar] storage hatası:', _);
+                        }
+                        if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+                            chrome.storage.local.remove(STORAGE_KEY_CACHED_PARTNER);
+                        }
+                    }
+                }
+
+                if (req.lyricStyle) saveLyricStyle(req.lyricStyle);
+                saveLyricsConfig(
+                    req.spotifyLyrics !== undefined ? req.spotifyLyrics : isSpotifyLyricsEnabled,
+                    req.ytLyrics !== undefined ? req.ytLyrics : isYouTubeLyricsEnabled,
+                    req.strictMatch !== undefined ? req.strictMatch : isStrictMatchEnabled,
+                    req.viewMode || viewModePreference,
+                    req.wordStretch !== undefined ? req.wordStretch : isWordStretchEnabled,
+                    req.autoSync !== undefined ? req.autoSync : isAutoSyncEnabled
+                );
+                currentLyricsTrackId = null;
+                clearNotFoundCache(); // ayar değişti (ör. Katı Doğrulama): "bulunamadı" kayıtları yeniden denensin
+
+                if (idChanged || partnerChanged) {
+                    isEditing = false;
+                    connectLanyard(); // yeni ID/partner ile soketi baştan kur
+                } else if (currentPresence && !isEditing) {
+                    renderPresence(currentPresence);
+                }
+            }
+        });
+    }
+
+    // Popup kapalıyken/yeniyken storage değişimi de widget'a yansısın.
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
+        chrome.storage.onChanged.addListener((changes, area) => {
+            if (area !== 'local' || !changes) return;
+            const keys = Object.keys(changes);
+            const relevant = keys.some((k) => k.startsWith('rk_') && k !== STORAGE_KEY_LRC_CACHE && k !== STORAGE_KEY_TRACK_OFFSETS && k !== STORAGE_KEY_CACHED_PARTNER);
+            if (!relevant) return;
+            loadSavedPrefs(() => {
+                if (currentPresence && !isEditing) {
+                    try {
+                        renderPresence(currentPresence);
+                    } catch (_) {
+                        /* yut */
+                    }
+                }
+            });
+        });
+    }
+
+    // Güncelleme bildirimi: eklenti sürümü değiştiyse kullanıcıya bir kez toast göster.
 })();
 // ---- Sessiz hata görünürlüğü: konsolda iz bırak, davranışı değiştirme ----
 window.addEventListener('error', (e) => {
