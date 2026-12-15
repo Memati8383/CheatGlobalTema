@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>Roketatar Discord Widget</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 320px;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #110e17;
+      color: #f4f4f8;
+      font-size: 13px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .header img {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+    }
+    .header h1 {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #fff;
+    }
+    .header p {
+      font-size: 11px;
+      color: #a0a6b2;
+    }
+    .field {
+      margin-bottom: 11px;
+    }
+    .label {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #bfa8f0;
+      margin-bottom: 5px;
+    }
+    .input-row {
+      display: flex;
+      gap: 6px;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      font-family: monospace;
+      font-size: 12px;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus {
+      border-color: #bfa8f0;
+      background: rgba(255, 255, 255, 0.08);
+      outline: 2px solid #bfa8f0;
+      outline-offset: 1px;
+    }
+    button:focus-visible,
+    .view-pill:focus-visible,
+    .opt-check input:focus-visible {
+      outline: 2px solid #bfa8f0;
+      outline-offset: 2px;
+    }
+    button.btn-primary {
+      width: 100%;
+      padding: 9px 0;
+      background: linear-gradient(135deg, #7c93ff, #bfa8f0);
+      color: #110e17;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      margin-top: 4px;
+    }
+    button.btn-primary:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+    .preview {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: none;
+    }
+    .preview.active {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .p-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      position: relative;
+    }
+    .p-avatar img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+    .p-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .p-name {
+      font-weight: 700;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .p-status {
+      font-size: 11px;
+      color: #52e5a0;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot.online { background: #3ba55d; }
+    .dot.idle { background: #faa81a; }
+    .dot.dnd { background: #ed4245; }
+    .dot.offline { background: #747f8d; }
+    .notice {
+      margin-top: 12px;
+      font-size: 11px;
+      line-height: 1.4;
+      color: #8c93a0;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 8px 10px;
+      border-radius: 6px;
+      border-left: 3px solid #7c93ff;
+    }
+    .notice a {
+      color: #bfa8f0;
+      text-decoration: none;
+    }
+    .msg {
+      margin-top: 7px;
+      font-size: 11px;
+      display: none;
+    }
+    .msg.err { color: #ff5c77; display: block; }
+    .msg.ok { color: #52e5a0; display: block; }
+    .options-box {
+      margin-top: 4px;
+      margin-bottom: 6px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .opt-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: #e0d7ec;
+      cursor: pointer;
+      user-select: none;
+    }
+    .opt-check input[type="checkbox"] {
+      accent-color: #a78bfa;
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+    .opt-check small {
+      font-size: 10px;
+      opacity: 0.65;
+    }
+    .view-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 4px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .view-btns {
+      display: flex;
+      gap: 5px;
+    }
+    .view-pill {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #ccc;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .view-pill.active {
+      background: #7c93ff;
+      border-color: #7c93ff;
+      color: #0b0910;
+    }
+    .view-row--spaced { margin-top: 6px; }
+    .view-label {
+      font-size: 10.5px;
+      color: #bfa8f0;
+      font-weight: 600;
+    }
+    .view-btns--wrap { flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <img src="icon48.png" alt="Roketatar logosu">
+    <div>
+      <h1>Discord Aktivite Widget</h1>
+      <p>CheatGlobal Canlı Durum Paneli</p>
+    </div>
+  </div>
+
+  <div class="field">
+    <label class="label" for="userId">Discord Kullanıcı ID (Sen)</label>
+    <input type="text" id="userId" placeholder="Örn: 1011211011736477766" spellcheck="false" autocomplete="off">
+  </div>
+
+  <div class="field">
+    <label class="label" for="partnerId">Partner / Arkadaş ID (2 Dinleyici İçin)</label>
+    <input type="text" id="partnerId" placeholder="Birlikte dinlediğin arkadaşının ID'si" spellcheck="false" autocomplete="off">
+  </div>
+
+  <div class="field">
+    <label class="label">Şarkı Sözü & Görünüm Ayarları</label>
+    <div class="options-box">
+      <label class="opt-check">
+        <input type="checkbox" id="spotifyLyrics" checked>
+        <span>Spotify Şarkı Sözleri (Karaoke)</span>
+      </label>
+      <label class="opt-check">
+        <input type="checkbox" id="ytLyrics">
+        <span>YouTube Şarkı Sözleri <small>(Klip introları sebebiyle önerilmez)</small></span>
+      </label>
+      <label class="opt-check">
+        <input type="checkbox" id="strictMatch" checked>
+        <span>Katı Doğrulama <small>(Söz yoksa rastgele şarkı çıkarma)</small></span>
+      </label>
+      <label class="opt-check">
+        <input type="checkbox" id="wordStretch" checked>
+        <span>Canlı Harf Uzatma <small>(iyisin tabiiiii)</small></span>
+      </label>
+      <label class="opt-check">
+        <input type="checkbox" id="autoSync" checked>
+        <span>Otomatik Şarkı Kalibrasyonu <small>(LRC ofset etiketi)</small></span>
+      </label>
+      <div class="view-row">
+        <span class="view-label">Görünüm:</span>
+        <div class="view-btns" role="group" aria-label="Görünüm modu">
+          <button type="button" class="view-pill active" id="btnModeCover" aria-pressed="true">Albüm Kapağı</button>
+          <button type="button" class="view-pill" id="btnModeLyrics" aria-pressed="false">Canlı Sözler</button>
+        </div>
+      </div>
+      <div class="view-row view-row--spaced">
+        <span class="view-label">Söz Stili:</span>
+        <div class="view-btns view-btns--wrap" id="lyricStyleBtns" role="group" aria-label="Söz stili">
+          <button type="button" class="view-pill active" data-style="aurora">✦ Aurora</button>
+          <button type="button" class="view-pill" data-style="neon">⚡ Neon</button>
+          <button type="button" class="view-pill" data-style="cinema">🎬 Sinema</button>
+          <button type="button" class="view-pill" data-style="classic">♫ Klasik</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-primary" id="saveBtn">💾 Ayarları Kaydet & Uygula</button>
+  <div class="msg" id="statusMsg"></div>
+
+  <div class="preview" id="userPreview">
+    <div class="p-avatar">
+      <img id="prevAvatar" src="" alt="Avatar">
+    </div>
+    <div class="p-info">
+      <div class="p-name" id="prevName">Kullanıcı</div>
+      <div class="p-status"><span class="dot online" id="prevDot"></span> <span id="prevStatusText">Çevrimiçi</span></div>
+    </div>
+  </div>
+
+  <div class="notice">
+    <strong>💡 Bilgi:</strong> İkiniz de aynı şarkıyı dinlediğinizde widget otomatik olarak <strong>"2 Dinleyici"</strong> rozeti ve çift avatar çıkartır. Hesabınızın <a href="https://discord.gg/lanyard" target="_blank">Lanyard Sunucusu</a>'nda olması yeterlidir.
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
