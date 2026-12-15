@@ -28,4 +28,8 @@
         return STATUS_UP_TO_DATE;
     }
 
+    function shouldReload(status) {
+        return status === STATUS_APPLIED_NEEDS_RELOAD;
+    }
+
 })(typeof self !== 'undefined' ? self : globalThis);
