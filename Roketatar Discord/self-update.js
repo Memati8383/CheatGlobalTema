@@ -64,6 +64,24 @@ function rkCmpPrerelease(a, b) {
     return 0;
 }
 
+function rkCmpVer(a, b) {
+    const pa = rkParseVer(a);
+    const pb = rkParseVer(b);
+    const n = Math.max(pa.nums.length, pb.nums.length);
+    for (let i = 0; i < n; i++) {
+        const x = pa.nums[i] || 0;
+        const y = pb.nums[i] || 0;
+        if (x !== y) return x > y ? 1 : -1;
+    }
+    return rkCmpPrerelease(pa.pre, pb.pre);
+}
+
+// ---------------------------------------------------------------- imza & sha256
+
+// Ed25519 SPKI açık anahtar (base64) — keys/update_signing.pub ile aynı pin.
+// GENERATED — elle düzenlemeyin (scripts/gen_pubkey_const.py)
+const RK_UPDATE_PUBKEY_SPKI = 'MCowBQYDK2VwAyEAjieGbqXxDbGzNp4ViJqEMwueF5o4mXXrGNhP2ZBGCKI=';
+
 (async function rkHandlePendingReload() {
     try {
         const data = await chrome.storage.local.get(RK_PENDING_RELOAD_KEY);
