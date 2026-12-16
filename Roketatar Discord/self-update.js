@@ -39,6 +39,31 @@ function rkParseVer(v) {
     return { nums, pre: preParts };
 }
 
+function rkCmpPrerelease(a, b) {
+    if (!a && !b) return 0;
+    if (!a) return 1; // prerelease yok -> release, prerelease'ten büyük
+    if (!b) return -1;
+    const n = Math.max(a.length, b.length);
+    for (let i = 0; i < n; i++) {
+        const x = a[i];
+        const y = b[i];
+        if (x === undefined) return -1;
+        if (y === undefined) return 1;
+        const xn = /^\d+$/.test(x);
+        const yn = /^\d+$/.test(y);
+        if (xn && yn) {
+            const xi = parseInt(x, 10);
+            const yi = parseInt(y, 10);
+            if (xi !== yi) return xi < yi ? -1 : 1;
+        } else if (xn !== yn) {
+            return xn ? -1 : 1; // numerik < alfanumerik
+        } else if (x !== y) {
+            return x < y ? -1 : 1;
+        }
+    }
+    return 0;
+}
+
 (async function rkHandlePendingReload() {
     try {
         const data = await chrome.storage.local.get(RK_PENDING_RELOAD_KEY);
