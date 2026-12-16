@@ -1,0 +1,89 @@
+// Roketatar — ortak otomatik güncelleme modülü (service worker)
+// background.js tarafından importScripts() ile yüklenir (önce update-store.js).
+//
+// Fail-closed akış: crx.sha256.sig -> CRX hash -> build_manifest.json.sig -> her dosya hash'i.
+// Herhangi biri tutmazsa staging silinir, kayıtlı `verified` kaydına DOKUNULMAZ, reload YOK.
+// Hepsi geçerse tek yazmayla verified (+ önceki nesil) yazılır, SONRA reload edilir.
+// Durum makinesi update-store.js içindedir (saf mantık, chrome.* yok, adaptörle enjekte edilir).
+'use strict';
+
+const RK_VERIFIED_KEY = 'rk_update_verified';
+const RK_VERIFIED_PREV_KEY = 'rk_update_verified_prev';
+const RK_PENDING_RELOAD_KEY = 'rk_pending_tab_reload';
+const RK_LAST_RELOAD_KEY = 'rk_last_reload';
+const RK_RELOAD_WINDOW_MS = 10 * 60 * 1000;
+const RK_FORUM_TAB_URLS = ['*://cheatglobal.com/*', '*://*.cheatglobal.com/*'];
+
+// ---------------------------------------------------------------- sürüm karşılaştırma
+
+// Segment sayısı sınırsız; "-" sonrası prerelease; hatalı girdi sessizce 0 olmaz, throw eder.
+function rkParseVer(v) {
+    const s = String(v == null ? '' : v).trim();
+    if (!s) throw new Error('rkParseVer: bos surum');
+    const dash = s.indexOf('-');
+    const core = dash === -1 ? s : s.slice(0, dash);
+    const pre = dash === -1 ? null : s.slice(dash + 1);
+    if (!core) throw new Error('rkParseVer: gecersiz surum ' + s);
+    const nums = core.split('.').map((seg) => {
+        if (!/^\d+$/.test(seg)) throw new Error('rkParseVer: numerik olmayan segment ' + seg);
+        return parseInt(seg, 10);
+    });
+    let preParts = null;
+    if (pre !== null) {
+        if (!pre) throw new Error('rkParseVer: bos prerelease ' + s);
+        preParts = pre.split('.').map((p) => {
+            if (p === '') throw new Error('rkParseVer: bos prerelease segmenti ' + s);
+            return p;
+        });
+    }
+    return { nums, pre: preParts };
+}
+
+(async function rkHandlePendingReload() {
+    try {
+        const data = await chrome.storage.local.get(RK_PENDING_RELOAD_KEY);
+        const ts = Number(data && data[RK_PENDING_RELOAD_KEY]) || 0;
+        if (!ts) return;
+        await chrome.storage.local.remove(RK_PENDING_RELOAD_KEY);
+        if (Date.now() - ts > 120000) return;
+        setTimeout(async () => {
+            try {
+                const tabs = await rkQueryForumTabs();
+                for (const t of tabs) {
+                    try {
+                        chrome.tabs.reload(t.id);
+                    } catch (_) {
+                        /* yut */
+                    }
+                }
+            } catch (_) {
+                /* yut */
+            }
+        }, 900);
+    } catch (_) {
+        /* yut */
+    }
+})();
+
+// Birim testleri için dışa açık (davranış değişmez).
+try {
+    self.__rkTestExports = Object.assign(self.__rkTestExports || {}, {
+        rkCmpVer,
+        rkParseVer,
+        rkShouldUpdate,
+        rkShouldReload,
+        rkCheckSelfUpdate,
+        rkGetLastStatus,
+        rkQueryForumTabs,
+        rkStageUpdate,
+        rkCommitVerified,
+        rkStartupState,
+        rkClearStaging,
+        rkRollback,
+        rkGetStore,
+        rkVerifyManifest,
+        rkSha256Hex
+    });
+} catch (_) {
+    console.warn('[Roketatar] doğrulama adımı hatası:', _);
+}
