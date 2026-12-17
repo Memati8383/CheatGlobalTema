@@ -106,6 +106,11 @@ function rkHex(bytes) {
     return out;
 }
 
+async function rkSha256Hex(buf) {
+    const digest = await crypto.subtle.digest('SHA-256', buf);
+    return rkHex(new Uint8Array(digest));
+}
+
 (async function rkHandlePendingReload() {
     try {
         const data = await chrome.storage.local.get(RK_PENDING_RELOAD_KEY);
