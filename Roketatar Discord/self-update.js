@@ -89,6 +89,17 @@ function rkB64ToBytes(b64) {
     return out;
 }
 
+async function rkVerifyManifest(rawText, sigB64) {
+    try {
+        if (!sigB64) return false;
+        const key = await crypto.subtle.importKey('spki', rkB64ToBytes(RK_UPDATE_PUBKEY_SPKI), { name: 'Ed25519' }, false, ['verify']);
+        const rawBytes = new TextEncoder().encode(String(rawText));
+        return await crypto.subtle.verify({ name: 'Ed25519' }, key, rkB64ToBytes(sigB64.trim()), rawBytes);
+    } catch (_) {
+        return false;
+    }
+}
+
 (async function rkHandlePendingReload() {
     try {
         const data = await chrome.storage.local.get(RK_PENDING_RELOAD_KEY);
