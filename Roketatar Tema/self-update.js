@@ -111,6 +111,18 @@ async function rkSha256Hex(buf) {
     return rkHex(new Uint8Array(digest));
 }
 
+async function rkFetchText(url) {
+    try {
+        const res = await fetch(url + '?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) return null;
+        return await res.text();
+    } catch (_) {
+        return null;
+    }
+}
+
+// Koşullu istek: If-None-Match ile ETag; 304'te gövde yok, bayt indirilmez.
+// cache-buster (?t=) YOK — ETag/304'u bozar.
 (async function rkHandlePendingReload() {
     try {
         const data = await chrome.storage.local.get(RK_PENDING_RELOAD_KEY);
