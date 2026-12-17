@@ -82,6 +82,13 @@ function rkCmpVer(a, b) {
 // GENERATED — elle düzenlemeyin (scripts/gen_pubkey_const.py)
 const RK_UPDATE_PUBKEY_SPKI = 'MCowBQYDK2VwAyEAjieGbqXxDbGzNp4ViJqEMwueF5o4mXXrGNhP2ZBGCKI=';
 
+function rkB64ToBytes(b64) {
+    const bin = atob(String(b64 || '').replace(/\s+/g, ''));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+}
+
 (async function rkHandlePendingReload() {
     try {
         const data = await chrome.storage.local.get(RK_PENDING_RELOAD_KEY);
