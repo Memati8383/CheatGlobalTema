@@ -153,6 +153,14 @@ function rkShouldUpdate(remoteVersion, localVersion) {
 }
 
 // Reload kararı tek yerden: yalnızca zincir uçtan uca doğrulanınca true.
+function rkShouldReload(status) {
+    return status === RK_STATUS_APPLIED_NEEDS_RELOAD;
+}
+
+// ---------------------------------------------------------------- adaptör (store'a geçirilir)
+
+let RK_STORE = null;
+
 (async function rkHandlePendingReload() {
     try {
         const data = await chrome.storage.local.get(RK_PENDING_RELOAD_KEY);
