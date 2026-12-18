@@ -123,6 +123,20 @@ async function rkFetchText(url) {
 
 // Koşullu istek: If-None-Match ile ETag; 304'te gövde yok, bayt indirilmez.
 // cache-buster (?t=) YOK — ETag/304'u bozar.
+async function rkFetchConditional(url, etag) {
+    try {
+        const headers = {};
+        if (etag) headers['If-None-Match'] = String(etag);
+        const res = await fetch(url, { cache: 'no-store', headers });
+        if (res.status === 304) return { status: 304, ok: false, body: null, etag: etag || null };
+        const body = await res.text();
+        const newEtag = res.headers && typeof res.headers.get === 'function' ? res.headers.get('etag') : null;
+        return { status: res.status, ok: !!res.ok, body, etag: newEtag };
+    } catch (_) {
+        return { status: 0, ok: false, body: null, etag: null };
+    }
+}
+
 (async function rkHandlePendingReload() {
     try {
         const data = await chrome.storage.local.get(RK_PENDING_RELOAD_KEY);
