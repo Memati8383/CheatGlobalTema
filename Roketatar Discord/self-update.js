@@ -148,6 +148,11 @@ async function rkFetchBuf(url) {
 }
 
 // Downgrade kilidi kararı: yalnız daha yüksek sürüm güncelleme sayılır.
+function rkShouldUpdate(remoteVersion, localVersion) {
+    return rkCmpVer(remoteVersion, localVersion) > 0;
+}
+
+// Reload kararı tek yerden: yalnızca zincir uçtan uca doğrulanınca true.
 (async function rkHandlePendingReload() {
     try {
         const data = await chrome.storage.local.get(RK_PENDING_RELOAD_KEY);
