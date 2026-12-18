@@ -137,6 +137,17 @@ async function rkFetchConditional(url, etag) {
     }
 }
 
+async function rkFetchBuf(url) {
+    try {
+        const res = await fetch(url + '?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) return null;
+        return await res.arrayBuffer();
+    } catch (_) {
+        return null;
+    }
+}
+
+// Downgrade kilidi kararı: yalnız daha yüksek sürüm güncelleme sayılır.
 (async function rkHandlePendingReload() {
     try {
         const data = await chrome.storage.local.get(RK_PENDING_RELOAD_KEY);
