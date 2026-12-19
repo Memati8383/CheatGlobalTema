@@ -194,6 +194,11 @@ async function rkCommitVerified() {
     return (await s.commit()) !== null;
 }
 
+function rkClearStaging() {
+    const s = rkGetStore();
+    if (s) s.clearStaging();
+}
+
 (async function rkHandlePendingReload() {
     try {
         const data = await chrome.storage.local.get(RK_PENDING_RELOAD_KEY);
