@@ -180,6 +180,14 @@ function rkGetStore() {
 }
 
 // Dışa açık ince sarmalayıcılar (davranış store içinde).
+async function rkStageUpdate(baseUrl, crxName) {
+    const s = rkGetStore();
+    if (!s) return { ok: false, error: 'store yok' };
+    const r = await s.stage(baseUrl, crxName);
+    if (!r.ok) console.warn('[rk] güncelleme doğrulanamadı: ' + r.error);
+    return r;
+}
+
 (async function rkHandlePendingReload() {
     try {
         const data = await chrome.storage.local.get(RK_PENDING_RELOAD_KEY);
