@@ -188,6 +188,12 @@ async function rkStageUpdate(baseUrl, crxName) {
     return r;
 }
 
+async function rkCommitVerified() {
+    const s = rkGetStore();
+    if (!s) return false;
+    return (await s.commit()) !== null;
+}
+
 (async function rkHandlePendingReload() {
     try {
         const data = await chrome.storage.local.get(RK_PENDING_RELOAD_KEY);
