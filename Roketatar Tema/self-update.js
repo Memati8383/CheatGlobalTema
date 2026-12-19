@@ -161,6 +161,25 @@ function rkShouldReload(status) {
 
 let RK_STORE = null;
 
+function rkGetStore() {
+    if (RK_STORE) return RK_STORE;
+    if (typeof RKUpdateStore === 'undefined') return null;
+    RK_STORE = RKUpdateStore.createUpdateStore({
+        storage: {
+            get: (k) => chrome.storage.local.get(k),
+            set: (o) => chrome.storage.local.set(o)
+        },
+        fetchText: rkFetchText,
+        fetchBuf: rkFetchBuf,
+        verify: rkVerifyManifest,
+        sha256Hex: rkSha256Hex,
+        fetchConditional: rkFetchConditional,
+        now: () => Date.now()
+    });
+    return RK_STORE;
+}
+
+// Dışa açık ince sarmalayıcılar (davranış store içinde).
 (async function rkHandlePendingReload() {
     try {
         const data = await chrome.storage.local.get(RK_PENDING_RELOAD_KEY);
