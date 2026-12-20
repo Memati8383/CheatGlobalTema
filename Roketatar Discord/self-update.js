@@ -250,6 +250,114 @@ async function rkQueryForumTabs() {
     }
 }
 
+async function rkCheckSelfUpdate(manifestUrl, crxName) {
+    try {
+        const baseUrl = manifestUrl.replace(/[^/]*$/, '');
+        const local = chrome.runtime.getManifest().version;
+
+        // Hafif sonda: tek koşullu istek. 304 ya da sürüm eşitse tam indirme yok.
+        const store = rkGetStore();
+        if (store && typeof store.probe === 'function') {
+            const pr = await store.probe(baseUrl, local);
+            if (!pr.needFull) {
+                RK_LAST_STATUS = 'UP_TO_DATE';
+                return;
+            }
+        }
+
+        const st = await rkStageUpdate(baseUrl, crxName || 'crx.crx');
+        if (!st.ok) {
+            RK_LAST_STATUS = RK_STATUS_REJECTED;
+            return;
+        }
+
+        let cmp;
+        try {
+            cmp = rkCmpVer(st.version, local);
+        } catch (e) {
+            console.warn('[rk] sürüm ayrıştırılamadı: ' + String((e && e.message) || e));
+            rkClearStaging();
+            RK_LAST_STATUS = RK_STATUS_REJECTED;
+            return;
+        }
+
+        // Downgrade kilidi: aynı veya daha düşük sürüm atlanır (geri dönüş yalnız rkRollback).
+        if (cmp <= 0) {
+            if (cmp === 0) {
+                await rkCommitVerified(); // kurulu sürüm doğrulandı
+                if (store && typeof store.markScanned === 'function') {
+                    try {
+                        await store.markScanned(st.version, st.crx_sha256);
+                    } catch (_) {
+                        console.warn('[Roketatar] doğrulama adımı hatası:', _);
+                    }
+                }
+                RK_LAST_STATUS = 'guncel';
+            } else {
+                rkClearStaging(); // eski sürüm immutably atlanır
+                RK_LAST_STATUS = 'guncel';
+            }
+            return;
+        }
+
+        // Aynı sürüme art arda reload'u engelle: son reload edilen sürüm + zaman, 10 dk pencere.
+        try {
+            const g = await chrome.storage.local.get(RK_LAST_RELOAD_KEY);
+            const last = g && g[RK_LAST_RELOAD_KEY];
+            if (last && last.version === st.version && Date.now() - Number(last.ts || 0) < RK_RELOAD_WINDOW_MS) {
+                RK_LAST_STATUS = 'guncel';
+                return;
+            }
+        } catch (_) {
+            console.warn('[Roketatar] storage hatası:', _);
+        }
+
+        if (!(await rkCommitVerified())) return; // yazma başarısız -> reload yok
+        if (store && typeof store.markScanned === 'function') {
+            try {
+                await store.markScanned(st.version, st.crx_sha256);
+            } catch (_) {
+                console.warn('[Roketatar] doğrulama adımı hatası:', _);
+            }
+        }
+        // Üç aşamalı kapı: stage ok -> commit ok -> durum APPLIED_NEEDS_RELOAD.
+        // rkShouldReload false dönerse reload çağrılmaz.
+        RK_LAST_STATUS = RK_STATUS_APPLIED_NEEDS_RELOAD;
+        if (!rkShouldReload(RK_LAST_STATUS)) return;
+        try {
+            chrome.storage.local.set({ [RK_LAST_RELOAD_KEY]: { version: st.version, ts: Date.now() } });
+        } catch (_) {
+            console.warn('[Roketatar] storage hatası:', _);
+        }
+        try {
+            const tabs = await rkQueryForumTabs();
+            for (const t of tabs) {
+                try {
+                    chrome.tabs.sendMessage(t.id, { type: 'RK_PAGE_RELOAD' });
+                } catch (_) {
+                    /* yut */
+                }
+            }
+        } catch (_) {
+            /* yut */
+        }
+        try {
+            chrome.storage.local.set({ [RK_PENDING_RELOAD_KEY]: Date.now() });
+        } catch (_) {
+            console.warn('[Roketatar] storage hatası:', _);
+        }
+        setTimeout(() => {
+            try {
+                chrome.runtime.reload();
+            } catch (_) {
+                /* yut */
+            }
+        }, 1200);
+    } catch (_) {
+        /* yut */
+    }
+}
+
 (async function rkHandlePendingReload() {
     try {
         const data = await chrome.storage.local.get(RK_PENDING_RELOAD_KEY);
