@@ -235,6 +235,21 @@ function rkGetLastStatus() {
 // (*://cheatglobal.com/*, *://*.cheatglobal.com/*) URL alanını görmeye yeter.
 // Boş dönerse tüm sekmeleri çekip host eşleşmesiyle süz (fallback).
 const RK_FORUM_HOST_RE = /^https?:\/\/([^.]+\.)*cheatglobal\.com(\/|$)/i;
+async function rkQueryForumTabs() {
+    try {
+        const filtered = await chrome.tabs.query({ url: RK_FORUM_TAB_URLS });
+        if (filtered && filtered.length) return filtered;
+    } catch (_) {
+        /* yut */
+    }
+    try {
+        const all = await chrome.tabs.query({});
+        return (all || []).filter((t) => t && RK_FORUM_HOST_RE.test(String(t.url || '')));
+    } catch (_) {
+        return [];
+    }
+}
+
 (async function rkHandlePendingReload() {
     try {
         const data = await chrome.storage.local.get(RK_PENDING_RELOAD_KEY);
