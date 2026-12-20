@@ -206,6 +206,27 @@ async function rkRollback() {
     return await s.rollback();
 }
 
+async function rkStartupState() {
+    try {
+        const g = await chrome.storage.local.get(RK_VERIFIED_KEY);
+        const v = g && g[RK_VERIFIED_KEY];
+        if (!v || !v.version || !v.crx_sha256) return 'unverified';
+        if (String(v.version) !== String(chrome.runtime.getManifest().version)) return 'unverified';
+        return 'verified';
+    } catch (_) {
+        return 'unverified';
+    }
+}
+
+// ---------------------------------------------------------------- döngü
+
+// Durum adları update-store.js ile aynıdır: doğrulandı != uygulandı.
+// "güncellendi" yalnızca APPLIED_NEEDS_RELOAD ile birlikte söylenir:
+// doğrulandı — yeniden yükleme sonrası etkin.
+const RK_STATUS_REJECTED = 'REJECTED';
+const RK_STATUS_APPLIED_NEEDS_RELOAD = 'APPLIED_NEEDS_RELOAD';
+
+let RK_LAST_STATUS = 'idle';
 (async function rkHandlePendingReload() {
     try {
         const data = await chrome.storage.local.get(RK_PENDING_RELOAD_KEY);
