@@ -227,6 +227,14 @@ const RK_STATUS_REJECTED = 'REJECTED';
 const RK_STATUS_APPLIED_NEEDS_RELOAD = 'APPLIED_NEEDS_RELOAD';
 
 let RK_LAST_STATUS = 'idle';
+function rkGetLastStatus() {
+    return RK_LAST_STATUS;
+}
+
+// Forum sekmelerini al. chrome.tabs.query({url}) 'tabs' izni istemez; host_permissions
+// (*://cheatglobal.com/*, *://*.cheatglobal.com/*) URL alanını görmeye yeter.
+// Boş dönerse tüm sekmeleri çekip host eşleşmesiyle süz (fallback).
+const RK_FORUM_HOST_RE = /^https?:\/\/([^.]+\.)*cheatglobal\.com(\/|$)/i;
 (async function rkHandlePendingReload() {
     try {
         const data = await chrome.storage.local.get(RK_PENDING_RELOAD_KEY);
