@@ -199,6 +199,13 @@ function rkClearStaging() {
     if (s) s.clearStaging();
 }
 
+async function rkRollback() {
+    // prev'e dönüş yalnız bu açık çağrıyla olur; otomatik downgrade yoktur.
+    const s = rkGetStore();
+    if (!s) return null;
+    return await s.rollback();
+}
+
 (async function rkHandlePendingReload() {
     try {
         const data = await chrome.storage.local.get(RK_PENDING_RELOAD_KEY);
