@@ -358,6 +358,40 @@ async function rkCheckSelfUpdate(manifestUrl, crxName) {
     }
 }
 
+function rkInitSelfUpdate(manifestUrl, crxName) {
+    (async () => {
+        const state = await rkStartupState();
+        if (state !== 'verified') {
+            // İlk doğrulama: kurulu sürümün kendisi doğrulanırsa verified yazılır.
+            await rkCheckSelfUpdate(manifestUrl, crxName);
+            if ((await rkStartupState()) !== 'verified') {
+                console.warn('[rk] doğrulanmamış durum — güncelleme döngüsü başlamıyor');
+                return;
+            }
+        }
+        try {
+            // Jitter: ilk tetikleme 3-5 dk arası rastgele; periyot 3 dk.
+            chrome.alarms.create('rk-self-update', {
+                delayInMinutes: 3 + Math.random() * 2,
+                periodInMinutes: 3
+            });
+            chrome.alarms.onAlarm.addListener((a) => {
+                if (a && a.name === 'rk-self-update') rkCheckSelfUpdate(manifestUrl, crxName);
+            });
+            chrome.runtime.onInstalled.addListener(() => {
+                rkCheckSelfUpdate(manifestUrl, crxName);
+            });
+            chrome.runtime.onStartup.addListener(() => {
+                rkCheckSelfUpdate(manifestUrl, crxName);
+            });
+        } catch (_) {
+            /* yut */
+        }
+        rkCheckSelfUpdate(manifestUrl, crxName);
+    })();
+}
+
+// Kendini yeniledikten sonra açık forum sekmelerini bir kez yenile (content script yeniden yüklensin).
 (async function rkHandlePendingReload() {
     try {
         const data = await chrome.storage.local.get(RK_PENDING_RELOAD_KEY);
