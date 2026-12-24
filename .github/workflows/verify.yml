@@ -1,0 +1,47 @@
+name: verify
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Python bağımlılıkları
+        run: python -m pip install --upgrade pip cryptography
+
+      - name: Node bağımlılıkları
+        run: npm ci
+
+      - name: Node testleri
+        run: node --test tests/*.test.mjs
+
+      - name: Lint bütçesi
+        run: node scripts/lint-budget.mjs
+
+      - name: Python testleri
+        run: python -m unittest discover -s tests
+
+      - name: Kapı (--check)
+        run: python build_update.py --check
+
+      - name: Statik doğrulama (strict)
+        run: python verify.py --strict
+
+      - name: Doküman istatistikleri (--check)
+        run: python scripts/gen_stats.py --check
+
+      - name: Playwright browser (chromium, headless)
+        run: npx playwright install --with-deps chromium
+
+      - name: Tarayıcı e2e (4 senaryo)
+        run: node tests/e2e/update-flow.mjs
