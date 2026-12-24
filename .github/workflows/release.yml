@@ -1,0 +1,70 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'tema-v*'
+      - 'discord-v*'
+
+# CI yalnız DOĞRULAR ve YÜKLER. Paketleme/imzalama yapmaz; gizli anahtar yoktur.
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Bağımlılıklar
+        run: |
+          python3 -m pip install --upgrade pip cryptography
+          npm ci
+
+      - name: Tag ↔ manifest.version paritesi
+        run: python3 build_update.py --check-tag "${GITHUB_REF_NAME}"
+
+      - name: Doğrula (strict)
+        run: python3 verify.py --strict
+
+      - name: Kapı (--check)
+        run: python3 build_update.py --check
+
+      - name: Testler
+        run: |
+          python3 -m unittest discover -s tests -v
+          node --test tests/*.test.mjs
+
+      - name: Tag önekine göre eklenti seç
+        id: pick
+        run: |
+          case "${GITHUB_REF_NAME}" in
+            tema-v*)
+              echo "dir=Roketatar Tema" >> "$GITHUB_OUTPUT"
+              echo "xml=update_tema.xml" >> "$GITHUB_OUTPUT"
+              ;;
+            discord-v*)
+              echo "dir=Roketatar Discord" >> "$GITHUB_OUTPUT"
+              echo "xml=update_discord.xml" >> "$GITHUB_OUTPUT"
+              ;;
+            *) echo "oneksiz tag"; exit 1 ;;
+          esac
+
+      - name: Release yükle (yalnız o eklentinin dosyaları)
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ${{ steps.pick.outputs.dir }}.crx
+            ${{ steps.pick.outputs.dir }}/crx.sha256
+            ${{ steps.pick.outputs.dir }}/crx.sha256.sig
+            ${{ steps.pick.outputs.dir }}/build_manifest.json
+            ${{ steps.pick.outputs.dir }}/build_manifest.json.sig
+            ${{ steps.pick.outputs.dir }}/manifest.json.sig
+            ${{ steps.pick.outputs.xml }}
