@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Roketatar flyout — shadow harness</title>
+<style>
+  :root {
+    --accent: #BFA8F0;
+    --glow: #BFA8F0;
+    --glow-2: #BFA8F0;
+    --muted: rgba(235, 240, 250, 0.72);
+    --text: #e8eefc;
+    --line: rgba(255, 255, 255, 0.12);
+    --line-soft: rgba(255, 255, 255, 0.09);
+    --glass: rgba(22, 16, 34, 0.72);
+    --glass-strong: rgba(34, 26, 52, 0.85);
+  }
+  html, body { margin: 0; height: 100%; background: #0a0711; color: var(--text); font-family: system-ui, sans-serif; }
+  /* Arkadaki sahte sidebar — panelin üstünü kapatması gerekiyor */
+  .fake-sidebar { position: fixed; right: 0; top: 0; width: 300px; height: 100%; padding: 24px; box-sizing: border-box; background: rgba(255,255,255,0.04); }
+  .fake-sidebar h4 { margin: 18px 0 8px; font-size: 11px; letter-spacing: .08em; color: #8fa0b8; }
+  .fake-sidebar p { margin: 0 0 14px; font-size: 13px; color: #c8d2e2; }
+  #soft-dock-theme-flyout { position: fixed; top: 50%; right: 78px; transform: translateY(-50%); z-index: 10000; }
+</style>
+</head>
+<body>
+  <div class="fake-sidebar">
+    <h4>SON PROFİL MESAJLARI</h4><p>oaunecvr • 3 dakika önce</p>
+    <h4>SON PROFİLLER</h4><p>Qanry • 9 dakika önce</p>
+    <h4>YENİ KONULAR</h4><p>Raze Skeet Güncel Hileler</p>
+    <h4>EN ÇOK MESAJ</h4><p>fethatkrtik • 14.7K</p>
+  </div>
+  <div id="soft-dock-theme-flyout"></div>
+  <script>
+    const host = document.getElementById('soft-dock-theme-flyout');
+    const shadow = host.attachShadow({ mode: 'open' });
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = '../../Roketatar Tema/css/theme-05-flyout.css';
+    shadow.appendChild(link);
+    const panel = document.createElement('div');
+    panel.className = 'soft-dock-theme-flyout is-visible';
+    panel.innerHTML = `
+      <div class="flyout-header theme-flyout-header">
+        <div class="theme-modal-title-group">
+          <span class="theme-modal-gem"></span>
+          <h3 class="theme-modal-title">Tema &amp; Atmosfer Stüdyosu</h3>
+        </div>
+        <button type="button" class="theme-flyout-close">✕</button>
+      </div>
+      <div class="flyout-body theme-flyout-body">
+        <div class="theme-modal-tabs">
+          <button type="button" class="theme-engine-btn is-active"><span class="engine-icon">☁</span><span class="engine-text">Soft Classic</span></button>
+          <button type="button" class="theme-engine-btn"><span class="engine-icon">✦</span><span class="engine-text">Aura Luxury</span></button>
+        </div>
+        <div class="theme-modal-section">
+          <div class="theme-section-head"><span class="section-title">Renk Paleti (5 Renk)</span><span class="section-active-name">Aura Luxury</span></div>
+          <div class="theme-swatch-grid">
+            <button class="theme-swatch-btn" style="--sw:#BFA8F0"></button>
+            <button class="theme-swatch-btn" style="--sw:#FF5C77"></button>
+            <button class="theme-swatch-btn" style="--sw:#FF91A4"></button>
+            <button class="theme-swatch-btn" style="--sw:#FFB38A"></button>
+            <button class="theme-swatch-btn" style="--sw:#8CF0C8"></button>
+          </div>
+        </div>
+        <div class="theme-modal-section">
+          <div class="theme-section-head"><span class="section-title">Atmosfer Arka Planı</span><span class="section-active-name">İpek Aurora</span></div>
+          <div class="theme-bg-grid">
+            <button class="theme-bg-card is-active"><span class="bg-icon">✦</span><span class="bg-label">İpek Aurora</span></button>
+            <button class="theme-bg-card"><span class="bg-icon">☼</span><span class="bg-label">Işık Hüzmesi</span></button>
+            <button class="theme-bg-card"><span class="bg-icon">◉</span><span class="bg-label">Bokeh Küreleri</span></button>
+            <button class="theme-bg-card"><span class="bg-icon">☽</span><span class="bg-label">Tutulma Matris</span></button>
+          </div>
+        </div>
+        <div class="theme-modal-footer">
+          <button type="button" class="theme-toggle-btn is-on">✦ FX: AÇIK</button>
+          <button type="button" class="theme-toggle-btn is-on">TEMA: AÇIK</button>
+        </div>
+      </div>`;
+    shadow.appendChild(panel);
+  </script>
+</body>
+</html>
