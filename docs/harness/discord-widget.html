@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Roketatar Discord widget — shadow parite harness</title>
+
+<style>
+  html, body { margin: 0; height: 100%; background: #101218; }
+  /* Düşman ebeveyn taklidi: XenForo bunları dayatıyor */
+  body { font-family: Georgia, serif; font-size: 22px; line-height: 2.1; letter-spacing: 2px; color: #ff00aa; text-transform: uppercase; direction: rtl; font-weight: 700; }
+  body { font-family: Segoe UI, sans-serif; }
+  #harness-label { position: fixed; left: 12px; top: 10px; color: #8a93a6; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="harness-label">state: <span id="st"></span></div>
+<div id="rk-discord-widget" role="region" aria-label="Discord Aktivite Widget"></div>
+<script>
+  // Sadece görsel parite için: widget.js'in ürettiği sınıf yapılarından elle kurulmuş statik durumlar.
+  var state = (location.hash || '#open').slice(1);
+  document.getElementById('st').textContent = state;
+  var host = document.getElementById('rk-discord-widget');
+  var sh = host.attachShadow({ mode: 'open' });
+  var lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = '../../Roketatar Discord/widget.css'; sh.appendChild(lk);
+  var w = document.createElement('div'); w.className = 'rk-dw-shadow-root'; sh.appendChild(w);
+
+  var open = [
+    '<div class="rk-dw-top"><span class="rk-dw-brand"><span class="rk-dw-brand-title">DISCORD</span><span class="rk-dw-pulse-dot"></span></span>',
+    '<div class="rk-dw-actions"><button class="rk-dw-btn" id="rk-dw-edit-btn">⚙</button><button class="rk-dw-btn" id="rk-dw-collapse-btn">─</button></div></div>',
+    '<div class="rk-dw-profile" id="rk-dw-profile-head"><div class="rk-dw-avatar-wrap"><img class="rk-dw-avatar" src="../../Roketatar Discord/icon128.png" alt=""></div>',
+    '<div class="rk-dw-user"><div class="rk-dw-display-name">oyuncu1</div><div class="rk-dw-custom-status">şu an dinliyor</div></div></div>',
+    '<div class="rk-dw-activity"><div class="rk-dw-act-header"><div class="rk-dw-act-art-wrap"><img class="rk-dw-act-art" src="../../Roketatar Discord/icon128.png" alt=""></div>',
+    '<div class="rk-dw-act-body"><div class="rk-dw-act-title">Spotify</div><div class="rk-dw-act-details">Bench Song</div><div class="rk-dw-act-sub">Artist</div>',
+    '<div class="rk-dw-progress-wrap"><div class="rk-dw-progress-bar"></div></div><div class="rk-dw-act-time">01:12 / 03:40</div></div></div></div>',
+    '<div class="rk-dw-idle">Şu an bir oyun veya müzik oynamıyor</div>'
+  ].join('');
+
+  var menu = [
+    '<div class="rk-dw-top"><span class="rk-dw-brand"><span class="rk-dw-brand-title">DISCORD</span></span>',
+    '<div class="rk-dw-actions"><button class="rk-dw-btn" id="rk-dw-close-edit">✕</button></div></div>',
+    '<div class="rk-dw-setup"><div class="rk-dw-setup-title">Widget &amp; Şarkı Sözü Ayarları</div>',
+    '<div class="rk-dw-setup-desc">Aşağıdan görünüm ve söz ayarlarınızı özelleştirebilirsiniz.</div>',
+    '<input class="rk-dw-setup-input" id="rk-dw-id-inp" placeholder="Discord User ID (Sen)" value="123456789012345678">',
+    '<div class="rk-dw-setup-options"><label class="rk-dw-opt-row"><input type="checkbox" checked><span>Spotify Şarkı Sözleri (Karaoke)</span></label>',
+    '<label class="rk-dw-opt-row"><input type="checkbox"><span>YouTube Şarkı Sözleri</span></label></div>',
+    '<button class="rk-dw-setup-btn" id="rk-dw-save-settings-btn">💾 Ayarları Kaydet &amp; Uygula</button></div>'
+  ].join('');
+
+  if (state === 'closed') {
+    w.classList.add('rk-dw-offline-hidden');
+    w.innerHTML = open;
+  } else if (state === 'menu') {
+    w.innerHTML = menu;
+  } else if (state === 'loading') {
+    w.innerHTML = '<div class="rk-dw-top"><span class="rk-dw-brand"><span class="rk-dw-brand-title">DISCORD</span></span></div>' +
+      '<div class="rk-dw-idle">Bağlanıyor…</div>';
+  } else if (state === 'error') {
+    w.innerHTML = '<div class="rk-dw-top"><span class="rk-dw-brand"><span class="rk-dw-brand-title">DISCORD</span></span></div>' +
+      '<div class="rk-dw-err-box">Sunucuya ulaşılamadı. Yeniden bağlanmayı dene.</div>';
+  } else {
+    w.innerHTML = open;
+  }
+</script>
+</body>
+</html>
