@@ -26,6 +26,8 @@ Her iki eklenti de yalnızca `cheatglobal.com` ve alt alan adlarında çalışı
 | **Rank Görünümü** paneli | **Discord widget** — canlı Lanyard kullanıcısı |
 | ![Ayarlar popup'ı](docs/screens/gercek-popup.png) | |
 | **Ayarlar popup'ı** (`popup.html`) | |
+| ![Konu sayfası](docs/screens/gercek-konu-sayfasi.png) | |
+| **Konu sayfası** — konu araç çubuğu (arama, canlı, sessiz kelimeler, galeri) | |
 
 </details>
 
