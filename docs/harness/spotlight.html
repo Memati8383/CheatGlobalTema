@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Roketatar Spotlight — shadow harness</title>
+<style>
+  :root {
+    --accent: #bfa8f0;
+    --glow: #bfa8f0;
+    --glow-2: #ffffff;
+    --text: #f4f4f8;
+    --line: rgba(255,255,255,0.12);
+    --line-bright: rgba(255,255,255,0.2);
+    --glass: rgba(20, 16, 30, 0.92);
+    --glass-strong: rgba(32, 26, 44, 0.96);
+    --muted: rgba(235,240,250,0.7);
+  }
+  html, body { margin: 0; height: 100%; background: #0a0711; color: var(--text); font-family: 'Outfit', system-ui, sans-serif; }
+  .fake-bg { position: fixed; inset: 0; background: radial-gradient(60% 60% at 30% 20%, rgba(191,168,240,.16), transparent 70%), #0a0711; }
+  #soft-spotlight-modal { position: fixed; inset: 0; z-index: 10; }
+</style>
+</head>
+<body>
+<div class="fake-bg"></div>
+<div id="soft-spotlight-modal"></div>
+<script>
+  const host = document.getElementById('soft-spotlight-modal');
+  host.classList.add('is-open');
+  const shadow = host.attachShadow({ mode: 'open' });
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = '../../Roketatar Tema/css/theme-10-spotlight.css';
+  shadow.appendChild(link);
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="spotlight-backdrop"></div>
+    <div class="spotlight-card glass-card">
+      <div class="spotlight-input-row">
+        <svg viewBox="0 0 24 24" class="spotlight-icon"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="text" class="spotlight-input" value="valorant" placeholder="Kullanıcı, konu veya kategori ara..." />
+        <button type="button" class="spotlight-close">ESC</button>
+      </div>
+      <div class="spotlight-filter-tabs">
+        <button type="button" class="spotlight-tab is-active" data-scope="all">✦ Tümü</button>
+        <button type="button" class="spotlight-tab" data-scope="users">👤 Kullanıcılar</button>
+        <button type="button" class="spotlight-tab" data-scope="threads">💬 Konular</button>
+        <button type="button" class="spotlight-tab" data-scope="categories">📁 Kategoriler</button>
+      </div>
+      <div class="spotlight-results">
+        <div class="spotlight-section-title">👤 Kullanıcı Profili</div>
+        <a class="spotlight-item spotlight-item--user is-selected" href="#">
+          <div class="spotlight-user-avatar">👤</div>
+          <div class="spotlight-item-text">
+            <span class="spotlight-item-title">valorant <span class="spotlight-badge">Profili Aç</span></span>
+            <span class="spotlight-item-sub">CheatGlobal üye profiline doğrudan git ↵</span>
+          </div>
+          <span class="spotlight-arrow">→</span>
+        </a>
+        <div class="spotlight-section-title">📁 Kategoriler &amp; Bölümler</div>
+        <a class="spotlight-item spotlight-item--cat" href="#">
+          <span class="spotlight-item-icon">⚡</span>
+          <div class="spotlight-item-text">
+            <span class="spotlight-item-title">Valorant Hile &amp; Hack</span>
+            <span class="spotlight-item-sub">Oyun Hile &amp; Hack</span>
+          </div>
+        </a>
+        <a class="spotlight-item spotlight-item--cat" href="#">
+          <span class="spotlight-item-icon">⚡</span>
+          <div class="spotlight-item-text">
+            <span class="spotlight-item-title">Counter Strike 2 Hile &amp; Hack</span>
+            <span class="spotlight-item-sub">Oyun Hile &amp; Hack</span>
+          </div>
+        </a>
+        <div class="spotlight-section-title">💬 Konularda Ara</div>
+        <a class="spotlight-item spotlight-item--search" href="#">
+          <span class="spotlight-item-icon">🔍</span>
+          <div class="spotlight-item-text">
+            <span class="spotlight-item-title">"valorant" için forumda arama yap</span>
+            <span class="spotlight-item-sub">Başlık ve mesaj içeriklerinde tam arama sonuçları</span>
+          </div>
+          <span class="spotlight-arrow">↵</span>
+        </a>
+      </div>
+      <div class="spotlight-footer">
+        <span><kbd>↑</kbd><kbd>↓</kbd> Gezin</span>
+        <span><kbd>↵</kbd> Seç / Git</span>
+        <span><kbd>ESC</kbd> Kapat</span>
+      </div>
+    </div>`;
+  shadow.appendChild(wrap);
+</script>
+</body>
+</html>

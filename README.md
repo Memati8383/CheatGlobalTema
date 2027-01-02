@@ -11,6 +11,33 @@ imzalı/güncellenebilir dağıtım hattı ve tüm doğrulama araçları.
 Her iki eklenti de yalnızca `cheatglobal.com` ve alt alan adlarında çalışır.
 
 <details>
+<summary><b>Ekran görüntüleri</b></summary>
+
+> Görüntüler yerel harness sayfalarından üretildi (`docs/harness/`, Playwright/Chromium).
+> Eklentinin gerçek CSS'i ve gerçek DOM sınıfları kullanıldı; birkaç örnek veri elle yazıldı.
+
+### Roketatar Tema
+
+| | |
+|---|---|
+| ![Soft Classic ana sayfa](docs/screens/tema-soft.png) | ![Aura Luxury ana sayfa](docs/screens/tema-aura.png) |
+| **Soft Classic (Lilac)** — ana sayfa | **Aura Luxury (Obsidian)** — ana sayfa |
+| ![Tema Stüdyosu](docs/screens/tema-studyosu.png) | ![Spotlight](docs/screens/spotlight.png) |
+| **Tema & Atmosfer Stüdyosu** (`Alt+T`) | **Spotlight** (`Ctrl+K`) |
+
+### Roketatar Discord
+
+| | | |
+|---|---|---|
+| ![Widget karaoke](docs/screens/widget-karaoke.png) | ![Widget kapak](docs/screens/widget-kapak.png) | ![Widget boş](docs/screens/widget-bos.png) |
+| **5 satırlı karaoke** | **Kapak görünümü** | **Boş / müzik yok** |
+| ![Widget ayarlar](docs/screens/widget-ayarlar.png) | ![Popup](docs/screens/discord-popup.png) | |
+| **Widget içi ayar ekranı** | **Ayarlar popup'ı** | |
+
+</details>
+
+
+<details>
 <summary><b>İçindekiler</b></summary>
 
 1. [Hızlı başlangıç](#1-hızlı-başlangıç)

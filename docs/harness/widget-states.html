@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Roketatar Discord widget — durum harness'ı</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0912; font-family: 'Outfit', system-ui, sans-serif; }
+  body { display: flex; align-items: flex-end; justify-content: flex-end; padding: 24px; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div id="rk-discord-widget" role="region" aria-label="Discord Aktivite Widget"></div>
+<script>
+  var state = new URLSearchParams(location.search).get('s') || (location.hash || '#music').slice(1);
+  var host = document.getElementById('rk-discord-widget');
+  var sh = host.attachShadow({ mode: 'open' });
+  var lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = '../../Roketatar Discord/widget.css'; sh.appendChild(lk);
+  var w = document.createElement('div'); w.className = 'rk-dw-shadow-root'; sh.appendChild(w);
+
+  var BRAND = '<svg viewBox="0 0 24 24"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.929 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.894.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/></svg>';
+
+  function topBar() {
+    return '<div class="rk-dw-top"><span class="rk-dw-brand">' + BRAND +
+      '<span class="rk-dw-brand-title">DISCORD</span>' +
+      '<span class="rk-dw-brand-ver" title="Roketatar Discord sürümü">v2.0.5</span>' +
+      '<span class="rk-dw-pulse-dot"></span></span>' +
+      '<div class="rk-dw-actions"><button type="button" class="rk-dw-btn" title="ID Değiştir / Ayarlar">⚙</button>' +
+      '<button type="button" class="rk-dw-btn" title="Küçült">─</button></div></div>';
+  }
+  function profile() {
+    return '<div class="rk-dw-profile"><div class="rk-dw-avatar-wrap">' +
+      '<img class="rk-dw-avatar" src="../../Roketatar Discord/icon128.png" alt="oyuncu1" />' +
+      '<span class="rk-dw-status-badge online"></span></div>' +
+      '<div class="rk-dw-user-info"><div class="rk-dw-display-name">oyuncu1</div>' +
+      '<div class="rk-dw-handle">@oyuncu1</div></div></div>';
+  }
+  function syncBar() {
+    return '<div class="rk-dw-sync-bar">' +
+      '<div class="rk-dw-sync-row"><span class="rk-dw-sync-label" title="Senkron ayarı">⚙</span>' +
+      '<button type="button" class="rk-dw-sync-btn" data-nudge="-500">-500ms</button>' +
+      '<button type="button" class="rk-dw-sync-btn" data-nudge="-100">-100ms</button>' +
+      '<button type="button" class="rk-dw-sync-btn" data-nudge="100">+100ms</button>' +
+      '<button type="button" class="rk-dw-sync-btn" data-nudge="500">+500ms</button>' +
+      '<button type="button" class="rk-dw-sync-btn is-reset" data-nudge="0">↻</button></div>' +
+      '<div class="rk-dw-sync-row"><div class="rk-dw-sync-ms-wrap">' +
+      '<button type="button" class="rk-dw-sync-ms-step">-</button>' +
+      '<input type="number" class="rk-dw-sync-ms-input" value="0" />' +
+      '<span class="rk-dw-sync-ms-unit">ms</span>' +
+      '<button type="button" class="rk-dw-sync-ms-step">+</button></div></div></div>';
+  }
+  function progress(elapsed, total, pct) {
+    return '<div class="rk-dw-progress-wrap">' +
+      '<span>' + elapsed + '</span>' +
+      '<div class="rk-dw-progress-bar"><div class="rk-dw-progress-fill" style="width:' + pct + '%"></div></div>' +
+      '<span>' + total + '</span></div>';
+  }
+  function tools(styleLabel, styleIcon, coverLabel) {
+    return '<div class="rk-dw-act-tools">' +
+      '<button type="button" class="rk-dw-lyric-btn is-active"><span>🎤</span><span>' + coverLabel + '</span></button>' +
+      '<button type="button" class="rk-dw-lyric-btn rk-dw-style-btn"><span>' + styleIcon + '</span><span>' + styleLabel + '</span></button>' +
+      '<button type="button" class="rk-dw-lyric-btn is-active"><span>🌊</span><span>Sol Açık</span></button>' +
+      '<button type="button" class="rk-dw-lyric-btn"><span>🎥</span></button>' +
+      '<div class="rk-dw-equalizer"><span></span><span></span><span></span><span></span><span></span></div></div>';
+  }
+
+  if (state === 'idle') {
+    w.innerHTML = topBar() + profile() +
+      '<div class="rk-dw-activity"><div class="rk-dw-idle"><span>✦</span> Şu an bir oyun veya müzik oynamıyor</div></div>';
+  } else if (state === 'setup') {
+    w.innerHTML = '<div class="rk-dw-top"><span class="rk-dw-brand">' + BRAND +
+      '<span class="rk-dw-brand-title">DISCORD</span>' +
+      '<span class="rk-dw-brand-ver">v2.0.5</span></span>' +
+      '<div class="rk-dw-actions"><button type="button" class="rk-dw-btn">✕</button></div></div>' +
+      '<div class="rk-dw-setup"><div class="rk-dw-setup-title">Widget &amp; Şarkı Sözü Ayarları</div>' +
+      '<div class="rk-dw-setup-desc">Aşağıdan görünüm ve söz ayarlarınızı özelleştirebilir veya ID değiştirebilirsiniz.</div>' +
+      '<input type="text" class="rk-dw-setup-input" placeholder="Discord User ID (Sen)" value="1211012101173647766" />' +
+      '<input type="text" class="rk-dw-setup-input" placeholder="Partner / Arkadaş ID (2 Dinleyici İçin)" value="" />' +
+      '<div class="rk-dw-setup-sec-title">Şarkı Sözü &amp; Görünüm Ayarları</div>' +
+      '<div class="rk-dw-setup-options">' +
+      '<label class="rk-dw-opt-row"><input type="checkbox" checked /><span>Spotify Şarkı Sözleri (Karaoke)</span></label>' +
+      '<label class="rk-dw-opt-row"><input type="checkbox" /><span>YouTube Şarkı Sözleri <small style="opacity:.65;">(Klip introları sebebiyle önerilmez)</small></span></label>' +
+      '<label class="rk-dw-opt-row"><input type="checkbox" checked /><span>Katı Doğrulama <small style="opacity:.65;">(Söz yoksa rastgele şarkı sözü çıkarma)</small></span></label>' +
+      '<label class="rk-dw-opt-row"><input type="checkbox" checked /><span>Canlı Harf Uzatma <small style="opacity:.65;">(iyisin tabiiiii)</small></span></label>' +
+      '<label class="rk-dw-opt-row"><input type="checkbox" checked /><span>Otomatik Şarkı Kalibrasyonu <small style="opacity:.65;">(LRC ofset etiketi)</small></span></label>' +
+      '<div class="rk-dw-opt-view-box"><span class="rk-dw-opt-sublabel">Varsayılan Görünüm:</span>' +
+      '<div class="rk-dw-pills-row"><button type="button" class="rk-dw-pill-btn">Albüm Kapağı</button>' +
+      '<button type="button" class="rk-dw-pill-btn is-active">Canlı Şarkı Sözleri</button></div></div>' +
+      '<div class="rk-dw-opt-view-box" style="margin-top:8px;"><span class="rk-dw-opt-sublabel">Şarkı Sözü Tarzı:</span>' +
+      '<div class="rk-dw-pills-row" style="flex-wrap:wrap;">' +
+      '<button class="rk-dw-pill-btn rk-dw-style-pill is-active">✦ Aurora</button>' +
+      '<button class="rk-dw-pill-btn rk-dw-style-pill">⚡ Neon</button>' +
+      '<button class="rk-dw-pill-btn rk-dw-style-pill">🎬 Sinema</button>' +
+      '<button class="rk-dw-pill-btn rk-dw-style-pill">♫ Klasik</button></div></div></div>' +
+      '<button type="button" class="rk-dw-setup-btn">💾 Ayarları Kaydet &amp; Uygula</button>' +
+      '<button type="button" class="rk-dw-setup-btn-outline">Yeniden Bağlan / ID Değiştir</button></div>';
+  } else if (state === 'cover') {
+    w.innerHTML = topBar() + profile() +
+      '<div class="rk-dw-activity" data-status="spotify"><div class="rk-dw-act-header">' +
+      '<span class="rk-dw-act-badge rk-dw-badge-spotify"><span>🟢</span><span>Spotify</span></span>' +
+      tools('Neon', '⚡', 'Sözler') + '</div>' +
+      '<div class="rk-dw-act-body"><div class="rk-dw-act-art-wrap">' +
+      '<img class="rk-dw-act-art" src="../../Roketatar Discord/icon128.png" alt="Albüm" /></div>' +
+      '<div class="rk-dw-act-details"><div class="rk-dw-act-title">Bu Üflediğim Duman</div>' +
+      '<div class="rk-dw-act-sub">Şanışer</div><div class="rk-dw-act-sub">Kara Kutu</div></div></div>' +
+      progress('01:12', '04:05', 30) +
+      '<div class="rk-dw-lyrics-strip"><span class="rk-dw-lyrics-icon">🎤</span>' +
+      '<span class="rk-dw-lyrics-text">Bu üflediğim duman</span></div></div>';
+  } else {
+    var lines = ['(Son, ki, üç, dört)', 'Ne kadar güzel gözlerin', 'Bu üflediğim duman', "Sana veriyo'mu haber", 'Yine aynı sokaklar'];
+    var slots = lines.map(function(t, i) {
+      var cls = 'rk-dw-5line-slot slot-' + i + (i === 2 ? ' is-active' : '');
+      return '<div class="' + cls + '">' + t + '</div>';
+    }).join('');
+    w.innerHTML = topBar() + profile() +
+      '<div class="rk-dw-activity" data-status="spotify" data-lyric-style="neon"><div class="rk-dw-act-header">' +
+      '<span class="rk-dw-act-badge rk-dw-badge-spotify"><span>🟢</span><span>Spotify</span></span>' +
+      tools('Neon', '⚡', 'Kapak') + '</div>' +
+      '<div class="rk-dw-widget-5line-wrap" data-lyric-style="neon"><div class="rk-dw-5line-container">' +
+      '<div class="rk-dw-5line-stage">' + slots + '</div>' + syncBar() + '</div></div>' +
+      progress('01:12', '04:05', 30) +
+      '<div class="rk-dw-lyrics-strip"><span class="rk-dw-lyrics-icon">🎤</span>' +
+      '<span class="rk-dw-lyrics-text">Bu üflediğim duman</span></div></div>';
+  }
+</script>
+</body>
+</html>
