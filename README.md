@@ -11,28 +11,21 @@ imzalı/güncellenebilir dağıtım hattı ve tüm doğrulama araçları.
 Her iki eklenti de yalnızca `cheatglobal.com` ve alt alan adlarında çalışır.
 
 <details>
-<summary><b>Ekran görüntüleri</b></summary>
+<summary><b>Ekran görüntüleri (gerçek)</b></summary>
 
-> Görüntüler yerel harness sayfalarından üretildi (`docs/harness/`, Playwright/Chromium).
-> Eklentinin gerçek CSS'i ve gerçek DOM sınıfları kullanıldı; birkaç örnek veri elle yazıldı.
-
-### Roketatar Tema
+> Görüntüler gerçek `cheatglobal.com` sayfasında, gerçek eklenti (unpacked, Chromium) ile alındı
+> (Playwright + Chromium, 1440×900). Widget canlı bir Lanyard kullanıcısıyla çalışır; içerik siteden gelir.
 
 | | |
 |---|---|
-| ![Soft Classic ana sayfa](docs/screens/tema-soft.png) | ![Aura Luxury ana sayfa](docs/screens/tema-aura.png) |
-| **Soft Classic (Lilac)** — ana sayfa | **Aura Luxury (Obsidian)** — ana sayfa |
-| ![Tema Stüdyosu](docs/screens/tema-studyosu.png) | ![Spotlight](docs/screens/spotlight.png) |
-| **Tema & Atmosfer Stüdyosu** (`Alt+T`) | **Spotlight** (`Ctrl+K`) |
-
-### Roketatar Discord
-
-| | | |
-|---|---|---|
-| ![Widget karaoke](docs/screens/widget-karaoke.png) | ![Widget kapak](docs/screens/widget-kapak.png) | ![Widget boş](docs/screens/widget-bos.png) |
-| **5 satırlı karaoke** | **Kapak görünümü** | **Boş / müzik yok** |
-| ![Widget ayarlar](docs/screens/widget-ayarlar.png) | ![Popup](docs/screens/discord-popup.png) | |
-| **Widget içi ayar ekranı** | **Ayarlar popup'ı** | |
+| ![Ana sayfa](docs/screens/gercek-ana-sayfa.png) | ![SSpotlight](docs/screens/gercek-spotlight.png) |
+| **Ana sayfa** — tema uygulanmış | **Spotlight** (`Ctrl+K`) |
+| ![Tema Stüdyosu](docs/screens/gercek-tema-studyosu.png) | ![Veri paneli](docs/screens/gercek-veri-paneli.png) |
+| **Tema & Atmosfer Stüdyosu** (`Alt+T`) | **Roketatar Veri Paneli** (sekmeler + rozetler) |
+| ![Rank Görünümü](docs/screens/gercek-rank-gorunumu.png) | ![Discord widget](docs/screens/gercek-discord-widget.png) |
+| **Rank Görünümü** paneli | **Discord widget** — canlı Lanyard kullanıcısı |
+| ![Ayarlar popup'ı](docs/screens/gercek-popup.png) | |
+| **Ayarlar popup'ı** (`popup.html`) | |
 
 </details>
 
